@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>piri: a map of the internet</title>
+  <meta name="description" content="An open map of the internet's physical layer: data centers, subsea cables, landing stations and internet exchange points.">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://piri.akcin.net/">
+  <meta name="theme-color" content="#0b1020">
+  <meta property="og:title" content="piri: a map of the internet">
+  <meta property="og:description" content="Data centers, subsea cables, landing stations and internet exchanges on one map.">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="map" aria-label="Map of internet infrastructure"></div>
+
+  <aside id="panel">
+    <header>
+      <h1><img src="icon.svg" alt="" width="22" height="22"> piri</h1>
+      <p class="tag">A map of the internet's physical layer</p>
+    </header>
+
+    <div class="search">
+      <input id="q" type="search" placeholder="Search cables, IXPs, data centers, cities…" autocomplete="off" aria-label="Search">
+      <ul id="results" hidden></ul>
+    </div>
+
+    <fieldset id="layers">
+      <legend>Layers</legend>
+      <label><input type="checkbox" data-layer="cables" checked><span class="sw sw-cable"></span>Subsea cables <em id="n-cables"></em></label>
+      <label><input type="checkbox" data-layer="landing" checked><span class="sw sw-landing"></span>Landing stations <em id="n-landing"></em></label>
+      <label><input type="checkbox" data-layer="facilities" checked><span class="sw sw-fac"></span>Data centers <em id="n-facilities"></em></label>
+      <label><input type="checkbox" data-layer="ixps" checked><span class="sw sw-ix"></span>Internet exchanges <em id="n-ixps"></em></label>
+    </fieldset>
+
+    <div id="detail" hidden></div>
+
+    <footer>
+      <p>Data: <a href="https://www.peeringdb.com/" target="_blank" rel="noopener">PeeringDB</a> (facilities, IXPs),
+        <a href="https://www.submarinecablemap.com/" target="_blank" rel="noopener">TeleGeography</a> (cables, CC BY-NC-SA 3.0).
+        <span id="updated"></span></p>
+      <p><a href="https://github.com/mhmtkcn/piri" target="_blank" rel="noopener">Source on GitHub</a></p>
+    </footer>
+  </aside>
+
+  <button id="toggle-panel" aria-label="Toggle panel">☰</button>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

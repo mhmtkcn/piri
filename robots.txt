@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://piri.akcin.net/sitemap.xml

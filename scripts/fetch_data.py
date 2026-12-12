@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""Fetch and normalise piri's map data into data/*.geojson.
+
+Sources
+  PeeringDB      facilities (data centers), IXPs, IXP-facility links
+  TeleGeography  submarine cables and landing points (CC BY-NC-SA 3.0)
+
+Standard library only. Set PEERINGDB_API_KEY to avoid anonymous rate limits.
+Usage: python3 scripts/fetch_data.py [--skip-cable-details]
+"""
+import argparse
+import datetime as dt
+import json
+import math
+import os
+import sys
+import time
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+OUT = Path(__file__).resolve().parent.parent / "data"
+UA = "piri-map/1.0 (+https://github.com/mhmtkcn/piri)"
+PDB = "https://www.peeringdb.com/api"
+TG = "https://www.submarinecablemap.com/api/v3"
+
+
+def get(url, retries=4):
+    headers = {"User-Agent": UA, "Accept": "application/json"}
+    key = os.environ.get("PEERINGDB_API_KEY")
+    if key and url.startswith(PDB):
+        headers["Authorization"] = f"Api-Key {key}"
+    for attempt in range(retries):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=120) as r:
+                return json.load(r)
+        except Exception as e:  # noqa: BLE001
+            if attempt == retries - 1:
+                raise
+            wait = 2 ** attempt * (10 if "429" in str(e) else 2)
+            print(f"  retry {url} in {wait}s ({e})", file=sys.stderr)
+            time.sleep(wait)
+
+
+def r6(x):
+    return round(float(x), 5)
+
+
+def write(name, obj):
+    path = OUT / name
+    path.write_text(json.dumps(obj, separators=(",", ":"), ensure_ascii=False))
+    print(f"  wrote {path.relative_to(OUT.parent)} ({path.stat().st_size / 1024:.0f} KiB)")
+
+
+def fc(features):
+    return {"type": "FeatureCollection", "features": features}
+
+
+def point(lon, lat, props):
+    return {"type": "Feature", "geometry": {"type": "Point", "coordinates": [r6(lon), r6(lat)]}, "properties": props}
+
+
+def clean(d):
+    return {k: v for k, v in d.items() if v not in (None, "", [])}
+
+
+# ---------------------------------------------------------------- PeeringDB
+
+def peeringdb():
+    print("PeeringDB: facilities")
+    facs = get(f"{PDB}/fac?status=ok&fields=id,name,org_name,city,country,latitude,longitude,"
+               "net_count,ix_count,carrier_count,website")["data"]
+    print("PeeringDB: exchanges")
+    ixs = get(f"{PDB}/ix?status=ok&fields=id,name,name_long,city,country,net_count,website")["data"]
+    print("PeeringDB: exchange-facility links")
+    ixfacs = get(f"{PDB}/ixfac?status=ok&fields=ix_id,fac_id")["data"]
+
+    fac_pos = {}
+    fac_features = []
+    for f in facs:
+        lat, lon = f.get("latitude"), f.get("longitude")
+        if lat is None or lon is None or (lat == 0 and lon == 0):
+            continue
+        fac_pos[f["id"]] = (lon, lat, f.get("net_count") or 0)
+        fac_features.append(point(lon, lat, clean({
+            "id": f["id"], "name": f["name"], "org": f.get("org_name"),
+            "city": f.get("city"), "country": f.get("country"),
+            "nets": f.get("net_count") or 0, "ixs": f.get("ix_count") or 0,
+            "carriers": f.get("carrier_count") or 0, "web": f.get("website"),
+        })))
+
+    ix_facs = {}
+    for link in ixfacs:
+        ix_facs.setdefault(link["ix_id"], []).append(link["fac_id"])
+
+    # Fallback for IXPs with no facility on record: the busiest facility in
+    # the same city and country.
+    city_best = {}
+    for f in facs:
+        if f["id"] in fac_pos:
+            key = ((f.get("city") or "").strip().lower(), f.get("country"))
+            if key not in city_best or fac_pos[f["id"]][2] > fac_pos[city_best[key]][2]:
+                city_best[key] = f["id"]
+
+    ix_features = []
+    approx = 0
+    for ix in ixs:
+        ids = [i for i in ix_facs.get(ix["id"], []) if i in fac_pos]
+        if not ids:
+            fid = city_best.get(((ix.get("city") or "").strip().lower(), ix.get("country")))
+            if fid is None:
+                continue
+            lon, lat, _ = fac_pos[fid]
+            approx += 1
+            ix_features.append(point(lon, lat, clean({
+                "id": ix["id"], "name": ix["name"], "long": ix.get("name_long"),
+                "city": ix.get("city"), "country": ix.get("country"),
+                "nets": ix.get("net_count") or 0, "approx": 1, "web": ix.get("website"),
+            })))
+            continue
+        # Place the IXP at the medoid of its facilities: always a real site,
+        # never a mid-ocean average for exchanges spread across cities.
+        pts = [fac_pos[i] for i in ids]
+        mx = sum(p[0] for p in pts) / len(pts)
+        my = sum(p[1] for p in pts) / len(pts)
+        lon, lat, _ = min(pts, key=lambda p: math.hypot(p[0] - mx, p[1] - my) - p[2] * 1e-9)
+        ix_features.append(point(lon, lat, clean({
+            "id": ix["id"], "name": ix["name"], "long": ix.get("name_long"),
+            "city": ix.get("city"), "country": ix.get("country"),
+            "nets": ix.get("net_count") or 0, "facs": ",".join(map(str, sorted(ids))),
+            "web": ix.get("website"),
+        })))
+
+    print(f"  {len(fac_features)} facilities with coordinates (of {len(facs)}), "
+          f"{len(ix_features)} IXPs placed (of {len(ixs)}; {approx} by city)")
+    return fac_features, ix_features
+
+
+# ------------------------------------------------------------ TeleGeography
+
+def telegeography(details=True):
+    print("TeleGeography: cables")
+    geo = get(f"{TG}/cable/cable-geo.json")["features"]
+    print("TeleGeography: landing points")
+    lps = get(f"{TG}/landing-point/landing-point-geo.json")["features"]
+
+    # Merge each cable's segments into one MultiLineString feature.
+    cables = {}
+    for f in geo:
+        p = f["properties"]
+        c = cables.setdefault(p["id"], {"name": p["name"], "color": p.get("color"), "lines": []})
+        g = f["geometry"]
+        lines = g["coordinates"] if g["type"] == "MultiLineString" else [g["coordinates"]]
+        c["lines"].extend([[r6(x), r6(y)] for x, y in line] for line in lines)
+
+    info = {}
+    if details:
+        print(f"TeleGeography: details for {len(cables)} cables")
+
+        def one(cid):
+            try:
+                return cid, get(f"{TG}/cable/{cid}.json")
+            except Exception as e:  # noqa: BLE001
+                print(f"  skip {cid}: {e}", file=sys.stderr)
+                return cid, {}
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            info = dict(pool.map(one, cables))
+
+    cable_features = []
+    for cid, c in sorted(cables.items()):
+        d = info.get(cid, {})
+        lps_of = d.get("landing_points") or []
+        cable_features.append({
+            "type": "Feature",
+            "geometry": {"type": "MultiLineString", "coordinates": c["lines"]},
+            "properties": clean({
+                "id": cid, "name": c["name"], "color": c["color"],
+                "length": d.get("length"), "rfs": d.get("rfs"),
+                "landings": len(lps_of) or None,
+                "landing_ids": ",".join(lp["id"] for lp in lps_of),
+            }),
+        })
+
+    lp_features = [point(*f["geometry"]["coordinates"], clean({
+        "id": f["properties"]["id"], "name": f["properties"]["name"],
+    })) for f in lps]
+
+    print(f"  {len(cable_features)} cables, {len(lp_features)} landing points")
+    return cable_features, lp_features
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--skip-cable-details", action="store_true",
+                    help="skip per-cable requests (no length/RFS/landing links)")
+    args = ap.parse_args()
+    OUT.mkdir(exist_ok=True)
+
+    facs, ixps = peeringdb()
+    cables, landing = telegeography(details=not args.skip_cable_details)
+
+    write("facilities.geojson", fc(facs))
+    write("ixps.geojson", fc(ixps))
+    write("cables.geojson", fc(cables))
+    write("landing-points.geojson", fc(landing))
+    write("meta.json", {
+        "updated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        "counts": {"facilities": len(facs), "ixps": len(ixps), "cables": len(cables), "landing_points": len(landing)},
+        "sources": {
+            "peeringdb": "https://www.peeringdb.com/",
+            "telegeography": "https://www.submarinecablemap.com/ (CC BY-NC-SA 3.0)",
+        },
+    })
+
+
+if __name__ == "__main__":
+    main()
