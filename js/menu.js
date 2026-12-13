@@ -7,13 +7,15 @@ const storage={get(k){try{return localStorage.getItem(k)}catch{return null}},set
 const mobile=matchMedia('(max-width: 700px)');
 let map,resizeQueued=false;
 function resize(){if(resizeQueued)return;resizeQueued=true;requestAnimationFrame(()=>{resizeQueued=false;map?.resize()})}
-function setOpen(open,focus=false){
+function setOpen(open,focus=false,remember=true){
  panel.classList.toggle('collapsed',!open);document.documentElement.classList.toggle('menu-collapsed',!open);
  toggle.setAttribute('aria-expanded',String(open));toggle.hidden=open;
- panel.inert=!open;storage.set('piri-panel-'+(mobile.matches?'mobile':'desktop'),open?'open':'closed');
+ panel.inert=!open;if(remember)storage.set('piri-panel-'+(mobile.matches?'mobile':'desktop'),open?'open':'closed');
  if(focus)(open?hide:toggle).focus();resize();
 }
-function restore(){const saved=storage.get('piri-panel-'+(mobile.matches?'mobile':'desktop'));setOpen(saved!=='closed')}
+// First visit: the menu is open on desktop but folded away on phones, where it would cover
+// most of the map. After that, each layout remembers what the visitor chose.
+function restore(){const saved=storage.get('piri-panel-'+(mobile.matches?'mobile':'desktop'));setOpen(saved===null?!mobile.matches:saved==='open',false,false)}
 function setCount(id,count,always=false){$(id).textContent=count||always?String(count):''}
 function counts(){
  const n=s=>panel.querySelectorAll(s).length,infra=n('#layers input:checked'),hazards=n('[data-hazard]:checked'),sat=$('satellites').checked?1:0,traffic=n('#air-traffic:checked,#ship-traffic:checked');
@@ -40,5 +42,5 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!editing&&!panel.classList.contains('collapsed'))setOpen(false,true);
 });
 restore();counts();
-window.PiriMenu={attach(m){map=m;resize()},showDetail(){setOpen(true);panel.scrollTop=0},ready(){const el=$('map-ready');el.textContent='Infrastructure ready';el.classList.add('ready');setTimeout(()=>{if(el.classList.contains('ready'))el.hidden=true},3500)},error(){const el=$('map-ready');el.hidden=false;el.textContent='Infrastructure could not load. Refresh the page to retry.'},counts};
+window.PiriMenu={attach(m){map=m;resize()},showDetail(){setOpen(true);panel.scrollTop=0},ready(){const el=$('map-ready');el.textContent='Infrastructure ready';el.classList.add('ready');setTimeout(()=>{if(el.classList.contains('ready'))el.hidden=true},3500)},error(){setOpen(true,false,false);const el=$('map-ready');el.hidden=false;el.textContent='Infrastructure could not load. Refresh the page to retry.'},counts};
 })();

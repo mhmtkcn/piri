@@ -51,12 +51,23 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.locator('#q').evaluate(el=>document.activeElement===el),true);
   await page.setViewportSize({width:390,height:844});
   await page.waitForFunction(()=>matchMedia('(max-width: 700px)').matches);
+  // First visit on a phone: the menu starts folded away so the map is visible.
+  await page.waitForFunction(()=>document.getElementById('panel').classList.contains('collapsed'));
+  assert.equal(await page.locator('#panel').isVisible(),false);
+  assert.equal(await page.locator('#toggle-panel').isVisible(),true);
+  assert.equal((await page.locator('#map').boundingBox()).width,390);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('piri-panel-mobile')),null);
+  await page.locator('#toggle-panel').click();
   const box=await page.locator('#panel').boundingBox();
   assert.ok(box&&box.x>=0&&box.x+box.width<=390&&box.height<=844*.55);
   await page.locator('#panel-hide').click();
   assert.equal(await page.locator('#panel').isVisible(),false);
   assert.equal((await page.locator('#map').boundingBox()).width,390);
   await page.locator('#toggle-panel').click();
+  assert.equal(await page.locator('#panel').isVisible(),true);
+  // Once the visitor opens it, the phone layout remembers that.
+  await page.reload();
+  await page.waitForFunction(()=>!!window.PiriMenu);
   assert.equal(await page.locator('#panel').isVisible(),true);
   assert.deepEqual(errors,[]);
   console.log('Desktop and mobile menu browser checks passed');
