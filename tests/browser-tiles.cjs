@@ -27,7 +27,7 @@ const server=http.createServer((req,res)=>{
   await page.route('https://tiles.openfreemap.org/styles/**',r=>r.fulfill({json:{version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#172638'}}]}}));
   await page.route('https://**/*',r=>r.request().url().startsWith('https://tiles.openfreemap.org/styles/')?r.fallback():r.abort());
   await page.goto(url);
-  await page.waitForFunction(()=>document.getElementById('delivery-mode').textContent.includes('Vector tiles'),{},{timeout:45000});
+  await page.waitForFunction(()=>document.documentElement.dataset.delivery==='tiles',{},{timeout:45000});
   await page.waitForFunction(()=>performance.getEntriesByName('piri-first-idle').length>0,{},{timeout:45000});
   assert.equal(requests.filter(r=>r.pathname.endsWith('.geojson')).length,0,'No full geometry in tiled mode');
   assert.ok(requests.some(r=>r.pathname.endsWith('.pmtiles')&&r.range&&r.range!=='bytes=0-126'),'Real tile data requested');
@@ -38,7 +38,7 @@ const server=http.createServer((req,res)=>{
   assert.ok(requests.some(r=>r.pathname.includes('/details/cables/')),'Detail shard requested');
   assert.deepEqual(errors,[]);
   await page.goto(url+'?tiles=0');
-  await page.waitForFunction(()=>document.getElementById('delivery-mode').textContent.includes('GeoJSON'),{},{timeout:45000});
+  await page.waitForFunction(()=>document.documentElement.dataset.delivery==='geojson',{},{timeout:45000});
   assert.ok(requests.some(r=>r.pathname.endsWith('/cables.geojson')),'Compatibility path available');
   console.log('Progressive range requests, lazy detail and fallback verified');
  }finally{await browser?.close();server.close()}
