@@ -20,7 +20,7 @@ jobs:
         if: always()
         run: python3 scripts/check_health.py --require-world
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -28,5 +28,5 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-save --no-package-lock playwright@1.56.1
-      - run: npx playwright install chromium
+      - run: npx playwright install --with-deps chromium
       - run: node tests/production-acceptance.cjs
