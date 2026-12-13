@@ -36,7 +36,9 @@
   let searchIndex = [];
   const byKey = new Map(); // "kind:id" -> feature
 
-  const fetchJSON = (url) => fetch(url).then((r) => {
+  // Revalidate with the server's ETag on every load (cheap 304s), so a deploy's
+  // new snapshots never mix with stale cached copies of the others.
+  const fetchJSON = (url) => fetch(url, { cache: 'no-cache' }).then((r) => {
     if (!r.ok) throw new Error(`${url}: ${r.status}`);
     return r.json();
   });

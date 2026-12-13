@@ -8,6 +8,7 @@ What changed in each piri release, newest first. Dates are UTC. Data credits for
 - Where both exist, the dated operator disclosure wins over Wikidata, which fills the gaps (for example, Seabras-1 keeps both of its disclosed owners).
 - Starlink position estimates are now collected by default, at most once every two hours (the cooldown survives failed requests). The layer itself stays off until you switch it on; set `PIRI_APPROVED_STARLINK=0` to stop collecting.
 - Credits: Wikidata added to the credits page, README and `llms.txt`.
+- Data files are revalidated on every visit, so returning visitors never see a mix of fresh and cached snapshots after a deploy.
 
 ## v0.6.4 (2026-12-13)
 
