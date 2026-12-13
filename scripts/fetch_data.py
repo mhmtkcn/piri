@@ -179,6 +179,15 @@ def telegeography(details=True):
                 "length": d.get("length"), "rfs": d.get("rfs"),
                 "landings": len(lps_of) or None,
                 "landing_ids": ",".join(lp["id"] for lp in lps_of),
+                **({
+                    "owners": d.get("owners"),
+                    "suppliers": d.get("suppliers"),
+                    "countries": sorted({lp["country"] for lp in lps_of if lp.get("country")}),
+                    "rfs_year": d.get("rfs_year"),
+                    "notes": d.get("notes"),
+                    "url": d.get("url"),
+                    "status": "planned" if d.get("is_planned") is True else "in_service" if d.get("is_planned") is False else "unknown",
+                } if os.environ.get("PIRI_APPROVED_CABLE_METADATA") == "1" else {}),
             }),
         })
 

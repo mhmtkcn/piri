@@ -19,6 +19,7 @@ jobs:
       - name: Fetch data
         env:
           PEERINGDB_API_KEY: ${{ secrets.PEERINGDB_API_KEY }}
+          PIRI_APPROVED_CABLE_METADATA: ${{ vars.PIRI_APPROVED_CABLE_METADATA }}
         run: python3 scripts/fetch_data.py
       - name: Commit if changed
         run: |
