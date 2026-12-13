@@ -2,6 +2,11 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## Unreleased — map clarity
+
+- Infrastructure-first menu: independent cloud/AI/hyperscale toggle, Day/Night/Refresh at the top, and optional natural hazards and satellites below filters.
+- Removed aircraft and shipping layers and their collection and publication pipeline; removed global layer counts and bulk expand/collapse controls.
+
 ## v0.8.0 (2026-12-13)
 
 - **Look up a network.** Type an AS number (like `AS7195`) or a company name such as Cloudflare or Google, in the main search or the new **Networks & country intelligence** section. You see where the network reports a presence: data centers and exchanges, highlighted on the map, in lists you can filter and page through, with a link to its organization.
