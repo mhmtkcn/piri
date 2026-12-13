@@ -132,7 +132,8 @@ def publish(stage, live, url, strict=True, verify=live_check):
         rev = revision(stage)
         candidate = pathlib.Path(tempfile.mkdtemp(prefix='.' + live.name + '-release-', dir=live.parent))
         had_live = live.exists()
-        activated = False
+        old_identity = (live.stat().st_dev, live.stat().st_ino) if had_live else None
+        verified = False
         preserve = False
         try:
             shutil.copytree(stage, candidate, dirs_exist_ok=True)
@@ -142,24 +143,26 @@ def publish(stage, live, url, strict=True, verify=live_check):
                 exchange(candidate, live)
             else:
                 candidate.rename(live)
-            activated = True
-            try:
-                verify(url, expected, rev, strict)
-            except BaseException:
-                if had_live:
-                    try:
-                        exchange(candidate, live)
-                    except BaseException:
-                        preserve = True
-                        print('ROLLBACK FAILED; previous root preserved at ' + str(candidate), file=sys.stderr)
-                        raise
-                else:
-                    live.rename(candidate)
-                activated = False
-                print('Live verification failed; previous state restored', file=sys.stderr)
-                raise
+            verify(url, expected, rev, strict)
+            verified = True
             print('Published verified release to ' + str(live))
         finally:
+            # Determine whether activation happened using directory identities,
+            # even if an interrupt arrived immediately after the exchange.
+            if not verified:
+                try:
+                    if had_live and candidate.exists():
+                        info = candidate.stat()
+                        if (info.st_dev, info.st_ino) == old_identity:
+                            exchange(candidate, live)
+                            print('Live verification failed; previous state restored', file=sys.stderr)
+                    elif not had_live and not candidate.exists() and live.exists():
+                        live.rename(candidate)
+                        print('Live verification failed; previous state restored', file=sys.stderr)
+                except BaseException:
+                    preserve = True
+                    print('ROLLBACK FAILED; inspect release directories at ' + str(live.parent), file=sys.stderr)
+                    raise
             if candidate.exists() and not preserve:
                 shutil.rmtree(candidate)
 
