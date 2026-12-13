@@ -24,6 +24,48 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await page.locator('#satellite-category').selectOption(nonStarlink.value);
   await page.waitForFunction(()=>{const m=document.getElementById('sat-matches').textContent.match(/^([\d,]+) visible/);return m&&Number(m[1].replaceAll(',',''))>0},{},{timeout:20000});
   console.log('Live non-Starlink matches:',await page.locator('#sat-matches').textContent());
+  // The count alone cannot prove that the filtered points were drawn.
+  // Locate a rendered point in the unobstructed canvas and click like a visitor.
+  assert.equal(await page.locator('[data-hazard]:checked').count(),0);
+  const count=Number(nonStarlink.label.match(/\(([\d,]+)\)$/)[1].replaceAll(',',''));
+  assert.equal(await page.locator('#sat-matches').textContent().then(s=>Number(s.split(' ')[0].replaceAll(',',''))),count);
+  const canvas=page.locator('#map canvas.maplibregl-canvas');
+  const findPoint=()=>canvas.evaluate(el=>{
+   const bounds=el.getBoundingClientRect();
+   const hit=(a,b,c,d)=>window.PiriWorld.hasHit([[a,b],[c,d]]);
+   function scan(x,y,w){
+    if(!hit(x,y,x+w,y+w))return null;
+    if(w<=1){
+     const px=x+.5,py=y+.5;
+     if(document.elementFromPoint(bounds.left+px,bounds.top+py)===el&&window.PiriWorld.hasHit([px,py]))
+      return {x:bounds.left+px,y:bounds.top+py};
+     return null;
+    }
+    const h=w/2;
+    return scan(x,y,h)||scan(x+h,y,h)||scan(x,y+h,h)||scan(x+h,y+h,h);
+   }
+   return scan(448,128,512)||scan(960,256,256);
+  });
+  const expectedName=nonStarlink.value==='oneweb'?/^ONEWEB/i:/^(?!STARLINK).+/i;
+  let selected='';
+  // MapLibre updates the source asynchronously after the UI counter changes.
+  for(let i=0;i<12;i++){
+   const point=await findPoint();
+   if(point){
+    await page.mouse.click(point.x,point.y);
+    const name=page.locator('.world-popup strong');
+    try{
+     await name.waitFor({state:'visible',timeout:1000});
+     selected=await name.innerText();
+     if(expectedName.test(selected))break;
+     await page.locator('.maplibregl-popup:has(.world-popup) .maplibregl-popup-close-button').click();
+    }catch(e){if(e.name!=='TimeoutError')throw e}
+   }
+   await page.waitForTimeout(350);
+  }
+  assert.match(selected,expectedName,'Click a rendered satellite in the filtered constellation');
+  assert.match(await page.locator('.world-popup').innerText(),/Catalog ID:\s*\d+/);
+  console.log('Live satellite map click:',selected);
   assert.deepEqual(errors,[]);
   console.log('Production browser acceptance passed');
  }finally{await browser.close()}
