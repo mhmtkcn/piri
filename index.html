@@ -66,7 +66,16 @@
     <label class="checkline"><input type="checkbox" data-hazard="landslides"> Landslides</label>
     <label class="checkline"><input type="checkbox" data-hazard="other"> Other natural events</label>
     <label class="checkline"><input type="checkbox" id="satellites"> Satellites — estimated positions</label>
-    <label for="satellite-category">Satellite category<select id="satellite-category" disabled><option value="all">All catalogued active satellites</option><option value="starlink">Starlink</option><option value="oneweb">OneWeb</option><option value="kuiper">Amazon Leo / Kuiper</option><option value="iridium">Iridium</option><option value="globalstar">Globalstar</option><option value="other">Other catalogued satellites</option></select></label>
+    <fieldset id="satellite-filters" hidden disabled><legend>Satellite filters</legend>
+    <label>Constellation<select id="satellite-category"><option value="all">All catalogued active satellites</option></select></label>
+    <label>Search name or catalog ID<input id="sat-search" type="search" placeholder="Name, NORAD ID, operator…" autocomplete="off"></label>
+    <label>Operator<select id="sat-operator"><option value="">All operators</option></select></label>
+    <label>Hardware type / bus<select id="sat-model"><option value="">All types</option></select></label>
+    <label>Owner country / catalog state<select id="sat-country"><option value="">All states</option></select></label>
+    <label>Launch year<select id="sat-year"><option value="">All years</option></select></label>
+    <label>Estimated altitude<select id="sat-altitude"><option value="">All altitudes</option><option value="low">Below 2,000 km</option><option value="medium">2,000–29,999 km</option><option value="high">30,000 km and above</option></select></label>
+    <button type="button" id="sat-clear">Clear satellite filters</button>
+    <p id="sat-matches" role="status"></p></fieldset>
     <p class="world-note" id="satellite-coverage" hidden></p>
     <label class="checkline"><input type="checkbox" id="air-traffic"> Aircraft traffic density (historical)</label>
     <label class="checkline"><input type="checkbox" id="ship-traffic"> Shipping traffic density (historical)</label>
@@ -92,6 +101,7 @@
   <script defer src="vendor/maplibre-gl/maplibre-gl.js?v=5.6.0"></script>
   <script defer src="js/markers.js?v=202612130004"></script>
   <script defer src="js/city.js?v=202612130004"></script>
+  <script defer src="js/satellite-filters.js?v=202612130004"></script>
   <script defer src="js/world.js?v=202612130004"></script>
   <script defer src="js/app.js?v=202612130004"></script>
 </body>

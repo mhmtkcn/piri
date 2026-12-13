@@ -37,22 +37,47 @@ map.addLayer({id:'quake-seismic',type:'symbol',source:'world-hazards',filter:['a
 if(!map.getSource('world-satellites')){map.addSource('world-satellites',{type:'geojson',data:empty});map.addLayer({id:'starlink-point',type:'circle',source:'world-satellites',paint:{'circle-color':['match',['get','constellation'],'starlink','#67e8f9','oneweb','#facc15','kuiper','#fb923c','iridium','#a78bfa','globalstar','#34d399','#cbd5e1'],'circle-radius':['interpolate',['linear'],['zoom'],0,1,5,3,10,5],'circle-opacity':.7,'circle-stroke-color':'#164e63','circle-stroke-width':.5}})}
 for(const [k,id,color] of [['air','air-density','#38bdf8'],['ship','ship-density','#2dd4bf']]){if(!map.getSource('world-'+k)){map.addSource('world-'+k,{type:'geojson',data:empty});map.addLayer({id,type:'circle',source:'world-'+k,paint:{'circle-color':color,'circle-radius':['interpolate',['linear'],['zoom'],0,2.5,4,7,7,15],'circle-opacity':['interpolate',['linear'],['get','intensity'],0,.22,1,.9]}})}}
 updateKey='';refresh();view(mode,false)}
+let catalogCache=[],catalogVersion='',facetVersion='';
+const satFields={operator:'sat-operator',model:'sat-model',country:'sat-country',launch_year:'sat-year'};
+function setOptions(el,rows,base,first){
+ const prev=el.value;el.replaceChildren(new Option(base,first));
+ for(const [value,label] of rows)el.append(new Option(label,value));
+ if([...el.options].some(o=>o.value===prev))el.value=prev;
+}
+function satQuery(){return {category:$('satellite-category').value||'all',search:$('sat-search').value,altitude:$('sat-altitude').value,...Object.fromEntries(Object.entries(satFields).map(([k,id])=>[k,$(id).value]))}}
+function updateFacets(catalog,version){
+ const api=window.PiriSatelliteFilters,counts={};
+ if(facetVersion.startsWith(version+'|')===false){
+  for(const f of catalog){const c=f.properties.constellation;counts[c]=(counts[c]||0)+1}
+  setOptions($('satellite-category'),Object.entries(api.names).map(([c,n])=>[c,n+' ('+(counts[c]||0).toLocaleString()+')']),'All catalogued active satellites ('+catalog.length.toLocaleString()+')','all');
+ }
+ const category=$('satellite-category').value||'all',key=version+'|'+category;
+ if(facetVersion===key)return;
+ const subset=catalog.filter(f=>category==='all'||f.properties.constellation===category);
+ for(const [k,id] of Object.entries(satFields)){
+  const counts=new Map();for(const f of subset){const v=f.properties[k]||'Unknown';counts.set(v,(counts.get(v)||0)+1)}
+  const ordered=[...counts].sort(([a],[b])=>a==='Unknown'?1:b==='Unknown'?-1:k==='launch_year'?b.localeCompare(a):a.localeCompare(b));
+  setOptions($(id),ordered.map(([v,n])=>[v,v+' ('+n.toLocaleString()+')']),'All '+({operator:'operators',model:'types',country:'states',launch_year:'years'}[k]),'');
+ }
+ facetVersion=key;
+}
 function refresh(){const selected=wants(),types=new Set([...document.querySelectorAll('[data-hazard]:checked')].map(x=>x.dataset.hazard)),age=Number($('hazard-age').value)*24,mag=Number($('hazard-mag').value);
 const all=['quakes','events'].flatMap(k=>snapshots[k]?.data?.features||[]);
 const visible=all.filter(f=>types.has(f.properties.category)&&hours(f.properties.observed_at)<=age&&(f.properties.category!=='earthquake'||f.properties.magnitude>=mag));
-const sat=snapshots.satellites, fresh=hours(sat?.generated_at)<=3, category=$('satellite-category').value;
-const constellation=p=>{const n=String(p.name||'').toUpperCase();if(p.constellation)return p.constellation;if(p.category==='starlink'||n.startsWith('STARLINK'))return 'starlink';if(n.startsWith('ONEWEB'))return 'oneweb';if(/^(KUIPER|AMAZON LEO)/.test(n))return 'kuiper';if(n.startsWith('IRIDIUM'))return 'iridium';if(n.startsWith('GLOBALSTAR'))return 'globalstar';return 'other'};
-const catalog=(sat?.data?.features||[]).map(f=>({...f,properties:{...f.properties,constellation:constellation(f.properties)}}));
-const orbit=selected.satellites&&fresh?catalog.filter(f=>category==='all'||f.properties.constellation===category):[];
-$('satellite-category').disabled=!selected.satellites;
+const sat=snapshots.satellites, fresh=hours(sat?.generated_at)<=3, meta=snapshots.satelliteMeta;
+const panel=$('satellite-filters');panel.hidden=!selected.satellites;panel.disabled=!selected.satellites;
 const coverage=$('satellite-coverage');coverage.hidden=!selected.satellites;
+const version=String(sat?.generated_at||'none')+';'+String(meta?.retrieved_at||'none');
+if(selected.satellites&&catalogVersion!==version){catalogCache=window.PiriSatelliteFilters.enrich(sat?.data?.features||[],meta?.records||{});catalogVersion=version;facetVersion=''}
+if(selected.satellites)updateFacets(catalogCache,version);
+const q=satQuery();
+const orbit=selected.satellites&&fresh?catalogCache.filter(f=>window.PiriSatelliteFilters.match(f.properties,q)):[];
 if(selected.satellites){
- const counts={};for(const f of catalog){const c=f.properties.constellation;counts[c]=(counts[c]||0)+1}
- const labels={starlink:'Starlink',oneweb:'OneWeb',kuiper:'Amazon Leo / Kuiper',iridium:'Iridium',globalstar:'Globalstar',other:'Other satellites'};
- for(const opt of $('satellite-category').options)opt.textContent=opt.value==='all'?'All catalogued active satellites ('+catalog.length.toLocaleString()+')':labels[opt.value]+' ('+(counts[opt.value]||0).toLocaleString()+')';
- coverage.textContent=sat?(sat.catalog_group==='active'?'Active catalogue snapshot.':'Partial or legacy catalogue snapshot; all active satellites not yet available.')+' Categories inferred from public catalogue names. Estimated positions, not live telemetry.':'Awaiting satellite catalogue snapshot.';
+ $('sat-matches').textContent=orbit.length.toLocaleString()+' visible of '+catalogCache.length.toLocaleString()+' catalogued estimates';
+ const matched=catalogCache.filter(f=>f.properties.metadata_known).length;
+ coverage.textContent=sat?(sat.catalog_group==='active'?'Active catalogue snapshot.':'Partial or legacy catalogue snapshot.')+' GCAT metadata matched: '+matched.toLocaleString()+'/'+catalogCache.length.toLocaleString()+'. '+(meta?'Reported owner and bus, not independently verified; unknown models remain unknown.':'Metadata not installed yet.'):'Awaiting satellite catalogue snapshot.';
 }
-const key=JSON.stringify([Array.from(types),age,mag,visible.map(f=>f.properties.event_id+f.properties.observed_at),selected.satellites,fresh,category,sat?.generated_at,selected.air,selected.ship,snapshots.air?.generated_at,snapshots.ship?.generated_at]);
+const key=JSON.stringify([Array.from(types),age,mag,visible.map(f=>f.properties.event_id+f.properties.observed_at),selected.satellites,fresh,q,version,selected.air,selected.ship,snapshots.air?.generated_at,snapshots.ship?.generated_at]);
 if(key!==updateKey&&map.getSource('world-hazards')){map.getSource('world-hazards')?.setData(fc(visible));map.getSource('world-satellites')?.setData(fc(orbit));for(const k of ['air','ship'])map.getSource('world-'+k)?.setData(selected[k]?snapshots[k]?.data||empty:empty);updateKey=key}
 const status=[];
 if(selected.quakes)status.push('Earthquakes: '+snapshotStatus('quakes',new Set(visible.filter(f=>f.properties.category==='earthquake').map(f=>f.properties.event_id)).size));
@@ -64,12 +89,13 @@ $('world-health').textContent=status.length?status.join(' · '):'Optional overla
 async function load(force=false){if(document.hidden)return;if(busy){pending=true;return}busy=true;try{
 const selected=wants(),keys=Object.keys(selected).filter(k=>selected[k]&&(force||Date.now()-(lastLoad[k]||0)>(['air','ship'].includes(k)?3600000:60000)));
 const work=keys.map(async k=>{lastLoad[k]=Date.now();let x=await get('world-'+k);if(k==='satellites'&&!x)x=await get('world-starlink');if(Array.isArray(x?.data?.features)&&Number.isFinite(Date.parse(x.generated_at))){snapshots[k]=x;delete errors['world-'+k]}else if(x)errors['world-'+k]='invalid snapshot format'});
+if(selected.satellites&&(force||Date.now()-(lastLoad.satelliteMeta||0)>3600000)){lastLoad.satelliteMeta=Date.now();work.push((async()=>{const m=await get('satellite-metadata');if(m?.records&&m.retrieved_at)snapshots.satelliteMeta=m})())}
 if(!configLoaded){configLoaded=true;work.push((async()=>{const c=await get('world-config');if(c)config={imagery:c.imagery&&local(c.imagery.tiles)?c.imagery:null,terrain:c.terrain&&local(c.terrain.tiles)?c.terrain:null}})())}
 await Promise.all(work);if((config.imagery&&!map.getSource('world-earth'))||(config.terrain&&!map.getSource('world-dem'))||!map.getSource('world-hazards'))install();else refresh();buttons()
 }finally{busy=false;if(pending){pending=false;queueMicrotask(()=>load(true))}}}
 function hits(p){const l=layers.filter(x=>map.getLayer(x));return l.length?map.queryRenderedFeatures(p,{layers:l}):[]}
 function show(e){const f=hits(e.point)[0];if(!f)return;const p=f.properties, el=document.createElement('div');el.className='world-popup';const title=document.createElement('strong');title.textContent=p.name;el.append(title);
-for(const line of [p.category==='earthquake'?'M'+p.magnitude+' · depth '+p.depth_km+' km':['starlink','satellite'].includes(p.category)?'Estimated subpoint · '+p.altitude_km+' km':['air','ship'].includes(p.category)?'Aggregated historical traffic density':p.category+' · observed event',stamp(p.observed_at),['starlink','satellite'].includes(p.category)?'Not live telemetry or service coverage.':['air','ship'].includes(p.category)?'Not individual positions or live tracking.':'Not a confirmed internet outage.']){const a=document.createElement('small');a.textContent=line;el.append(a)}popup?.remove();popup=new maplibregl.Popup().setLngLat(e.lngLat).setDOMContent(el).addTo(map)}
+for(const line of [p.category==='earthquake'?'M'+p.magnitude+' · depth '+p.depth_km+' km':['starlink','satellite'].includes(p.category)?'Estimated subpoint · '+p.altitude_km+' km':['air','ship'].includes(p.category)?'Aggregated historical traffic density':p.category+' · observed event',stamp(p.observed_at),['starlink','satellite'].includes(p.category)?'Not live telemetry or service coverage.':['air','ship'].includes(p.category)?'Not individual positions or live tracking.':'Not a confirmed internet outage.']){const a=document.createElement('small');a.textContent=line;el.append(a)}if(['starlink','satellite'].includes(p.category)){for(const line of ['Catalog ID: '+p.event_id,'Operator: '+(p.operator||'Unknown'),'Hardware: '+(p.model||'Unknown'),'Launch year: '+(p.launch_year||'Unknown')]){const a=document.createElement('small');a.textContent=line;el.append(a)}}popup?.remove();popup=new maplibregl.Popup().setLngLat(e.lngLat).setDOMContent(el).addTo(map)}
 window.PiriWorld={hasHit:p=>!!map&&hits(p).length>0,inspectBuilding:e=>mode==='city'&&!!window.PiriCity?.inspect(map,e),attach(m){map=m;
-const metro=$('metro');for(const [i,city] of (window.PiriCity?.metros||[]).entries()){const opt=document.createElement('option');opt.value=String(i);opt.textContent=city[0];metro.append(opt)}metro.onchange=()=>{if(metro.value==='')return;const city=window.PiriCity.metros[Number(metro.value)];if(city)view('city',true,city.slice(1))};for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>view(b.dataset.view);for(const x of document.querySelectorAll('[data-hazard],#hazard-age,#hazard-mag,#satellites,#satellite-category,#air-traffic,#ship-traffic'))x.onchange=()=>{refresh();load()};$('world-retry').onclick=()=>{configLoaded=false;load(true)};map.on('style.load',install);map.on('click',show);buttons();install();load();setInterval(()=>load(),65000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()})}};
+const metro=$('metro');for(const [i,city] of (window.PiriCity?.metros||[]).entries()){const opt=document.createElement('option');opt.value=String(i);opt.textContent=city[0];metro.append(opt)}metro.onchange=()=>{if(metro.value==='')return;const city=window.PiriCity.metros[Number(metro.value)];if(city)view('city',true,city.slice(1))};for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>view(b.dataset.view);for(const x of document.querySelectorAll('[data-hazard],#hazard-age,#hazard-mag,#satellites,#satellite-category,#air-traffic,#ship-traffic'))x.onchange=()=>{refresh();load()};for(const id of Object.values(satFields).concat('sat-altitude'))$(id).onchange=refresh;$('sat-search').oninput=refresh;$('sat-clear').onclick=()=>{$('satellite-category').value='all';for(const id of Object.values(satFields).concat('sat-altitude','sat-search'))$(id).value='';refresh()};$('world-retry').onclick=()=>{configLoaded=false;load(true)};map.on('style.load',install);map.on('click',show);buttons();install();load();setInterval(()=>load(),65000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()})}};
 })();

@@ -10,7 +10,7 @@ MIB=1024*1024
 # These are the assets fetched eagerly by the root application, not every file
 # in the repository. Optional snapshots count only when actually present.
 REQUIRED=(
-    'index.html','css/style.css','js/app.js','js/world.js','js/city.js','js/markers.js',
+    'index.html','css/style.css','js/app.js','js/world.js','js/city.js','js/markers.js','js/satellite-filters.js',
     'vendor/maplibre-gl/maplibre-gl.js','vendor/maplibre-gl/maplibre-gl.css',
     'data/cables.geojson','data/landing-points.geojson','data/facilities.geojson',
     'data/ixps.geojson','data/fibre.geojson','data/meta.json',
@@ -22,7 +22,7 @@ OPTIONAL_STARTUP=(
 )
 ON_DEMAND=(
     'data/world-quakes.json','data/world-events.json','data/world-starlink.json',
-    'data/world-satellites.json','data/world-air.json','data/world-ship.json',
+    'data/world-satellites.json','data/satellite-metadata.json','data/world-air.json','data/world-ship.json',
 )
 # Initial conservative ceilings, not claims of measured browser transfer.
 # Reduce them after vector tiling, rather than silently expanding them.
