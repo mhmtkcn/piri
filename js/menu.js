@@ -20,7 +20,7 @@ function setCount(id,count,always=false){$(id).textContent=count||always?String(
 function counts(){
  const n=s=>panel.querySelectorAll(s).length,infra=n('#layers input:checked'),hazards=n('[data-hazard]:checked'),sat=$('satellites').checked?1:0,traffic=n('#air-traffic:checked,#ship-traffic:checked');
  $('layer-overview').textContent=(infra+hazards+sat+traffic)+' layers on';
- setCount('infra-active',infra,true);setCount('hazard-active',hazards);setCount('sat-active',sat);setCount('traffic-active',traffic);setCount('overlay-active',hazards+sat+traffic);
+ setCount('infra-active',infra,true);setCount('hazard-active',hazards);setCount('sat-active',sat);setCount('traffic-active',traffic);
  setCount('cable-active',n('#section-cables select option:checked:not([value=""])'));
  setCount('fac-active',n('#section-facilities select option:checked:not([value=""])')+n('#fac-area:checked'));
 }
@@ -30,6 +30,7 @@ for(const s of sections){
  s.addEventListener('toggle',()=>storage.set('piri-section-'+s.id,s.open?'open':'closed'));
 }
 hide.onclick=()=>setOpen(false,true);toggle.onclick=()=>setOpen(true,true);
+$('map-refresh').onclick=()=>location.reload();
 $('collapse-sections').onclick=()=>sections.forEach(s=>s.open=false);
 $('expand-sections').onclick=()=>sections.forEach(s=>s.open=true);
 panel.addEventListener('change',counts);
