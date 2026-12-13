@@ -135,3 +135,12 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
  .panel-section>summary{min-height:44px}
  #toggle-panel:not([hidden]){top:12px;left:12px;height:44px}
 }
+
+/* Network intelligence: readable compact profiles and paged lists */
+.ni-entry{width:100%;padding:8px;border:1px solid var(--line);border-radius:7px;background:var(--input);color:var(--text);cursor:pointer;font-size:12px;margin-top:4px}
+#section-networks input{width:100%;border:1px solid var(--line);border-radius:6px;padding:8px;background:var(--input);color:var(--text)}
+#ni-profile h3{font-size:15px;margin:12px 0 6px;overflow-wrap:anywhere}
+.ni-stats{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;font-size:12px;margin:8px 0}.ni-stats dt{color:var(--muted)}.ni-stats dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.ni-list{display:grid;gap:3px;max-height:270px;overflow-y:auto;overscroll-behavior:contain}
+.ni-list:empty{display:none}.ni-list button{text-align:left;overflow-wrap:anywhere;line-height:1.4;padding:7px}
+#section-networks button:disabled{opacity:.45;cursor:not-allowed}

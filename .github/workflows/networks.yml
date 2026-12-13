@@ -1,0 +1,33 @@
+name: Refresh network intelligence catalog
+on:
+  schedule:
+    - cron: '41 6 * * 2'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/network_catalog.py','.github/workflows/networks.yml']
+permissions:
+  contents: write
+concurrency:
+  group: piri-network-catalog
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/network_catalog.py
+        env:
+          PEERINGDB_API_KEY: ${{ secrets.PEERINGDB_API_KEY }}
+      - run: |
+          git config user.name piri-bot
+          git config user.email piri-bot@users.noreply.github.com
+          git add data/network-catalog.json
+          if ! git diff --cached --quiet; then git commit -m "Refresh public network intelligence"; bash scripts/push_snapshot.sh; fi

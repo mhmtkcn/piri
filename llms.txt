@@ -1,6 +1,6 @@
 # piri
 
-> piri is a free, open, post-quantum-ready map of the internet's physical layer: subsea cables, cable landing stations, data centers, internet exchange points (IXPs) and terrestrial fibre in Africa, at https://piri.akcin.net/ . It is built entirely from open data that refreshes every week, with no accounts and no backend. Made by Mehmet Akcin (https://mehmet.akcin.net/). Current version: 0.7.0.
+> piri is a free, open, post-quantum-ready map of the internet's physical layer: subsea cables, cable landing stations, data centers, internet exchange points (IXPs) and terrestrial fibre in Africa, at https://piri.akcin.net/ . It is built entirely from open data that refreshes every week, with no accounts and no backend. Made by Mehmet Akcin (https://mehmet.akcin.net/). Current version: 0.8.0.
 
 ## What it shows
 
@@ -51,3 +51,5 @@
 - [Source code (MIT)](https://github.com/mhmtkcn/piri)
 - [Changelog](https://github.com/mhmtkcn/piri/blob/main/CHANGELOG.md)
 - [The story behind piri](https://mehmet.akcin.net/blog/piri-internet-infrastructure-map/): why it was built, how it relates to Infrapedia, and why it is named after Piri Reis.
+
+Network and country intelligence: search public PeeringDB ASNs and organization names, browse IXP membership, mapped facility presence and organization-listed infrastructure, and country counts. Snapshot availability varies; no traffic paths or commercial agreements are inferred.

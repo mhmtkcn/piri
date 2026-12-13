@@ -17,7 +17,7 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - run: python -m py_compile scripts/*.py
       - run: for f in web/*.js js/*.js; do node --check "$f"; done
-      - run: node --test tests/test_city.js tests/test_markers.js tests/test_satellite_filters.js
+      - run: node --test tests/test_city.js tests/test_markers.js tests/test_satellite_filters.js tests/test_network_intelligence.js
       - run: python scripts/build.py
       - name: Enforce startup payload budget
         run: python scripts/performance.py --check
