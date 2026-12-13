@@ -35,6 +35,11 @@ const server=http.createServer((req,res)=>{
   assert.ok(requests.some(r=>r.pathname.endsWith('.pmtiles')&&r.range&&r.range!=='bytes=0-126'),'Real tile data requested');
   assert.equal(requests.filter(r=>r.pathname.includes('/details/')).length,0,'Details not fetched before selection');
   assert.equal(await page.locator('#n-cables').textContent(),JSON.parse(fs.readFileSync(path.join(root,'data/cables.geojson'))).features.length.toLocaleString('en-US'));
+  await page.locator('#section-cables > summary').click();
+  assert.ok(await page.locator('#cable-country option[value="CD"]').count(),'Compound landing country normalized');
+  await page.locator('#cable-country').selectOption('CD');
+  assert.ok(parseInt((await page.locator('#n-cables').textContent()).replaceAll(',',''))>0,'Linked landing country filters cables');
+  await page.locator('#clear-cable').click();
   await page.locator('#q').fill('2Africa');await page.locator('#q').press('Enter');
   await page.waitForFunction(()=>document.getElementById('detail').querySelector('h2')?.textContent.includes('2Africa'),{},{timeout:15000});
   assert.ok(requests.some(r=>r.pathname.includes('/details/cables/')),'Detail shard requested');

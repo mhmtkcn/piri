@@ -141,6 +141,8 @@ def load(root):
         validate_snapshot(doc['features'], [])
     validate_links(docs['ixps']['features'], docs['facilities']['features'], 'facs')
     validate_links(docs['cables']['features'], docs['landing']['features'], 'landing_ids')
+    from country_codes import annotate_countries
+    annotate_countries(docs)
     assign(docs,meta)
     for f in docs['facilities']['features']:
         p=f['properties']

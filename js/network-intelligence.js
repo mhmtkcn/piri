@@ -32,12 +32,13 @@ function model(doc){
  return {doc,nets,asns,byOrg,byIx,byCountry,orgName,search,footprint};
 }
 function countrySummary(data,code,name){
- const fac=data.facilities.features.filter(f=>f.properties.country===code),ix=data.ixps.features.filter(f=>f.properties.country===code);
- // A cable matches when its record lists the country, or when one of its landing stations
- // (named "City, Country") is in it. Both are explicit evidence; names are never guessed from.
- const landed=new Set((data.landing?.features||[]).filter(f=>[norm(code),norm(name)].includes(norm(String(f.properties.name||'').split(',').pop()))).map(f=>id(f.properties.id)));
- const cable=data.cables.features.filter(f=>{let v=f.properties.countries; if(typeof v==='string'){try{v=JSON.parse(v)}catch{v=v.split(',')}}return (Array.isArray(v)&&v.some(c=>[norm(code),norm(name)].includes(norm(c))))||String(f.properties.landing_ids||'').split(',').some(k=>landed.has(k))});
- const fibre=data.fibre.features.filter(f=>[norm(code),norm(name)].includes(norm(f.properties.country)));
+ const matches=p=>p.country_code!=null?p.country_code===code:[norm(code),norm(name)].includes(norm(p.country));
+ const fac=data.facilities.features.filter(f=>matches(f.properties)),ix=data.ixps.features.filter(f=>matches(f.properties));
+ // Canonical data shares one normalized country mapping. Legacy data has only
+ // explicitly supplied labels; keep that compatibility path without guessing.
+ const landed=new Set((data.landing?.features||[]).filter(f=>f.properties.country_code!=null?f.properties.country_code===code:[norm(code),norm(name)].includes(norm(String(f.properties.name||'').split(',').pop()))).map(f=>id(f.properties.id)));
+ const cable=data.cables.features.filter(f=>{const p=f.properties;if(Array.isArray(p.landing_country_codes))return p.landing_country_codes.includes(code);let v=p.countries;if(typeof v==='string'){try{v=JSON.parse(v)}catch{v=v.split(',')}}return (Array.isArray(v)&&v.some(c=>[norm(code),norm(name)].includes(norm(c))))||String(p.landing_ids||'').split(',').some(k=>landed.has(k))});
+ const fibre=data.fibre.features.filter(f=>matches(f.properties));
  return {fac,ix,cable,fibre};
 }
 // Geographic focus is derived only from mapped public catalog IDs.
@@ -179,7 +180,7 @@ $('ni-results').replaceChildren(...r.map(x=>action(x.label,()=>{ $('ni-results')
 function attach(c){
  ctx=c;install();ctx.map.on('style.load',install);ctx.map.on('styledata',scheduleDim);ctx.map.on('mousemove',showHover);ctx.map.on('click',clickFocus);
  $('ni-focus-clear').onclick=clear;$('ni-focus-fit').onclick=zoom;
- const sel=$('ni-country'),countries=uniq([...ctx.data.facilities.features,...ctx.data.ixps.features].map(f=>f.properties.country).filter(Boolean));
+ const sel=$('ni-country'),countries=uniq([...ctx.data.facilities.features,...ctx.data.ixps.features,...ctx.data.landing.features,...ctx.data.fibre.features].map(f=>f.properties.country_code||f.properties.country).concat(ctx.data.cables.features.flatMap(f=>f.properties.landing_country_codes||[])).filter(c=>typeof c==='string'&&/^[A-Z]{2}$/.test(c)));
  for(const code of countries.sort((a,b)=>countryName(a).localeCompare(countryName(b))))sel.append(new Option(countryName(code),code));
  $('ni-country').onchange=()=>country(sel.value);$('ni-clear').onclick=()=>{clear();sel.value='';$('ni-query').value=''};
  $('ni-search').onclick=()=>search($('ni-query').value);$('ni-query').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search(e.target.value)}};

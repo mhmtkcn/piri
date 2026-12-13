@@ -42,6 +42,18 @@ class DataReleaseTests(unittest.TestCase):
         report=geography({'fibre':{'features':[feature(1,'fibre',country='Ghana'),feature(2,'fibre',country='Ivory Coast')]},'landing':{'features':[feature(1,'landing',name='Muanda, Congo, Dem. Rep.'),feature(2,'landing',name='North Salina, Bonaire, Sint Eustatius and Saba'),feature(3,'landing',name='Unmapped city'),feature(4,'landing',name='Town, CA, United States')]}})
         for code,kind in [('GH','fibre'),('CI','fibre'),('CD','landing'),('BQ','landing'),('US','landing')]:self.assertEqual(report['countries'][code][kind],1)
         self.assertEqual(report['unknown_country']['landing'],1)
+    def test_cable_country_joins_exact_landing_ids(self):
+        from country_codes import annotate_countries
+        rows={'landing':{'features':[feature('a','landing',name='Muanda, Congo, Dem. Rep.'),feature('b','landing',name='Accra, Ghana')]},'cables':{'features':[feature(1,'cable',countries=['Brazil'],landing_ids='a,b,a,missing'),feature(2,'cable',name='Ghana cable without evidence')]}}
+        annotate_countries(rows)
+        p=rows['cables']['features'][0]['properties']
+        self.assertEqual(p['countries'],['Brazil'])
+        self.assertEqual(p['reported_country_codes'],['BR'])
+        self.assertEqual(p['linked_landing_country_codes'],['CD','GH'])
+        self.assertEqual(p['landing_country_codes'],['BR','CD','GH'])
+        report=geography(rows)
+        for code in ('BR','CD','GH'):self.assertEqual(report['countries'][code]['cables'],1)
+        self.assertEqual(report['unknown_country']['cables'],1)
     def test_manifest_deterministic_and_tamper_detection(self):
         with tempfile.TemporaryDirectory() as tmp:
             top=pathlib.Path(tmp);root=top/'root';fixture(root)
