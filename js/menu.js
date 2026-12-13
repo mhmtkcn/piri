@@ -18,9 +18,7 @@ function setOpen(open,focus=false,remember=true){
 function restore(){const saved=storage.get('piri-panel-'+(mobile.matches?'mobile':'desktop'));setOpen(saved===null?!mobile.matches:saved==='open',false,false)}
 function setCount(id,count,always=false){$(id).textContent=count||always?String(count):''}
 function counts(){
- const n=s=>panel.querySelectorAll(s).length,infra=n('#layers input:checked'),hazards=n('[data-hazard]:checked'),sat=$('satellites').checked?1:0,traffic=n('#air-traffic:checked,#ship-traffic:checked');
- $('layer-overview').textContent=(infra+hazards+sat+traffic)+' layers on';
- setCount('infra-active',infra,true);setCount('hazard-active',hazards);setCount('sat-active',sat);setCount('traffic-active',traffic);
+ const n=s=>panel.querySelectorAll(s).length;
  setCount('cable-active',n('#section-cables select option:checked:not([value=""])'));
  setCount('fac-active',n('#section-facilities select option:checked:not([value=""])')+n('#fac-area:checked'));
 }
@@ -31,8 +29,6 @@ for(const s of sections){
 }
 hide.onclick=()=>setOpen(false,true);toggle.onclick=()=>setOpen(true,true);
 $('map-refresh').onclick=()=>location.reload();
-$('collapse-sections').onclick=()=>sections.forEach(s=>s.open=false);
-$('expand-sections').onclick=()=>sections.forEach(s=>s.open=true);
 panel.addEventListener('change',counts);
 panel.addEventListener('click',()=>queueMicrotask(counts));
 mobile.addEventListener('change',restore);
