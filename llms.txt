@@ -4,12 +4,14 @@
 
 ## What it shows
 
-- 715 subsea cable systems from TeleGeography: route, length, ready-for-service year, landing stations, and reported owners for cables with public ownership disclosures (21 curated so far, each with evidence type and date; these are not a legal ownership register).
+- 715 subsea cable systems from TeleGeography: route, length, ready-for-service year, landing stations, and reported owners for 40 cables so far: dated operator disclosures first, then Wikidata (CC0) where no disclosure exists, each with evidence type and date. These are not a legal ownership register.
 - 1,930 cable landing stations.
 - 5,305 data centers and 1,167 internet exchanges from PeeringDB, sized by the number of networks present. Clicking an exchange draws lines to every data center it is in.
 - 144 terrestrial fibre networks across Africa from AfTerFibre, live routes solid and planned ones dashed.
 - Optional layers, off by default: recent earthquakes (USGS) and storms, wildfires, floods, volcanoes and landslides (NASA EONET), refreshed every 30 minutes.
 - Views: globe, flat, tilted perspective, NASA Blue Marble imagery and terrain, each with a day or night base map, plus an optional 3D city view with building footprints and heights for 23 metropolitan areas.
+
+- Optional historical aircraft and shipping density: aggregated observations, not live tracks. Availability depends on successful ingestion.
 
 ## Limits
 
@@ -34,7 +36,8 @@
 - African terrestrial fibre: © AfTerFibre contributors (https://afterfibre.opentelecomdata.org/), CC BY 4.0.
 - Base map: OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors (ODbL 1.0).
 - Earth imagery: NASA Blue Marble, NASA Earth Observatory / NASA GIBS. Terrain: Mapterhorn and its data contributors.
-- Earthquakes: USGS. Natural events: NASA EONET.
+- Earthquakes: USGS. Natural events: NASA EONET. Starlink position estimates: CelesTrak.
+- Cable ownership: operator disclosures, and Wikidata contributors (CC0).
 - Full list: https://piri.akcin.net/web/credits.html
 
 ## More
