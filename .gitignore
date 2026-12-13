@@ -26,3 +26,8 @@ private-data/
 /js/*.gz
 /vendor/maplibre-gl/*.gz
 /data/*.gz
+
+/.tile-tools/
+/data/tiled/
+/data/tile-manifest.json
+/vendor/pmtiles/
