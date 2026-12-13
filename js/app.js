@@ -2,7 +2,7 @@
 (() => {
   'use strict';
 
-  const COLORS = { cable: '#2fd3c6', fibre: '#ff9f43', landing: '#f5c542', fac: '#3185e6', ix: '#b56aee', hl: '#ffffff' };
+  const COLORS = { cable: '#2fd3c6', fibre: '#ff9f43', landing: '#14b8a6', fac: '#3185e6', ix: '#b56aee', hl: '#ffffff' };
   const EMPTY = { type: 'FeatureCollection', features: [] };
   const LAYER_GROUPS = {
     cables: ['cables', 'cables-hit', 'cables-hl'],
@@ -120,16 +120,13 @@
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': COLORS.hl, 'line-width': ['interpolate', ['linear'], ['zoom'], 1, 2.5, 8, 5] } });
 
-    addLayer({ id: 'landing', type: 'circle', source: 'landing', minzoom: 1.5,
-      paint: {
-        'circle-color': COLORS.landing,
-        'circle-radius': ['interpolate', ['linear'], ['zoom'], 1.5, 1.5, 6, 3.5, 10, 5],
-        'circle-stroke-color': '#0b1020', 'circle-stroke-width': 0.5,
-      } });
+    addLayer({ id: 'landing', type: 'symbol', source: 'landing', minzoom: 1.5,
+      layout: window.PiriMarkers.layout('landing',['interpolate',['linear'],['zoom'],1.5,.24,6,.43,10,.65]),
+      paint: {'icon-opacity':.96} });
 
-    // Data centers: blue squares, sized by network count.
+    // Documented cloud, AI and hyperscale facilities share a gold hexagon; all others use blue squares.
     addLayer({ id: 'facilities', type: 'symbol', source: 'facilities',
-      layout: window.PiriMarkers.layout('facility',['interpolate',['linear'],['zoom'],
+      layout: window.PiriMarkers.facilityLayout(data.facilities.features,['interpolate',['linear'],['zoom'],
         1,['interpolate',['linear'],['coalesce',['get','nets'],0],0,.40,100,.52,500,.72],
         8,['interpolate',['linear'],['coalesce',['get','nets'],0],0,.60,100,.85,500,1.15]]),
       paint:{'icon-opacity':.96} });
@@ -189,6 +186,7 @@
 
     document.querySelectorAll('#layers input').forEach((cb) => {
       cb.addEventListener('change', () => {
+        if(['facilities','advanced'].includes(cb.dataset.layer)){filterFacilities();return;}
         LAYER_GROUPS[cb.dataset.layer].forEach((id) =>
           map.setLayoutProperty(id, 'visibility', cb.checked ? 'visible' : 'none'));
       });
@@ -351,7 +349,8 @@
     n('n-cables', data.cables.features.length);
     n('n-landing', data.landing.features.length);
     n('n-fibre', data.fibre.features.length);
-    n('n-facilities', data.facilities.features.length);
+    n('n-facilities', data.facilities.features.filter(f=>!window.PiriMarkers.isAdvanced(f.properties.kind)).length);
+    n('n-advanced', data.facilities.features.filter(f=>window.PiriMarkers.isAdvanced(f.properties.kind)).length);
     n('n-ixps', data.ixps.features.length);
     if (data.meta && data.meta.updated) {
       const m=data.meta, stamps=Object.values(m.last_success||{}), known=stamps.filter(t=>t&&Number.isFinite(Date.parse(t))), stale=m.stale||[];
@@ -445,11 +444,14 @@
   }
   function filterFacilities(){if(!map.getSource('facilities'))return;
     const [o,c,s,k,conf,prec]=facFields.map(k=>$(k).value);
-    const features=data.facilities.features.filter(f=>{const p=f.properties;return(!o||p.org===o)&&(!c||p.country===c)&&statusMatch(s,p.status||'unknown')&&(!k||k===(p.kind||'unknown'))&&(!conf||conf===(p.confidence||'single'))&&(!prec||prec===(p.precision||'unknown'))&&(!$('fac-area').checked||map.getBounds().contains(f.geometry.coordinates))});
+    const regular=document.querySelector('[data-layer="facilities"]').checked,advanced=document.querySelector('[data-layer="advanced"]').checked;
+    const features=data.facilities.features.filter(f=>{const p=f.properties;return(window.PiriMarkers.isAdvanced(p.kind)?advanced:regular)&&(!o||p.org===o)&&(!c||p.country===c)&&statusMatch(s,p.status||'unknown')&&(!k||k===(p.kind||'unknown'))&&(!conf||conf===(p.confidence||'single'))&&(!prec||prec===(p.precision||'unknown'))&&(!$('fac-area').checked||map.getBounds().contains(f.geometry.coordinates))});
     visibleFacilities=new Set(features.map(f=>f.properties.id));
-    const active=[o,c,s,k,conf,prec].some(Boolean)||$('fac-area').checked;
+    const active=[o,c,s,k,conf,prec].some(Boolean)||$('fac-area').checked||!regular||!advanced;
     map.setFilter('facilities',active?['in',['get','id'],['literal',[...visibleFacilities]]]:null);
-    $('n-facilities').textContent=features.length.toLocaleString();$('fac-matches').textContent=features.length.toLocaleString()+' of '+data.facilities.features.length.toLocaleString()+' mapped observations (not unique sites)';
+    const nAdvanced=features.filter(f=>window.PiriMarkers.isAdvanced(f.properties.kind)).length;
+    $('n-facilities').textContent=(features.length-nAdvanced).toLocaleString();$('n-advanced').textContent=nAdvanced.toLocaleString();
+    if(!regular&&!advanced)map.setLayoutProperty('facilities-hl','visibility','none');else map.setLayoutProperty('facilities-hl','visibility','visible');$('fac-matches').textContent=features.length.toLocaleString()+' of '+data.facilities.features.length.toLocaleString()+' mapped observations (not unique sites)';
     if(q.value)runSearch();
   }
   function setupFilters(){

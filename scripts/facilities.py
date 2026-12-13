@@ -3,7 +3,7 @@
 import argparse, csv, datetime as dt, json, math, pathlib, re, unicodedata
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 STATUS={'operational','construction','planned','retired','unknown'}
-TYPES={'colocation','hyperscale','ai','enterprise','edge','telecom','unknown'}
+TYPES={'colocation','cloud_region','hyperscale','ai','enterprise','edge','telecom','unknown'}
 PRECISION={'building','site','address','city','region','unknown'}
 # Derived catalogs sharing a parent source must use the same evidence family.
 FAMILIES={'peeringdb':'peeringdb','osm':'osm','pnnl':'osm','wikidata':'wikidata','epoch':'epoch','operator':'operator','permits':'permits','datacentermap':'directory','baxtel':'directory','cloudscene':'directory','other':'other'}
