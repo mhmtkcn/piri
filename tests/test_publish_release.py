@@ -15,6 +15,7 @@ def stage(root, version='new'):
         p = root / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(version)
+    (root / 'data/meta.json').write_text('{}')
     (root / 'build.json').write_text(json.dumps({'version': version, 'built_at': 'now'}))
     return root
 
