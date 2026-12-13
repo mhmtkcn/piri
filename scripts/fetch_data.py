@@ -4,6 +4,7 @@
 Sources
   PeeringDB      facilities (data centers), IXPs, IXP-facility links
   TeleGeography  submarine cables and landing points (CC BY-NC-SA 3.0)
+  AfTerFibre     terrestrial fibre in Africa (CC BY 4.0), via its vector tiles
 
 Standard library only. Set PEERINGDB_API_KEY to avoid anonymous rate limits.
 Usage: python3 scripts/fetch_data.py [--skip-cable-details]
@@ -15,6 +16,7 @@ import math
 import os
 import sys
 import time
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -199,6 +201,77 @@ def telegeography(details=True):
     return cable_features, lp_features
 
 
+# ---------------------------------------------------------------- AfTerFibre
+
+AFT_TILES = "https://d316kar6yg8hyq.cloudfront.net/africa-fiber"
+AFT_BOUNDS = (-17.422046, -34.499567, 55.744624, 36.867184)
+AFT_ZOOM = 6  # every route appears by z6; ~210 small tile requests
+# Fields we keep. Contributor names and emails are personal data: dropped.
+AFT_KEEP = ("country", "fibre_cores", "go_live", "live", "operator_name", "owner_name",
+            "phase_name", "source_url", "technology", "type")
+
+
+def afterfibre():
+    import gzip
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import mvt
+
+    print(f"AfTerFibre: terrestrial fibre tiles (z{AFT_ZOOM})")
+    xs, ys = mvt.tile_range(AFT_BOUNDS, AFT_ZOOM)
+    jobs = [(x, y) for x in xs for y in ys]
+
+    def one(xy):
+        x, y = xy
+        req = urllib.request.Request(f"{AFT_TILES}/{AFT_ZOOM}/{x}/{y}.mvt", headers={"User-Agent": UA})
+        for attempt in range(3):
+            try:
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    data = r.read()
+                break
+            except urllib.error.HTTPError as e:
+                if e.code in (204, 403, 404):  # empty ocean tile
+                    return []
+                if attempt == 2:
+                    raise
+            except Exception:  # noqa: BLE001
+                if attempt == 2:
+                    raise
+            time.sleep(2 ** attempt)
+        if not data:
+            return []
+        if data[:2] == b"\x1f\x8b":
+            data = gzip.decompress(data)
+        return mvt.decode(data, AFT_ZOOM, x, y, "fiber")
+
+    routes = {}
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for feats in pool.map(one, jobs):
+            for f in feats:
+                p = f["properties"]
+                rid = p.get("cartodb_id")
+                r = routes.setdefault(rid, {"props": p, "lines": [], "seen": set()})
+                for line in f["lines"]:
+                    pts = [[r6(x), r6(y)] for x, y in line]
+                    key = (tuple(pts[0]), tuple(pts[-1]), len(pts))
+                    if key not in r["seen"]:
+                        r["seen"].add(key)
+                        r["lines"].append(pts)
+
+    features = []
+    for rid, r in sorted(routes.items(), key=lambda kv: kv[0] or 0):
+        p = r["props"]
+        props = {k: p.get(k) for k in AFT_KEEP}
+        props["name"] = p.get("operator_name") or p.get("owner_name") or p.get("phase_name") or "Fibre route"
+        props["id"] = f"aft-{int(rid)}" if isinstance(rid, (int, float)) else f"aft-{len(features)}"
+        if isinstance(props.get("go_live"), float):
+            props["go_live"] = int(props["go_live"])
+        features.append({"type": "Feature",
+                         "geometry": {"type": "MultiLineString", "coordinates": r["lines"]},
+                         "properties": clean(props)})
+    print(f"  {len(features)} terrestrial fibre routes")
+    return features
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--skip-cable-details", action="store_true",
@@ -206,21 +279,44 @@ def main():
     args = ap.parse_args()
     OUT.mkdir(exist_ok=True)
 
-    facs, ixps = peeringdb()
-    cables, landing = telegeography(details=not args.skip_cable_details)
+    # Each source is independent: if one fails (rate limit, outage), keep its
+    # previous files rather than publishing an empty layer.
+    failed = []
+
+    def attempt(name, fn, files):
+        try:
+            return fn()
+        except Exception as e:  # noqa: BLE001
+            print(f"  {name} FAILED ({e}); keeping previous data", file=sys.stderr)
+            failed.append(name)
+            try:
+                return tuple(json.loads((OUT / f).read_text())["features"] for f in files)
+            except FileNotFoundError:
+                sys.exit(f"{name} failed and there is no previous data to keep")
+
+    facs, ixps = attempt("PeeringDB", peeringdb, ("facilities.geojson", "ixps.geojson"))
+    cables, landing = attempt("TeleGeography", lambda: telegeography(details=not args.skip_cable_details),
+                              ("cables.geojson", "landing-points.geojson"))
+    (fibre,) = attempt("AfTerFibre", lambda: (afterfibre(),), ("fibre.geojson",))
 
     write("facilities.geojson", fc(facs))
     write("ixps.geojson", fc(ixps))
     write("cables.geojson", fc(cables))
     write("landing-points.geojson", fc(landing))
+    write("fibre.geojson", fc(fibre))
     write("meta.json", {
         "updated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-        "counts": {"facilities": len(facs), "ixps": len(ixps), "cables": len(cables), "landing_points": len(landing)},
+        "counts": {"facilities": len(facs), "ixps": len(ixps), "cables": len(cables),
+                   "landing_points": len(landing), "fibre_routes": len(fibre)},
         "sources": {
             "peeringdb": "https://www.peeringdb.com/",
             "telegeography": "https://www.submarinecablemap.com/ (CC BY-NC-SA 3.0)",
+            "afterfibre": "https://afterfibre.opentelecomdata.org/ (CC BY 4.0)",
         },
+        "stale": failed,
     })
+    if failed:
+        print(f"done, but kept previous data for: {', '.join(failed)}", file=sys.stderr)
 
 
 if __name__ == "__main__":
