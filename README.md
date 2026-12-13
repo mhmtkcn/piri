@@ -78,7 +78,7 @@ Set `PEERINGDB_API_KEY` to avoid PeeringDB's anonymous rate limits. Run the test
 
 ## Licence
 
-Code: MIT. MapLibre GL JS: BSD-3-Clause (`vendor/maplibre-gl/LICENSE.txt`). Data stays under its sources' terms; see [Data credits](#data-credits).
+Code: MIT. MapLibre GL JS: BSD-3-Clause (`vendor/maplibre-gl/LICENSE.txt`). Optional vector-tile mode: PMTiles 4.5.0, BSD-3-Clause (`vendor/pmtiles/LICENSE`, copy in `licenses/`), with archives built by tippecanoe 2.79.0, BSD-2-Clause. Data stays under its sources' terms; see [Data credits](#data-credits).
 
 ## V0.4 — current map and advanced atlas
 
