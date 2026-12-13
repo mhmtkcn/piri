@@ -17,3 +17,6 @@ Deployment stages a fixed allowlist of intended public assets, rejects symlinks 
 Path prefix /data/; count requests by client IP, start with a generous monitored threshold such as 120 requests per minute, exclude ordinary HTML and static app assets. Tune using measured tile concurrency and NAT/shared networks; do not treat this example as a production limit. Return 429 with Retry-After rather than a CAPTCHA for data requests. Public full snapshot URLs remain copyable even with a limit. Restrict bulk data by authentication, not by obscurity.
 
 No edge service, repository visibility, production credentials or live Caddy settings are changed by this repository update.
+
+## Catalog display-label policy
+Selected organization and network names are withheld from the tracked catalog by stable organization ID. The catalog retains ASNs, organization IDs, facilities, exchanges, links and counts. Withheld labels are explicitly marked; this does not change upstream records or remove data from history or live provider responses.
