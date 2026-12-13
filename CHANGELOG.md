@@ -2,6 +2,13 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v0.15.0 (2026-12-13)
+
+- **Countries you can trust.** Every data center, exchange, landing station and fibre route now carries a standard country code, matched from the source's own country label against a reviewed list, never guessed from a city name or position. A cable's countries come from the landing stations it actually connects. The cable country filter and the country dashboard show full country names, and searching a country name finds its cables. The detail panel shows both the countries the source reports and the countries of linked landings.
+- **Pacific cables zoom properly.** Routes that cross the date line now zoom to the Pacific instead of to nearly the whole world.
+- **Health check covers world data.** The external health check also inspects the live earthquake, event and satellite snapshots (age, geometry and how many satellites of each kind).
+- **Clearer wording on licences and security.** The README and credits page now separate how often data is collected from how often it is published, say that each source keeps its own terms, and describe post-quantum TLS as something to verify rather than assume.
+
 ## v0.14.0 (2026-12-13)
 
 - **Map views come first.** Globe, Flat, Perspective and the other views now sit at the top of the menu, open by default, in a compact three-column grid (larger buttons on phones). Fold them away and piri remembers.
