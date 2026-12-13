@@ -154,6 +154,8 @@
     setupFilters();
     setupThemes();
     window.PiriWorld?.attach(map);
+    performance.mark('piri-infrastructure-ready');
+    map.once('idle',()=>{performance.mark('piri-first-idle');performance.measure('piri-map-ready-to-idle','piri-infrastructure-ready','piri-first-idle')});
     window.PiriMenu?.ready();
     window.PiriMenu?.counts();
   });
@@ -350,6 +352,7 @@
 
   let searchTimer;
   function runSearch() {
+    searchTimer=undefined;
     const term = q.value.trim().toLowerCase();
     active = -1;
     if (term.length < 2) { results.hidden = true; return; }
@@ -367,7 +370,7 @@
   q.addEventListener('input', () => { clearTimeout(searchTimer); if(q.value.trim().length<2){results.hidden=true;return} searchTimer=setTimeout(runSearch,100); });
   q.addEventListener('keydown', (e) => {
     if(e.key==='Escape'){clearTimeout(searchTimer);results.hidden=true;e.preventDefault();return}
-    if(e.key==='Enter'&&results.hidden&&q.value.trim().length>=2){clearTimeout(searchTimer);runSearch()}
+    if(e.key==='Enter'&&(searchTimer||results.hidden)&&q.value.trim().length>=2){clearTimeout(searchTimer);runSearch()}
     const items = [...results.querySelectorAll('li[data-kind]')];
     if (!items.length) return;
     if (e.key === 'ArrowDown') active = Math.min(active + 1, items.length - 1);
