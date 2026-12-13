@@ -76,6 +76,8 @@ Set `PEERINGDB_API_KEY` to avoid PeeringDB's anonymous rate limits. Run the test
 
 `scripts/deploy.sh` builds `build.json`, installs the Earth imagery and terrain tile caches (`PIRI_INSTALL_EARTH=0` skips them) and copies the site to `/var/www/piri`, which Caddy serves as `piri.akcin.net`.
 
+After publishing, it runs `scripts/check_tiles_live.py` against the live site and exits with an error if vector tiles are not being served or do not match the data just deployed (visitors still get the GeoJSON fallback). `PIRI_TILES_STRICT=0` turns the failure into a warning; `PIRI_PUBLIC_URL` checks another address. You can also run the check by hand: `python3 scripts/check_tiles_live.py`.
+
 ## Licence
 
 Code: MIT. MapLibre GL JS: BSD-3-Clause (`vendor/maplibre-gl/LICENSE.txt`). Optional vector-tile mode: PMTiles 4.5.0, BSD-3-Clause (`vendor/pmtiles/LICENSE`, copy in `licenses/`), with archives built by tippecanoe 2.79.0, BSD-2-Clause. Data stays under its sources' terms; see [Data credits](#data-credits).
