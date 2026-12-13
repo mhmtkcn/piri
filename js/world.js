@@ -4,14 +4,14 @@
 const $=id=>document.getElementById(id),fc=features=>({type:'FeatureCollection',features}), empty=fc([]);
 const colors=['match',['get','category'],'earthquake','#ef4444','severeStorms','#eab308','wildfires','#f97316','floods','#38bdf8','volcanoes','#d946ef','#a78bfa'];
 const layers=['hazard-point','hazard-line','hazard-area','starlink-point','air-density','ship-density'];
-let map,mode='globe', snapshots={},config={},popup,busy=false,configLoaded=false,updateKey='',lastLoad={};
+let map,mode='globe', snapshots={},config={},popup,busy=false,waiting=false,configLoaded=false,updateKey='',lastLoad={};
 const wants=()=>({quakes:!!document.querySelector('[data-hazard="earthquake"]:checked'),events:!!document.querySelector('[data-hazard]:not([data-hazard="earthquake"]):checked'),satellites:$('satellites').checked||$('all-satellites').checked,air:$('air-traffic').checked,ship:$('ship-traffic').checked});
 const get=async name=>{try{const r=await fetch('data/'+name+'.json',{cache:'no-cache'});return r.ok?await r.json():null}catch{return null}};
 const hours=t=>Number.isFinite(Date.parse(t))?Math.max(0,(Date.now()-Date.parse(t))/3600000):Infinity;
 const stamp=t=>Number.isFinite(Date.parse(t))?new Date(t).toISOString().slice(0,16).replace('T',' ')+' UTC':'unavailable';
 const local=s=>typeof s==='string'&&/^\/[^/]/.test(s)&&!s.includes('..')&&!s.includes('\\');
 function buttons(){for(const b of document.querySelectorAll('[data-view]')){b.setAttribute('aria-pressed',String(b.dataset.view===mode));b.disabled=(b.dataset.view==='earth'&&!config.imagery)||(b.dataset.view==='terrain'&&!config.terrain)||(b.dataset.view==='globe'&&typeof map.setProjection!=='function')}}
-function view(next,move=true){if(!map.isStyleLoaded())return;
+function view(next,move=true){if(!map.isStyleLoaded()){map.once('idle',()=>view(next,move));return}
 if(next==='earth'&&!config.imagery||next==='terrain'&&!config.terrain)return;
 try{if(typeof map.setProjection==='function'){const type=['globe','earth'].includes(next)?'globe':'mercator';if(map.getProjection()?.type!==type)map.setProjection({type})}
 if(map.getLayer('world-earth'))map.setLayoutProperty('world-earth','visibility',next==='earth'?'visible':'none');
@@ -19,7 +19,7 @@ if(typeof map.setTerrain==='function')map.setTerrain(next==='terrain'&&map.getSo
 if(move)map.easeTo({pitch:['perspective','terrain'].includes(next)?55:0,duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:600});
 mode=next;buttons();$('view-note').textContent=(next==='earth'?'Historical Blue Marble imagery.':next==='perspective'?'Tilted vector view, not elevation.':'Same infrastructure layers in every view.')+(!config.imagery?' Earth imagery not installed.':'')+(!config.terrain?' Terrain tiles not installed.':'');
 }catch(e){$('view-note').textContent='View unavailable: '+e.message}}
-function install(){if(!map.isStyleLoaded())return;
+function install(){if(!map.isStyleLoaded()){if(!waiting){waiting=true;map.once('idle',()=>{waiting=false;install()})}return}
 const first=map.getStyle().layers.find(l=>['cables','fibre','facilities','ixps','landing'].includes(l.source))?.id;
 if(config.imagery&&!map.getSource('world-earth')){map.addSource('world-earth',{type:'raster',tiles:[location.origin+config.imagery.tiles],tileSize:256,maxzoom:config.imagery.maxzoom||3,attribution:'NASA Earth Observatory / NASA GIBS'});map.addLayer({id:'world-earth',type:'raster',source:'world-earth',layout:{visibility:'none'}},first)}
 if(config.terrain&&!map.getSource('world-dem'))map.addSource('world-dem',{type:'raster-dem',tiles:[location.origin+config.terrain.tiles],tileSize:config.terrain.tileSize||512,maxzoom:config.terrain.maxzoom||12,encoding:config.terrain.encoding==='mapbox'?'mapbox':'terrarium',attribution:String(config.terrain.attribution||'Local elevation data')});
@@ -48,7 +48,7 @@ async function load(force=false){if(busy||document.hidden)return;busy=true;try{
 const selected=wants(),keys=Object.keys(selected).filter(k=>selected[k]&&(force||Date.now()-(lastLoad[k]||0)>60000));
 const work=keys.map(async k=>{lastLoad[k]=Date.now();let x=await get('world-'+k);if(k==='satellites'&&!x)x=await get('world-starlink');if(Array.isArray(x?.data?.features))snapshots[k]=x});
 if(!configLoaded){configLoaded=true;work.push((async()=>{const c=await get('world-config');if(c)config={imagery:c.imagery&&local(c.imagery.tiles)?c.imagery:null,terrain:c.terrain&&local(c.terrain.tiles)?c.terrain:null}})())}
-await Promise.all(work);if(map.isStyleLoaded()){if((config.imagery&&!map.getSource('world-earth'))||(config.terrain&&!map.getSource('world-dem'))||!map.getSource('world-hazards'))install();else refresh()}buttons()
+await Promise.all(work);if((config.imagery&&!map.getSource('world-earth'))||(config.terrain&&!map.getSource('world-dem'))||!map.getSource('world-hazards'))install();else refresh();buttons()
 }finally{busy=false}}
 function hits(p){const l=layers.filter(x=>map.getLayer(x));return l.length?map.queryRenderedFeatures(p,{layers:l}):[]}
 function show(e){const f=hits(e.point)[0];if(!f)return;const p=f.properties, el=document.createElement('div');el.className='world-popup';const title=document.createElement('strong');title.textContent=p.name;el.append(title);
