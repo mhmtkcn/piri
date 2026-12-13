@@ -23,3 +23,13 @@ test('viewport handles wrapped longitude',()=>{
  const b={getWest:()=>170,getEast:()=>190,getSouth:()=>-10,getNorth:()=>10};
  assert.equal(r.contains(b,[-175,0]),true);assert.equal(r.contains(b,[0,0]),false);assert.equal(r.contains(b,[175,20]),false);
 });
+
+test('route bounds preserve dateline crossings and full-world coverage',()=>{
+ assert.deepEqual(r.routeBounds({type:'MultiLineString',coordinates:[[[170,10],[180,12]],[[-180,12],[-165,14]]]}),[[170,10],[195,14]]);
+ assert.deepEqual(r.routeBounds({type:'LineString',coordinates:[[-180,0],[-90,0],[0,0],[90,0],[180,0]]}),[[-180,0],[180,0]]);
+ assert.deepEqual(r.routeBounds({type:'LineString',coordinates:[[170,0],[-170,0]]}),[[170,0],[190,0]]);
+});
+test('provider count fields reject strings, nonfinite values and negatives',()=>{
+ for(const v of ['<img src=x>',null,undefined,NaN,Infinity,-1,{},true])assert.equal(r.count(v),null);
+ assert.equal(r.count(0),0);assert.equal(r.count(42),42);
+});
