@@ -2,6 +2,10 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v0.6.6 (2026-12-13)
+
+- Blue square data centers, violet diamond exchanges, red triangle earthquakes, and gold circular landing points. Outlined local sprites preserve contrast in day/night views; sizes reflect network counts or magnitude. Legends match the map; no extra image requests.
+
 ## v0.6.5 (2026-12-13)
 
 - Open CC0 cable ownership refresh and additional operator disclosures.

@@ -1,0 +1,43 @@
+/* Local, reusable GPU symbol sprites. No external image requests. */
+(() => {
+'use strict';
+const styles={
+ facility:{id:'piri-dc-square',color:'#3185e6',shape:'square'},
+ exchange:{id:'piri-ix-diamond',color:'#b56aee',shape:'diamond'},
+ earthquake:{id:'piri-quake-triangle',color:'#ef4444',shape:'triangle'}
+};
+function contains(shape,x,y,r){
+ if(shape==='square')return Math.max(Math.abs(x),Math.abs(y))<=r*.78;
+ if(shape==='diamond')return Math.abs(x)+Math.abs(y)<=r;
+ if(shape==='triangle')return y>=-r&&y<=r*.72&&Math.abs(x)<=(y+r)*.58;
+ return false;
+}
+function image(kind){
+ const style=styles[kind],width=48,height=48,data=new Uint8Array(width*height*4);
+ const rgb=style.color.slice(1).match(/../g).map(s=>parseInt(s,16));
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  let n=0,r=0,g=0,b=0;
+  for(const oy of [.25,.75])for(const ox of [.25,.75]){
+   const u=(x+ox-width/2)/(width/2),v=(y+oy-height/2)/(height/2);
+   if(!contains(style.shape,u,v,.94))continue;
+   const c=contains(style.shape,u,v,.72)?rgb:contains(style.shape,u,v,.82)?[247,250,255]:[21,32,49];
+   n++;r+=c[0];g+=c[1];b+=c[2];
+  }
+  const i=(y*width+x)*4;
+  if(n){data[i]=Math.round(r/n);data[i+1]=Math.round(g/n);data[i+2]=Math.round(b/n);data[i+3]=Math.round(n*255/4);}
+ }
+ return {width,height,data};
+}
+function install(map,only){
+ for(const kind of Object.keys(styles)){
+  const id=styles[kind].id;
+  if((!only||id===only)&&!map.hasImage(id))map.addImage(id,image(kind),{pixelRatio:2});
+ }
+}
+function layout(kind,size){
+ return {'icon-image':styles[kind].id,'icon-size':size,'icon-allow-overlap':true,
+  'icon-ignore-placement':true,'icon-pitch-alignment':'viewport','icon-rotation-alignment':'viewport'};
+}
+const api={styles,image,install,layout,contains};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else window.PiriMarkers=api;
+})();

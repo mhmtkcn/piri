@@ -3,7 +3,7 @@
 'use strict';
 const $=id=>document.getElementById(id),fc=features=>({type:'FeatureCollection',features}), empty=fc([]);
 const colors=['match',['get','category'],'earthquake','#ef4444','severeStorms','#eab308','wildfires','#f97316','floods','#38bdf8','volcanoes','#d946ef','#a78bfa'];
-const layers=['hazard-point','hazard-line','hazard-area','starlink-point','air-density','ship-density'];
+const layers=['quake-triangle','hazard-point','hazard-line','hazard-area','starlink-point','air-density','ship-density'];
 let map,mode='globe', snapshots={},config={},popup,busy=false,waiting=false,configLoaded=false,updateKey='',lastLoad={},errors={},pending=false;
 const wants=()=>({quakes:!!document.querySelector('[data-hazard="earthquake"]:checked'),events:!!document.querySelector('[data-hazard]:not([data-hazard="earthquake"]):checked'),satellites:$('satellites').checked||$('all-satellites').checked,air:$('air-traffic').checked,ship:$('ship-traffic').checked});
 const get=async name=>{try{const r=await fetch('data/'+name+'.json',{cache:'no-cache'});if(!r.ok){errors[name]=r.status===404?'snapshot not installed':'HTTP '+r.status;return null}const doc=await r.json();delete errors[name];return doc}catch{errors[name]='network or invalid JSON response';return null}};
@@ -28,10 +28,12 @@ function install(){if(!map.isStyleLoaded()){if(!waiting){waiting=true;map.once('
 const first=map.getStyle().layers.find(l=>['cables','fibre','facilities','ixps','landing'].includes(l.source))?.id;
 if(config.imagery&&!map.getSource('world-earth')){map.addSource('world-earth',{type:'raster',tiles:[location.origin+config.imagery.tiles],tileSize:256,maxzoom:config.imagery.maxzoom||3,attribution:'NASA Earth Observatory / NASA GIBS'});map.addLayer({id:'world-earth',type:'raster',source:'world-earth',layout:{visibility:'none'}},first)}
 if(config.terrain&&!map.getSource('world-dem'))map.addSource('world-dem',{type:'raster-dem',tiles:[location.origin+config.terrain.tiles],tileSize:config.terrain.tileSize||512,maxzoom:config.terrain.maxzoom||12,encoding:config.terrain.encoding==='mapbox'?'mapbox':'terrarium',attribution:String(config.terrain.attribution||'Local elevation data')});
+window.PiriMarkers.install(map);
 if(!map.getSource('world-hazards')){map.addSource('world-hazards',{type:'geojson',data:empty});
 map.addLayer({id:'hazard-area',type:'fill',source:'world-hazards',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':colors,'fill-opacity':.2}});
 map.addLayer({id:'hazard-line',type:'line',source:'world-hazards',filter:['==',['geometry-type'],'LineString'],paint:{'line-color':colors,'line-width':2,'line-dasharray':[2,2]}});
-map.addLayer({id:'hazard-point',type:'circle',source:'world-hazards',filter:['==',['geometry-type'],'Point'],paint:{'circle-color':colors,'circle-radius':['interpolate',['linear'],['coalesce',['get','magnitude'],4],2.5,3,5,7,8,15],'circle-stroke-width':.7,'circle-stroke-color':'#fff','circle-opacity':.8}})}
+map.addLayer({id:'hazard-point',type:'circle',source:'world-hazards',filter:['all',['==',['geometry-type'],'Point'],['!=',['get','category'],'earthquake']],paint:{'circle-color':colors,'circle-radius':5,'circle-stroke-width':.7,'circle-stroke-color':'#fff','circle-opacity':.8}});
+map.addLayer({id:'quake-triangle',type:'symbol',source:'world-hazards',filter:['all',['==',['geometry-type'],'Point'],['==',['get','category'],'earthquake']],layout:window.PiriMarkers.layout('earthquake',['interpolate',['linear'],['coalesce',['get','magnitude'],4],2.5,.48,5,.80,8,1.35]),paint:{'icon-opacity':.98}})}
 if(!map.getSource('world-satellites')){map.addSource('world-satellites',{type:'geojson',data:empty});map.addLayer({id:'starlink-point',type:'circle',source:'world-satellites',paint:{'circle-color':'#67e8f9','circle-radius':['interpolate',['linear'],['zoom'],0,1,5,3,10,5],'circle-opacity':.7,'circle-stroke-color':'#164e63','circle-stroke-width':.5}})}
 for(const [k,id,color] of [['air','air-density','#38bdf8'],['ship','ship-density','#2dd4bf']]){if(!map.getSource('world-'+k)){map.addSource('world-'+k,{type:'geojson',data:empty});map.addLayer({id,type:'circle',source:'world-'+k,paint:{'circle-color':color,'circle-radius':['interpolate',['linear'],['zoom'],0,2,6,9],'circle-opacity':['interpolate',['linear'],['get','intensity'],0,.12,1,.85]}})}}
 updateKey='';refresh();view(mode,false)}
