@@ -33,7 +33,10 @@ function model(doc){
 }
 function countrySummary(data,code,name){
  const fac=data.facilities.features.filter(f=>f.properties.country===code),ix=data.ixps.features.filter(f=>f.properties.country===code);
- const cable=data.cables.features.filter(f=>{let v=f.properties.countries; if(typeof v==='string'){try{v=JSON.parse(v)}catch{v=v.split(',')}}return Array.isArray(v)&&v.some(c=>[norm(code),norm(name)].includes(norm(c)))});
+ // A cable matches when its record lists the country, or when one of its landing stations
+ // (named "City, Country") is in it. Both are explicit evidence; names are never guessed from.
+ const landed=new Set((data.landing?.features||[]).filter(f=>[norm(code),norm(name)].includes(norm(String(f.properties.name||'').split(',').pop()))).map(f=>id(f.properties.id)));
+ const cable=data.cables.features.filter(f=>{let v=f.properties.countries; if(typeof v==='string'){try{v=JSON.parse(v)}catch{v=v.split(',')}}return (Array.isArray(v)&&v.some(c=>[norm(code),norm(name)].includes(norm(c))))||String(f.properties.landing_ids||'').split(',').some(k=>landed.has(k))});
  const fibre=data.fibre.features.filter(f=>[norm(code),norm(name)].includes(norm(f.properties.country)));
  return {fac,ix,cable,fibre};
 }
@@ -96,7 +99,7 @@ function countryName(code){try{return display.of(code)||code}catch{return code}}
 async function country(code){
  if(!code)return;open();const t=++token,name=countryName(code),p=countrySummary(ctx.data,code,name),e=$('ni-profile');
  const mapped=highlight(p.fac.map(f=>id(f.properties.id)),p.ix.map(f=>id(f.properties.id)));
- e.replaceChildren(node('h3',name),stats([['Mapped data centers',p.fac.length],['Mapped IXPs',p.ix.length],['Cables with reported country match',p.cable.length],['Mapped terrestrial routes',p.fibre.length],['Mapped highlights',mapped]]),node('p','Cable countries are incomplete; zero known matches is not proof of zero infrastructure. Counts are mapped observations.','world-note'));
+ e.replaceChildren(node('h3',name),stats([['Mapped data centers',p.fac.length],['Mapped IXPs',p.ix.length],['Cables with reported country match',p.cable.length],['Mapped terrestrial routes',p.fibre.length],['Mapped highlights',mapped]]),node('p','Cables are matched by their listed countries and landing stations; a zero is not proof there is none. Counts are mapped observations.','world-note'));
  const controls=node('div',null,'quick');const rows=(kind,fs)=>fs.map(f=>({label:f.properties.name,run:()=>ctx.select(kind,id(f.properties.id))}));
  controls.append(action('Zoom to country sites',zoom),action('Data centers',()=>list(rows('fac',p.fac),'Mapped facilities')),action('IXPs',()=>list(rows('ix',p.ix),'Mapped exchanges')),action('Cables',()=>list(rows('cable',p.cable),'Reported cable countries')));e.append(controls);list(rows('fac',p.fac),'Mapped facilities');
  try{const d=await load();if(t!==token)return;const ns=d.byCountry.get(code)||[];e.append(stats([['ASNs with reported presence',ns.length]]),action('Browse country ASNs',()=>list(networkRows(ns),'ASNs with reported presence')))}catch{if(t===token)note('Physical counts available; network catalog not yet installed.')}
