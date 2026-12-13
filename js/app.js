@@ -154,7 +154,7 @@
     if(attribution){
       const summary=attribution.querySelector('summary');
       let touched=false;summary?.addEventListener('click',()=>{touched=true},{once:true});
-      const collapse=()=>{if(!touched&&attribution.open){attribution.open=false;attribution.classList.remove('maplibregl-compact-show');}};
+      const collapse=()=>{if(!touched){attribution.open=false;attribution.classList.remove('maplibregl-compact-show');}};
       setTimeout(collapse,5000);
     }
     window.PiriMenu?.ready();

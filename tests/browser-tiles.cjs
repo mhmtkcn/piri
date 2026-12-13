@@ -66,6 +66,21 @@ const server=http.createServer((req,res)=>{
   assert.ok(requests.some(r=>r.pathname.endsWith('/canonical/cables.geojson')),'Canonical compatibility path available');
   await page.locator('#q').fill('2Africa');await page.locator('#q').press('Enter');
   await page.waitForFunction(()=>document.getElementById('detail').querySelector('h2')?.textContent.includes('2Africa'),{},{timeout:15000});
-  console.log('Progressive range requests, lazy detail and fallback verified');
+  // The complete credit text is reachable but does not occupy the map permanently.
+  const attribution=page.locator('.maplibregl-ctrl-attrib');
+  await page.waitForFunction(()=>!document.querySelector('.maplibregl-ctrl-attrib').classList.contains('maplibregl-compact-show'),{},{timeout:12000});
+  await attribution.locator('summary').click();
+  assert.ok(await attribution.locator('.maplibregl-ctrl-attrib-inner').isVisible());
+  assert.equal(await attribution.getByRole('link',{name:'Data credits'}).getAttribute('href'),'web/credits.html');
+  await attribution.locator('summary').click();
+  // Losing one layer must not prevent the remaining atlas from loading.
+  await page.route('**/data/canonical/fibre.geojson',r=>r.fulfill({status:503,body:'unavailable'}));
+  await page.goto(url+'?tiles=0');
+  await page.waitForFunction(()=>document.documentElement.dataset.delivery==='geojson',{},{timeout:45000});
+  assert.ok((await page.locator('#layer-warning').textContent()).includes('fibre'));
+  assert.equal(await page.locator('#layer-warning').isVisible(),true);
+  await page.locator('#q').fill('2Africa');await page.locator('#q').press('Enter');
+  await page.waitForFunction(()=>document.getElementById('detail').querySelector('h2')?.textContent.includes('2Africa'),{},{timeout:15000});
+  console.log('Progressive range requests, lazy detail, partial failure and fallback verified');
  }finally{await browser?.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
