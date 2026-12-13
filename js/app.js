@@ -2,7 +2,7 @@
 (() => {
   'use strict';
 
-  const COLORS = { cable: '#2fd3c6', fibre: '#ff9f43', landing: '#f5c542', fac: '#3185e6', ix: '#b56aee', hl: '#ffffff' };
+  const COLORS = { cable: '#2fd3c6', fibre: '#ff9f43', landing: '#14b8a6', fac: '#3185e6', ix: '#b56aee', hl: '#ffffff' };
   const EMPTY = { type: 'FeatureCollection', features: [] };
   const LAYER_GROUPS = {
     cables: ['cables', 'cables-hit', 'cables-hl'],
@@ -120,16 +120,13 @@
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': COLORS.hl, 'line-width': ['interpolate', ['linear'], ['zoom'], 1, 2.5, 8, 5] } });
 
-    addLayer({ id: 'landing', type: 'circle', source: 'landing', minzoom: 1.5,
-      paint: {
-        'circle-color': COLORS.landing,
-        'circle-radius': ['interpolate', ['linear'], ['zoom'], 1.5, 1.5, 6, 3.5, 10, 5],
-        'circle-stroke-color': '#0b1020', 'circle-stroke-width': 0.5,
-      } });
+    addLayer({ id: 'landing', type: 'symbol', source: 'landing', minzoom: 1.5,
+      layout: window.PiriMarkers.layout('landing',['interpolate',['linear'],['zoom'],1.5,.24,6,.43,10,.65]),
+      paint: {'icon-opacity':.96} });
 
-    // Data centers: blue squares, sized by network count.
+    // Documented cloud, AI and hyperscale facilities share a gold hexagon; all others use blue squares.
     addLayer({ id: 'facilities', type: 'symbol', source: 'facilities',
-      layout: window.PiriMarkers.layout('facility',['interpolate',['linear'],['zoom'],
+      layout: window.PiriMarkers.facilityLayout(data.facilities.features,['interpolate',['linear'],['zoom'],
         1,['interpolate',['linear'],['coalesce',['get','nets'],0],0,.40,100,.52,500,.72],
         8,['interpolate',['linear'],['coalesce',['get','nets'],0],0,.60,100,.85,500,1.15]]),
       paint:{'icon-opacity':.96} });
