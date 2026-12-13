@@ -8,7 +8,7 @@
 - 1,930 cable landing stations.
 - 5,305 data centers and 1,167 internet exchanges from PeeringDB, sized by the number of networks present. Clicking an exchange draws lines to every data center it is in.
 - 144 terrestrial fibre networks across Africa from AfTerFibre, live routes solid and planned ones dashed.
-- Optional layers, off by default: recent earthquakes (USGS) and storms, wildfires, floods, volcanoes and landslides (NASA EONET), refreshed every 30 minutes.
+- Optional layers, off by default: recent earthquakes (USGS) and storms, wildfires, floods, volcanoes and landslides (NASA EONET), collected every 30 minutes and published to the live map twice a day.
 - Views: globe, flat, tilted perspective, NASA Blue Marble imagery and terrain, each with a day or night base map, plus an optional 3D city view with building footprints and heights for 23 metropolitan areas.
 
 - Optional satellite layer: estimated positions for the active catalogue (CelesTrak, every two hours), filterable by constellation (Starlink, OneWeb, Amazon Kuiper, Iridium and more), operator, hardware type, country, launch year and altitude, with metadata from GCAT.

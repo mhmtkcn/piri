@@ -25,7 +25,7 @@ A static site: `index.html`, `css/`, `js/app.js`, `js/world.js` and pre-built da
 
 `scripts/fetch_data.py` (Python standard library only) downloads the infrastructure sources, checks them and writes `data/cables.geojson`, `data/landing-points.geojson`, `data/fibre.geojson` (AfTerFibre, with contributor names and emails dropped), `data/facilities.geojson`, `data/ixps.geojson` and `data/meta.json`. A source that fails, comes back empty or loses more than 30% of its records keeps its previous file, and the footer says so.
 
-GitHub Actions refreshes infrastructure every Monday and Earth events every 30 minutes, committing the snapshots to `data/`. The server pulls and redeploys every 30 minutes.
+GitHub Actions refreshes infrastructure every Monday and Earth events every 30 minutes, committing the snapshots to `data/`. The server pulls and redeploys twice a day (06:05 and 18:05 UTC), so new observations reach the live map within about 12 hours.
 
 ## Data credits
 
