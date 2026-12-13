@@ -12,13 +12,11 @@ def norm(v):
 def build(doc):
     if doc.get('schema')!=1:
         raise ValueError('Invalid network catalog schema')
-    rows=[]
-    for asn,name,org,aka,kind,fac,ix in doc['networks']:
-        rows.append(['asn',str(asn),'AS'+str(asn)+' · '+name,norm(name+' '+str(aka or '')),norm(name)])
-    for key,org in doc['organizations'].items():
-        name=org['name']
-        rows.append(['org',str(key),name+' · Organization',norm(name),norm(name)])
-    return {'schema':1,'observed_at':doc.get('observed_at'),'rows':rows}
+    # Each name is stored once; the browser derives labels and normalized search
+    # text (js/search-engine.js expand), keeping this far smaller than the catalog.
+    asn=[[a,name,aka] if aka else [a,name] for a,name,org,aka,kind,fac,ix in doc['networks']]
+    org=[[str(key),o['name']] for key,o in doc['organizations'].items()]
+    return {'schema':2,'observed_at':doc.get('observed_at'),'asn':asn,'org':org}
 
 
 def main():
