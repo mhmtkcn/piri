@@ -1,0 +1,73 @@
+name: Independent infrastructure data release
+on:
+  schedule:
+    - cron: '47 4 * * 1'
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Source group to refresh (all for full reconciliation)
+        type: choice
+        options: [all, PeeringDB, TeleGeography, AfTerFibre, none]
+        default: all
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: piri-independent-data
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.event_name == 'workflow_dispatch' || vars.PIRI_INDEPENDENT_DATA_RELEASES == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore previous independent release if present
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Only consume successful runs that actually produced the artifact.
+          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=piri-infrastructure-data&per_page=100" --jq '[.artifacts[] | select(.expired == false)] | sort_by(.created_at) | last | .workflow_run.id // empty')
+          if [ -n "$run_id" ]; then
+            gh run download "$run_id" --name piri-infrastructure-data --dir "$RUNNER_TEMP/piri-previous"
+            python scripts/data_release.py verify "$RUNNER_TEMP/piri-previous"
+            python scripts/data_release.py install "$RUNNER_TEMP/piri-previous" --root "$GITHUB_WORKSPACE"
+          else
+            echo '::notice::Bootstrapping independent release from tracked snapshots'
+          fi
+      - name: Refresh selected source groups
+        env:
+          PEERINGDB_API_KEY: ${{ secrets.PEERINGDB_API_KEY }}
+          PIRI_APPROVED_CABLE_METADATA: ${{ vars.PIRI_APPROVED_CABLE_METADATA }}
+          SOURCE: ${{ inputs.source || 'all' }}
+        run: |
+          set -euo pipefail
+          if [ "$SOURCE" = all ]; then
+            python scripts/fetch_data.py
+          elif [ "$SOURCE" != none ]; then
+            python scripts/fetch_data.py --source "$SOURCE"
+          fi
+          if [ "$PIRI_APPROVED_CABLE_METADATA" = 1 ] && { [ "$SOURCE" = all ] || [ "$SOURCE" = TeleGeography ]; }; then
+            python scripts/cable_ownership.py --authorized-use
+            if [ ! -f data/cable-enrichment.json ]; then python scripts/cable_enrichment.py --authorized-use; fi
+          fi
+      - name: Build and verify release
+        run: |
+          set -euo pipefail
+          args=()
+          if [ -d "$RUNNER_TEMP/piri-previous" ]; then args+=(--previous "$RUNNER_TEMP/piri-previous"); fi
+          python scripts/data_release.py build "$RUNNER_TEMP/piri-release" "${args[@]}"
+          python scripts/data_release.py verify "$RUNNER_TEMP/piri-release"
+          python -c 'import json; s=json.load(open("data/meta.json")).get("stale",[]); print("::warning::Retained stale source snapshots: "+", ".join(s)) if s else None'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: piri-infrastructure-data
+          path: ${{ runner.temp }}/piri-release/
+          if-no-files-found: error
+          retention-days: 90

@@ -27,6 +27,7 @@ python3 scripts/performance.py --compress
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
 python3 scripts/public_assets.py "$STAGE"
+python3 scripts/dataset_manifest.py "$STAGE"
 python3 scripts/health.py "$STAGE"
 # Stamp the staged HTML, never edit the published root in place.
 V=$(cat css/*.css js/*.js | sha256sum | cut -c1-10)

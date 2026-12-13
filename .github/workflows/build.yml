@@ -19,6 +19,10 @@ jobs:
       - run: for f in web/*.js js/*.js; do node --check "$f"; done
       - run: node --test tests/test_city.js tests/test_markers.js tests/test_satellite_filters.js tests/test_network_intelligence.js
       - run: python scripts/canonical.py
+      - name: Verify independent data bundle
+        run: |
+          python scripts/data_release.py build "$RUNNER_TEMP/piri-data-test"
+          python scripts/data_release.py verify "$RUNNER_TEMP/piri-data-test"
       - run: python scripts/build.py
       - name: Enforce startup payload budget
         run: python scripts/performance.py --check
