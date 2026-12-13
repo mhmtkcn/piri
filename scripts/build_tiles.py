@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build versioned public map geometry, compact catalog and lazy detail shards."""
-import argparse,copy,gzip,hashlib,json,math,pathlib,re,shutil,subprocess,tempfile
+import argparse,copy,gzip,hashlib,json,math,os,pathlib,re,shutil,subprocess,tempfile
 from canonical import ROOT,SOURCES,SUPPLEMENTS,write as write_canonical,facilities as evidence_facilities
 RENDER={'cables':'id name color','landing':'id name','facilities':'id name city country nets','ixps':'id name city country nets','fibre':'id name live'}
 INDEX={'cables':'id name owners suppliers countries status rfs_year rfs landing_ids',
@@ -39,7 +39,9 @@ def build(root,tippecanoe):
     inputs=[data/x for x in SOURCES.values()]
     docs=write_canonical(root)
     inputs=[data/'canonical'/x for x in SOURCES.values()]
+    builder_version=subprocess.check_output([tippecanoe,'--version'],stderr=subprocess.STDOUT).strip()
     sha=hashlib.sha256(pathlib.Path(__file__).read_bytes())
+    sha.update(builder_version)
     sha.update((pathlib.Path(__file__).parent/'canonical.py').read_bytes())
     sha.update((pathlib.Path(__file__).parent/'entity_identity.py').read_bytes())
     for p in inputs:sha.update(p.name.encode());sha.update(p.read_bytes())
@@ -63,8 +65,25 @@ def build(root,tippecanoe):
                 src.write_text(json.dumps(fc([rendered(f,kind) for f in geometry]),separators=(',',':')))
                 archive=out/(kind+'.pmtiles')
                 z=12 if kind in ('facilities','ixps','landing') else 8
-                subprocess.run([tippecanoe,'-q','-o',str(archive),'-l',kind,'-Z0','-z'+str(z),'-r1','--no-feature-limit','--no-tile-size-limit','--detect-longitude-wraparound',str(src)],check=True)
+                flags=['-l',kind,'-Z0','-z'+str(z),'-r1','--no-feature-limit','--no-tile-size-limit','--detect-longitude-wraparound']
+                key=hashlib.sha256(builder_version+b'\0'+json.dumps(flags).encode()+b'\0'+src.read_bytes()).hexdigest()
+                cache=data/'tile-cache';cache.mkdir(exist_ok=True)
+                cached=cache/(kind+'-'+key+'.pmtiles')
+                if cached.is_file():
+                    try:verify_archive(cached)
+                    except ValueError:cached.unlink()
+                if not cached.is_file():
+                    subprocess.run([tippecanoe,'-q','-o',str(archive),*flags,str(src)],check=True)
+                    verify_archive(archive)
+                    tmp_cache=cache/(cached.name+'.tmp');shutil.copy2(archive,tmp_cache);tmp_cache.replace(cached)
+                else:
+                    shutil.copy2(cached,archive)
+                    print('Reused unchanged rendered layer',kind)
                 verify_archive(archive)
+                # Keep the latest three geometry inputs for each layer.
+                os.utime(cached,None)
+                older=sorted(cache.glob(kind+'-*.pmtiles'),key=lambda p:p.stat().st_mtime,reverse=True)
+                for p in older[3:]:p.unlink()
             dump(out/'catalog.json',catalog)
             out.rename(dest)
     for k in SOURCES:verify_archive(dest/(k+'.pmtiles'))
