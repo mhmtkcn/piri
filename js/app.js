@@ -26,6 +26,8 @@
     zoom: 1.8,
     hash: true,
     attributionControl: { compact: true },
+    maxTileCacheSize: 96,
+    pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
   });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
   map.addControl(new maplibregl.ScaleControl(), 'bottom-right');
@@ -60,12 +62,12 @@
   map.on('load', async () => {
     try { await loaded; } catch (e) { console.error(e); alert('Could not load map data. Run scripts/fetch_data.py first.'); return; }
 
-    map.addSource('cables', { type: 'geojson', data: data.cables });
+    map.addSource('cables', { type: 'geojson', data: data.cables, tolerance: 0.65 });
     map.addSource('landing', { type: 'geojson', data: data.landing });
     map.addSource('facilities', { type: 'geojson', data: data.facilities });
     map.addSource('ixps', { type: 'geojson', data: data.ixps });
 
-    map.addSource('fibre', { type: 'geojson', data: data.fibre });
+    map.addSource('fibre', { type: 'geojson', data: data.fibre, tolerance: 0.65 });
     map.addSource('ix-links', { type: 'geojson', data: EMPTY });
 
     // Terrestrial fibre: solid when live, dashed when planned or under construction.
@@ -153,7 +155,7 @@
       });
     });
     map.on('click', (e) => {
-      const hits = map.queryRenderedFeatures(e.point, { layers: CLICKABLE.filter((l) => map.getLayer(l)) });
+      const hits = map.queryRenderedFeatures(e.point, { layers: CLICKABLE.filter((l) => map.getLayer(l) && map.getLayoutProperty(l,'visibility')!=='none') });
       if (window.PiriWorld?.hasHit(e.point)) return;
       if (!hits.length) { clearSelection(); return; }
       const f = hits[0];
@@ -384,16 +386,20 @@
   function filterCables(){if(!map.getSource('cables'))return;
     const [s,o,su,c,y]=cableFields.map(k=>$(k).value);
     const features=data.cables.features.filter(f=>{const p=f.properties;return statusMatch(s,p.status||'unknown')&&(!o||list(p.owners).includes(o))&&(!su||list(p.suppliers).includes(su))&&(!c||list(p.countries).includes(c))&&(!y||String(p.rfs_year||String(p.rfs||'').match(/\b\d{4}\b/)?.[0]||'')===y)});
-    visibleCables=new Set(features.map(f=>f.properties.id));map.getSource('cables').setData({type:'FeatureCollection',features});
+    visibleCables=new Set(features.map(f=>f.properties.id));
+    const active=[s,o,su,c,y].some(Boolean), filter=active?['in',['get','id'],['literal',[...visibleCables]]]:null;
+    for(const id of ['cables','cables-hit'])map.setFilter(id,filter);
     const links=new Set(features.flatMap(f=>String(f.properties.landing_ids||'').split(',').filter(Boolean)));
-    map.getSource('landing').setData({type:'FeatureCollection',features:[s,o,su,c,y].some(Boolean)?data.landing.features.filter(f=>links.has(String(f.properties.id))):data.landing.features});
+    map.setFilter('landing',active?['in',['to-string',['get','id']],['literal',[...links]]]:null);
     $('n-cables').textContent=features.length.toLocaleString();$('cable-matches').textContent=features.length.toLocaleString()+' of '+data.cables.features.length.toLocaleString()+' cable systems';
     $('cable-matches').title='Unknown status is never treated as operational.';clearSelection();if(q.value)q.dispatchEvent(new Event('input'));
   }
   function filterFacilities(){if(!map.getSource('facilities'))return;
     const [o,c,s,k,conf,prec]=facFields.map(k=>$(k).value);
     const features=data.facilities.features.filter(f=>{const p=f.properties;return(!o||p.org===o)&&(!c||p.country===c)&&statusMatch(s,p.status||'unknown')&&(!k||k===(p.kind||'unknown'))&&(!conf||conf===(p.confidence||'single'))&&(!prec||prec===(p.precision||'unknown'))&&(!$('fac-area').checked||map.getBounds().contains(f.geometry.coordinates))});
-    visibleFacilities=new Set(features.map(f=>f.properties.id));map.getSource('facilities').setData({type:'FeatureCollection',features});
+    visibleFacilities=new Set(features.map(f=>f.properties.id));
+    const active=[o,c,s,k,conf,prec].some(Boolean)||$('fac-area').checked;
+    map.setFilter('facilities',active?['in',['get','id'],['literal',[...visibleFacilities]]]:null);
     $('n-facilities').textContent=features.length.toLocaleString();$('fac-matches').textContent=features.length.toLocaleString()+' of '+data.facilities.features.length.toLocaleString()+' mapped observations (not unique sites)';
     if(q.value)q.dispatchEvent(new Event('input'));
   }
