@@ -49,7 +49,7 @@ function updateFacets(catalog,version){
  const api=window.PiriSatelliteFilters,counts={};
  if(facetVersion.startsWith(version+'|')===false){
   for(const f of catalog){const c=f.properties.constellation;counts[c]=(counts[c]||0)+1}
-  setOptions($('satellite-category'),Object.entries(api.names).map(([c,n])=>[c,n+' ('+(counts[c]||0).toLocaleString()+')']),'All catalogued active satellites ('+catalog.length.toLocaleString()+')','all');
+  setOptions($('satellite-category'),Object.entries(api.names).filter(([c])=>counts[c]>0).map(([c,n])=>[c,n+' ('+counts[c].toLocaleString()+')']),'All available satellites ('+catalog.length.toLocaleString()+')','all');
  }
  const category=$('satellite-category').value||'all',key=version+'|'+category;
  if(facetVersion===key)return;
@@ -75,7 +75,7 @@ const orbit=selected.satellites&&fresh?catalogCache.filter(f=>window.PiriSatelli
 if(selected.satellites){
  $('sat-matches').textContent=orbit.length.toLocaleString()+' visible of '+catalogCache.length.toLocaleString()+' catalogued estimates';
  const matched=catalogCache.filter(f=>f.properties.metadata_known).length;
- coverage.textContent=sat?(sat.catalog_group==='active'?'Active catalogue snapshot.':'Partial or legacy catalogue snapshot.')+' GCAT metadata matched: '+matched.toLocaleString()+'/'+catalogCache.length.toLocaleString()+'. '+(meta?'Reported owner and bus, not independently verified; unknown models remain unknown.':'Metadata not installed yet.'):'Awaiting satellite catalogue snapshot.';
+ coverage.textContent=sat?(sat.catalog_group==='active'?'Active catalogue snapshot.':'Partial catalogue: the full active feed has not been published yet. Only categories with actual positions are listed.')+' GCAT metadata matched: '+matched.toLocaleString()+'/'+catalogCache.length.toLocaleString()+'. '+(meta?'Reported owner and bus, not independently verified; unknown models remain unknown.':'Metadata not installed yet.'):'Awaiting satellite catalogue snapshot.';
 }
 const updates=[
  ['world-hazards',JSON.stringify([Array.from(types),age,mag,snapshots.quakes?.generated_at,snapshots.events?.generated_at,visible.map(f=>f.properties.event_id+f.properties.observed_at)]),()=>fc(visible)],
