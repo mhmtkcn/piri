@@ -2,6 +2,11 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v0.6.3
+
+- Optional 3D city mode with 23 metropolitan shortcuts, using existing vector building footprints and rendered heights at zoom 15+.
+- No new external browser host; buildings use the existing basemap and display in both day and night modes. Approximate rendered height inspection is separate from infrastructure markers.
+
 ## v0.6.2 (2026-12-13)
 
 - **Who owns a cable.** Cable details now show reported owners, what kind of evidence that is and its date, plus a note when the disclosure is partial or historic. The sidebar shows how many of the 715 cables have reported ownership (12 so far).
