@@ -10,7 +10,9 @@ const hours=t=>Number.isFinite(Date.parse(t))?Math.max(0,(Date.now()-Date.parse(
 const stamp=t=>Number.isFinite(Date.parse(t))?new Date(t).toISOString().slice(0,16).replace('T',' ')+' UTC':'unavailable';
 const local=s=>typeof s==='string'&&/^\/[^/]/.test(s)&&!s.includes('..')&&!s.includes('\\');
 function buttons(){for(const b of document.querySelectorAll('[data-view]')){b.setAttribute('aria-pressed',String(b.dataset.view===mode));b.disabled=(b.dataset.view==='earth'&&!config.imagery)||(b.dataset.view==='terrain'&&!config.terrain)||(b.dataset.view==='globe'&&typeof map.setProjection!=='function')}}
-function view(next,move=true){if(!map.isStyleLoaded())return;
+// install() adds and fills sources just before calling view(), which makes
+// isStyleLoaded() false again; defer to 'idle' instead of silently skipping.
+function view(next,move=true){if(!map.isStyleLoaded()){map.once('idle',()=>view(next,move));return}
 if(next==='earth'&&!config.imagery||next==='terrain'&&!config.terrain)return;
 try{if(typeof map.setProjection==='function'){const type=['globe','earth'].includes(next)?'globe':'mercator';if(map.getProjection()?.type!==type)map.setProjection({type})}
 if(map.getLayer('world-earth'))map.setLayoutProperty('world-earth','visibility',next==='earth'?'visible':'none');
