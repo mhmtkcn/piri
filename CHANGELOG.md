@@ -2,6 +2,12 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v0.6.7 (2026-12-13)
+
+- Map-first desktop and mobile navigation: minimizable menu, persistent independent sections, search at the top, layer and filter counts, and selected details above filters.
+- Responsive map resizing, compact sidebar without expensive backdrop blur, keyboard shortcuts and non-blocking load feedback.
+- Debounced search, smaller renderer-only feature properties, point-source zoom limits and independent optional-layer updates. Canonical data and detailed metadata remain intact.
+
 ## v0.6.6 (2026-12-13)
 
 - **Markers you can tell apart.** Data centers are blue squares, internet exchanges violet diamonds, earthquakes red seismic-wave icons, and landing stations stay gold circles. They're outlined for contrast, drawn locally, and the legend matches.

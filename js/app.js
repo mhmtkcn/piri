@@ -31,6 +31,7 @@
   });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
   map.addControl(new maplibregl.ScaleControl(), 'bottom-right');
+  window.PiriMenu?.attach(map);
   map.on('styleimagemissing', e => window.PiriMarkers.install(map,e.id));
   map.on('style.load', () => window.PiriMarkers.install(map));
 
@@ -82,15 +83,15 @@
   });
 
   map.on('load', async () => {
-    try { await loaded; } catch (e) { console.error(e); alert('Could not load map data. Run scripts/fetch_data.py first.'); return; }
+    try { await loaded; } catch (e) { console.error(e); window.PiriMenu?.error(); return; }
 
     window.PiriMarkers.install(map);
-    map.addSource('cables', { type: 'geojson', data: data.cables, tolerance: 0.65, attribution: '© <a href="https://www.submarinecablemap.com/">TeleGeography</a> (CC BY-NC-SA 3.0)' });
-    map.addSource('landing', { type: 'geojson', data: data.landing });
-    map.addSource('facilities', { type: 'geojson', data: data.facilities, attribution: '<a href="https://www.peeringdb.com/">PeeringDB</a>' });
-    map.addSource('ixps', { type: 'geojson', data: data.ixps });
+    map.addSource('cables', { type: 'geojson', data: renderData(data.cables,'id,name,color'.split(',')), tolerance: 0.65, attribution: '© <a href="https://www.submarinecablemap.com/">TeleGeography</a> (CC BY-NC-SA 3.0)' });
+    map.addSource('landing', { type: 'geojson', data: renderData(data.landing,'id,name'.split(',')), maxzoom:12 });
+    map.addSource('facilities', { type: 'geojson', data: renderData(data.facilities,'id,name,city,country,nets'.split(',')), maxzoom:12, attribution: '<a href="https://www.peeringdb.com/">PeeringDB</a>' });
+    map.addSource('ixps', { type: 'geojson', data: renderData(data.ixps,'id,name,city,country,nets'.split(',')), maxzoom:12 });
 
-    map.addSource('fibre', { type: 'geojson', data: data.fibre, tolerance: 0.65, attribution: '© <a href="https://afterfibre.opentelecomdata.org/">AfTerFibre</a> contributors (CC BY 4.0)' });
+    map.addSource('fibre', { type: 'geojson', data: renderData(data.fibre,'id,name,live'.split(',')), tolerance: 0.65, attribution: '© <a href="https://afterfibre.opentelecomdata.org/">AfTerFibre</a> contributors (CC BY 4.0)' });
     map.addSource('ix-links', { type: 'geojson', data: EMPTY });
 
     // Terrestrial fibre: solid when live, dashed when planned or under construction.
@@ -153,6 +154,8 @@
     setupFilters();
     setupThemes();
     window.PiriWorld?.attach(map);
+    window.PiriMenu?.ready();
+    window.PiriMenu?.counts();
   });
 
   /* ---------- interactions ---------- */
@@ -184,6 +187,10 @@
           map.setLayoutProperty(id, 'visibility', cb.checked ? 'visible' : 'none'));
       });
     });
+  }
+
+  function renderData(fc, keys) {
+    return {type:'FeatureCollection',features:fc.features.map(f=>({type:'Feature',geometry:f.geometry,properties:Object.fromEntries(keys.filter(k=>Object.hasOwn(f.properties,k)).map(k=>[k,f.properties[k]]))}))};
   }
 
   function sub(f) {
@@ -298,7 +305,7 @@
     el.querySelectorAll('[data-cable]').forEach((a) => a.addEventListener('click', (ev) => {
       ev.preventDefault(); select('cable', a.dataset.cable);
     }));
-    if (window.innerWidth <= 700) document.getElementById('panel').classList.remove('collapsed');
+    window.PiriMenu?.showDetail();
   }
 
   /* ---------- search ---------- */
@@ -341,7 +348,8 @@
   const results = document.getElementById('results');
   let active = -1;
 
-  q.addEventListener('input', () => {
+  let searchTimer;
+  function runSearch() {
     const term = q.value.trim().toLowerCase();
     active = -1;
     if (term.length < 2) { results.hidden = true; return; }
@@ -355,13 +363,16 @@
       ? hits.map(({ r }, i) => `<li data-i="${i}" data-kind="${r.kind}" data-id="${esc(String(r.id))}">${esc(r.name)}<small>${r.label}</small></li>`).join('')
       : '<li><small>No matches</small></li>';
     results.hidden = false;
-  });
+  }
+  q.addEventListener('input', () => { clearTimeout(searchTimer); if(q.value.trim().length<2){results.hidden=true;return} searchTimer=setTimeout(runSearch,100); });
   q.addEventListener('keydown', (e) => {
+    if(e.key==='Escape'){clearTimeout(searchTimer);results.hidden=true;e.preventDefault();return}
+    if(e.key==='Enter'&&results.hidden&&q.value.trim().length>=2){clearTimeout(searchTimer);runSearch()}
     const items = [...results.querySelectorAll('li[data-kind]')];
     if (!items.length) return;
     if (e.key === 'ArrowDown') active = Math.min(active + 1, items.length - 1);
     else if (e.key === 'ArrowUp') active = Math.max(active - 1, 0);
-    else if (e.key === 'Enter') { pick(items[Math.max(active, 0)]); return; }
+    else if (e.key === 'Enter') { e.preventDefault();pick(items[Math.max(active, 0)]); return; }
     else if (e.key === 'Escape') { results.hidden = true; return; }
     else return;
     e.preventDefault();
@@ -374,13 +385,13 @@
   function pick(li) {
     const kind = li.dataset.kind;
     const id = (kind === 'ix' || kind === 'fac') && /^\d+$/.test(li.dataset.id) ? Number(li.dataset.id) : li.dataset.id;
+    clearTimeout(searchTimer);
     results.hidden = true;
     q.blur();
     select(kind, id);
   }
 
-  document.getElementById('toggle-panel').addEventListener('click', () =>
-    document.getElementById('panel').classList.toggle('collapsed'));
+
 
 
   let visibleCables=null, visibleFacilities=null;
@@ -411,7 +422,7 @@
     const links=new Set(features.flatMap(f=>String(f.properties.landing_ids||'').split(',').filter(Boolean)));
     map.setFilter('landing',active?['in',['to-string',['get','id']],['literal',[...links]]]:null);
     $('n-cables').textContent=features.length.toLocaleString();$('cable-matches').textContent=features.length.toLocaleString()+' of '+data.cables.features.length.toLocaleString()+' cable systems';
-    $('cable-matches').title='Unknown status is never treated as operational.';clearSelection();if(q.value)q.dispatchEvent(new Event('input'));
+    $('cable-matches').title='Unknown status is never treated as operational.';clearSelection();if(q.value)runSearch();
   }
   function filterFacilities(){if(!map.getSource('facilities'))return;
     const [o,c,s,k,conf,prec]=facFields.map(k=>$(k).value);
@@ -420,7 +431,7 @@
     const active=[o,c,s,k,conf,prec].some(Boolean)||$('fac-area').checked;
     map.setFilter('facilities',active?['in',['get','id'],['literal',[...visibleFacilities]]]:null);
     $('n-facilities').textContent=features.length.toLocaleString();$('fac-matches').textContent=features.length.toLocaleString()+' of '+data.facilities.features.length.toLocaleString()+' mapped observations (not unique sites)';
-    if(q.value)q.dispatchEvent(new Event('input'));
+    if(q.value)runSearch();
   }
   function setupFilters(){
     const cables=data.cables.features.map(f=>f.properties), facs=data.facilities.features.map(f=>f.properties);
