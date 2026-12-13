@@ -245,7 +245,8 @@
         ['Ownership evidence', esc([p.ownership_kind,p.ownership_date].filter(Boolean).join(' · '))],
         ['Ownership note', esc(p.ownership_note)],
         ['Suppliers', esc(list(p.suppliers).join(', ') || 'Not reported')],
-        ['Landing countries', esc(list(p.countries).join(', '))],
+        ['Reported countries', esc(list(p.countries).join(', '))],
+        ['Countries of linked landings', esc(list(p.linked_landing_country_codes).map(countryLabel).join(', '))],
         ['Notes', esc(p.notes)],
         ['Project website', p.url && !/telegeography|submarinecablemap\.com/i.test(p.url) ? link(p.url, host(p.url)) : null],
       ];
@@ -334,7 +335,7 @@
       searchIndex.push({ kind, label, id: f.properties.id, name: f.properties.name,
         hay: `${f.properties.name} ${extra(f.properties)}`.toLowerCase(), weight: f.properties.nets || 0 });
     });
-    add('cable', 'Cable', data.cables, p => [list(p.owners).join(' '),list(p.suppliers).join(' '),list(p.countries).join(' '),p.status||''].join(' '));
+    add('cable', 'Cable', data.cables, p => [list(p.owners).join(' '),list(p.suppliers).join(' '),list(p.countries).join(' '),cableCountries(p).map(c=>c+' '+countryLabel(c)).join(' '),p.status||''].join(' '));
     add('fibre', 'Fibre', data.fibre, (p) => `${p.owner_name || ''} ${p.phase_name || ''} ${p.country || ''}`);
     add('ix', 'IXP', data.ixps, (p) => `${p.long || ''} ${p.city || ''} ${p.country || ''}`);
     add('fac', 'Data center', data.facilities, (p) => `${p.org || ''} ${p.city || ''} ${p.country || ''}`);
@@ -428,13 +429,16 @@
   let visibleCables=null, visibleFacilities=null;
   function list(v){if(Array.isArray(v))return v.map(String);if(!v)return [];if(typeof v==='string'){try{const x=JSON.parse(v);if(Array.isArray(x))return x.map(String)}catch{}return v.split(',').map(x=>x.trim()).filter(Boolean)}return []}
   function statusLabel(s){return ({in_service:'In service',operational:'Operating',planned:'Planned',construction:'Under construction',retired:'Retired',unknown:'Unknown'})[s]||'Unknown'}
+  const regions=new Intl.DisplayNames(['en'],{type:'region',fallback:'code'});
+  function countryLabel(c){try{return regions.of(c)||c}catch{return c}}
+  function cableCountries(p){return Array.isArray(p.landing_country_codes)?p.landing_country_codes:list(p.countries)}
   const cableFields=['cable-status','cable-owner','cable-supplier','cable-country','cable-year'];
   const facFields=['fac-operator','fac-country','fac-status','fac-kind','fac-confidence','fac-precision'];
-  function fill(id,values){const s=$(id);for(const v of [...new Set(values.filter(Boolean).map(String))].sort((a,b)=>a.localeCompare(b))){const o=document.createElement('option');o.value=v;o.textContent=v;s.append(o)}}
+  function fill(id,values,label=v=>v){const s=$(id);for(const v of [...new Set(values.filter(Boolean).map(String))].sort((a,b)=>label(a).localeCompare(label(b)))){const o=document.createElement('option');o.value=v;o.textContent=label(v);s.append(o)}}
   function statusMatch(wanted,actual){return !wanted||wanted===actual||(wanted==='future'&&['planned','construction'].includes(actual))}
   function filterCables(){if(!map.getSource('cables'))return;
     const [s,o,su,c,y]=cableFields.map(k=>$(k).value);
-    const features=data.cables.features.filter(f=>{const p=f.properties;return statusMatch(s,p.status||'unknown')&&(!o||list(p.owners).includes(o))&&(!su||list(p.suppliers).includes(su))&&(!c||list(p.countries).includes(c))&&(!y||String(p.rfs_year||String(p.rfs||'').match(/\b\d{4}\b/)?.[0]||'')===y)});
+    const features=data.cables.features.filter(f=>{const p=f.properties;return statusMatch(s,p.status||'unknown')&&(!o||list(p.owners).includes(o))&&(!su||list(p.suppliers).includes(su))&&(!c||cableCountries(p).includes(c))&&(!y||String(p.rfs_year||String(p.rfs||'').match(/\b\d{4}\b/)?.[0]||'')===y)});
     visibleCables=features.length===data.cables.features.length?null:new Set(features.map(f=>f.properties.id));
     const active=[s,o,su,c,y].some(Boolean), filter=active&&visibleCables?['in',['get','id'],['literal',[...visibleCables]]]:null;
     for(const id of ['cables','cables-hit'])map.setFilter(id,filter);
@@ -458,7 +462,7 @@
   }
   function setupFilters(){
     const cables=data.cables.features.map(f=>f.properties), facs=data.facilities.features.map(f=>f.properties);
-    fill('cable-owner',cables.flatMap(p=>list(p.owners)));fill('cable-supplier',cables.flatMap(p=>list(p.suppliers)));fill('cable-country',cables.flatMap(p=>list(p.countries)));fill('cable-year',cables.map(p=>p.rfs_year||String(p.rfs||'').match(/\b\d{4}\b/)?.[0]));
+    fill('cable-owner',cables.flatMap(p=>list(p.owners)));fill('cable-supplier',cables.flatMap(p=>list(p.suppliers)));fill('cable-country',cables.flatMap(cableCountries),countryLabel);fill('cable-year',cables.map(p=>p.rfs_year||String(p.rfs||'').match(/\b\d{4}\b/)?.[0]));
     fill('fac-operator',facs.map(p=>p.org));fill('fac-country',facs.map(p=>p.country));fill('fac-kind',facs.map(p=>p.kind||'unknown'));fill('fac-precision',facs.map(p=>p.precision||'unknown'));
     for(const k of cableFields)$(k).onchange=filterCables;for(const k of facFields)$(k).onchange=filterFacilities;$('fac-area').onchange=filterFacilities;
     $('clear-cable').onclick=()=>{for(const k of cableFields)$(k).value='';filterCables()};
