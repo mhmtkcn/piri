@@ -13,7 +13,7 @@ sudo rsync -a --delete \
   --include='/css/***' --include='/js/***' --include='/data/***' --include='/vendor/***' \
   --exclude='*' ./ /var/www/piri/
 # Stamp asset URLs with a content hash so browsers fetch each release fresh.
-V=$(cat css/style.css js/app.js js/world.js | sha256sum | cut -c1-10)
-sudo sed -i -E "s#(css/style\.css|js/app\.js|js/world\.js)\?v=[0-9a-f]+#\1?v=$V#g" /var/www/piri/index.html
+V=$(cat css/style.css js/app.js js/world.js js/city.js | sha256sum | cut -c1-10)
+sudo sed -i -E "s#(css/style\.css|js/app\.js|js/world\.js|js/city\.js)\?v=[0-9a-f]+#\1?v=$V#g" /var/www/piri/index.html
 sudo chown -R root:root /var/www/piri
 echo "deployed to /var/www/piri"
