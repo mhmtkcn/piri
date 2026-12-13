@@ -50,11 +50,26 @@
     fetchJSON('data/fibre.geojson').catch(() => EMPTY),
     fetchJSON('data/facility-evidence.json').catch(() => null),
     fetchJSON('data/cable-enrichment.json').catch(() => null),
-  ]).then(([cables, landing, facilities, ixps, meta, fibre, evidence, enrichment]) => {
+    fetchJSON('data/cable-owners-curated.json').catch(() => null),
+    fetchJSON('data/cable-ownership.json').catch(() => null),
+  ]).then(([cables, landing, facilities, ixps, meta, fibre, evidence, enrichment, curated, ownership]) => {
     Object.assign(data, { cables, landing, facilities, ixps, meta, fibre });
     addEvidence(evidence);
     const extras=enrichment?.records||{};
     for(const f of cables.features){const p=f.properties, e=Object.hasOwn(extras,p.id)?extras[p.id]:null;if(e)for(const k of ['owners','suppliers','countries','rfs','rfs_year','length','notes','url','status','landing_names'])if((p[k]==null||p[k]===''||p[k]==='unknown'||(Array.isArray(p[k])&&!p[k].length))&&e[k]!=null)p[k]=e[k];}
+    for(const feature of cables.features){
+      const p=feature.properties, live=ownership?.records, historical=curated?.records;
+      const current=live&&Object.hasOwn(live,p.id)?live[p.id]:null;
+      const manual=historical&&Object.hasOwn(historical,p.id)?historical[p.id]:null;
+      const existing=list(p.owners);
+      if(current&&list(current.owners).length){p.owners=current.owners;p.ownership_date=current.observed_at;p.ownership_kind='Reported in weekly catalog';}
+      else if(existing.length){p.ownership_kind='Reported in stored metadata';}
+      else if(manual&&list(manual.owners).length){p.owners=manual.owners;p.ownership_date=manual.evidence_date;p.ownership_kind=manual.evidence_type;p.ownership_note=manual.ownership_note||'Reported at disclosure; current legal ownership not independently verified.';}
+      if(manual&&!list(p.suppliers).length&&manual.suppliers)p.suppliers=manual.suppliers;
+      if(current&&!list(p.suppliers).length&&current.suppliers)p.suppliers=current.suppliers;
+    }
+    const ownersKnown=cables.features.filter(f=>list(f.properties.owners).length).length;
+    $('owner-coverage').textContent=ownersKnown.toLocaleString()+' / '+cables.features.length.toLocaleString()+' cable systems with reported ownership';
     buildIndex();
     setCounts();
   });
@@ -205,7 +220,9 @@
         ['Landings', p.landings],
         ['Landing locations', esc(list(p.landing_names).join('; ') || String(p.landing_ids||'').split(',').map(id=>byKey.get('landing:'+id)?.properties.name).filter(Boolean).join('; '))],
         ['Status', esc(statusLabel(p.status || 'unknown'))],
-        ['Owners', esc(list(p.owners).join(', ') || 'Not reported')],
+        ['Reported owners', esc(list(p.owners).join(', ') || 'Not reported')],
+        ['Ownership evidence', esc([p.ownership_kind,p.ownership_date].filter(Boolean).join(' · '))],
+        ['Ownership note', esc(p.ownership_note)],
         ['Suppliers', esc(list(p.suppliers).join(', ') || 'Not reported')],
         ['Landing countries', esc(list(p.countries).join(', '))],
         ['Notes', esc(p.notes)],
