@@ -71,7 +71,7 @@ function open(){ $('section-networks').open=true;window.PiriMenu?.showDetail();$
 async function loadSearch(){
  if(db)return null;
  if(searchRows)return searchRows;
- if(!searchPending)searchPending=fetch('data/network-search.json',{cache:'no-cache',signal:AbortSignal.timeout(10000)}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(d=>{if(d.schema!==1||!Array.isArray(d.rows))throw Error('Invalid network search catalog');searchRows=db?null:d.rows;note('PeeringDB snapshot · '+String(d.observed_at||'').slice(0,10));return searchRows}).finally(()=>searchPending=null);
+ if(!searchPending)searchPending=fetch('data/network-search.json',{cache:'no-cache',signal:AbortSignal.timeout(10000)}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(d=>{if(d.schema!==2||!Array.isArray(d.asn)||!Array.isArray(d.org))throw Error('Invalid network search catalog');searchRows=db?null:window.PiriSearch.expand(d);note('PeeringDB snapshot · '+String(d.observed_at||'').slice(0,10));return searchRows}).finally(()=>searchPending=null);
  return searchPending;
 }
 async function load(){
