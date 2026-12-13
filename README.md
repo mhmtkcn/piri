@@ -8,28 +8,43 @@ An open map of the internet's physical layer: data centers, subsea cables, terre
 
 | Layer | Source | Notes |
 |---|---|---|
-| Subsea cables | [TeleGeography Submarine Cable Map](https://www.submarinecablemap.com/) | Routes, length, ready-for-service year, landing stations |
+| Subsea cables | [TeleGeography Submarine Cable Map](https://www.submarinecablemap.com/) | Routes, length, ready-for-service year, owners and suppliers; filter by status, owner or supplier |
 | Terrestrial fibre (Africa) | [AfTerFibre](https://afterfibre.opentelecomdata.org/) | Live routes solid, planned or under construction dashed; operator, owner, go-live year, cores |
 | Landing stations | TeleGeography | Click one to highlight every cable that lands there |
 | Data centers | [PeeringDB](https://www.peeringdb.com/) facilities | Sized by number of networks present |
 | Internet exchanges | PeeringDB IXPs | Placed at their most central facility, sized by member networks; click one to draw lines to its facilities |
+| Earth & space (optional, off by default) | USGS, NASA EONET, CelesTrak | Earthquakes, storms, wildfires, floods, volcanoes; satellite estimates once enabled |
 
-Search covers every cable, IXP, data center (by name, operator, city or country) and landing station.
+Views: globe (the default), flat, tilted perspective, NASA Blue Marble imagery and Mapterhorn terrain, each with a day or night base map. Search covers every cable, IXP, data center (by name, operator, city or country) and landing station.
+
+What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 
 ## How it works
 
-A static site: `index.html`, `css/`, `js/app.js` and pre-built GeoJSON in `data/`. The map uses [MapLibre GL JS](https://maplibre.org/) (vendored in `vendor/`) with [OpenFreeMap](https://openfreemap.org/) tiles. No build step and no backend.
+A static site: `index.html`, `css/`, `js/app.js`, `js/world.js` and pre-built data in `data/`. The map uses [MapLibre GL JS](https://maplibre.org/) 5.6 (vendored in `vendor/`) with [OpenFreeMap](https://openfreemap.org/) base map tiles. No backend.
 
-`scripts/fetch_data.py` (Python standard library only) downloads the sources and writes:
+`scripts/fetch_data.py` (Python standard library only) downloads the infrastructure sources, checks them and writes `data/cables.geojson`, `data/landing-points.geojson`, `data/fibre.geojson` (AfTerFibre, with contributor names and emails dropped), `data/facilities.geojson`, `data/ixps.geojson` and `data/meta.json`. A source that fails, comes back empty or loses more than 30% of its records keeps its previous file, and the footer says so.
 
-- `data/cables.geojson`
-- `data/landing-points.geojson`
-- `data/fibre.geojson` (AfTerFibre; contributor names and emails are dropped)
-- `data/facilities.geojson`
-- `data/ixps.geojson`
-- `data/meta.json` (timestamp and counts)
+GitHub Actions refreshes infrastructure every Monday and Earth events every 30 minutes, committing the snapshots to `data/`. The server pulls and redeploys every 30 minutes.
 
-A GitHub Action refreshes the data every Monday.
+## Data credits
+
+piri exists because these projects publish open data. Each source keeps its own licence: piri's MIT licence covers only the code. The same list, written for visitors, is at [piri.akcin.net/web/credits.html](https://piri.akcin.net/web/credits.html), and the map's footer and attribution button credit the sources shown.
+
+| Data | Source | Licence or terms |
+|---|---|---|
+| Data centers, internet exchanges | [PeeringDB](https://www.peeringdb.com/) | [PeeringDB AUP](https://www.peeringdb.com/aup) |
+| Subsea cables, landing stations | © [TeleGeography](https://www.submarinecablemap.com/) | [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/), non-commercial |
+| African terrestrial fibre | © [AfTerFibre](https://afterfibre.opentelecomdata.org/) contributors | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Base map | [OpenFreeMap](https://openfreemap.org/), © [OpenMapTiles](https://openmaptiles.org/), © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | ODbL 1.0 |
+| Earth imagery | NASA Blue Marble, [NASA Earth Observatory](https://earthobservatory.nasa.gov/) / [NASA GIBS](https://www.earthdata.nasa.gov/gibs) | NASA, no copyright |
+| Terrain | [Mapterhorn and its data contributors](https://mapterhorn.com/attribution/) | Per Mapterhorn attribution |
+| Earthquakes | [USGS](https://earthquake.usgs.gov/) | US public domain |
+| Natural events | [NASA EONET](https://eonet.gsfc.nasa.gov/) | NASA, no copyright |
+| Satellites (when enabled) | [CelesTrak](https://celestrak.org/) | Per CelesTrak terms |
+| Extra cable details (when enabled) | [Tristan Hotham, The Internet's Seabed](https://github.com/Tristan-Hotham/submarine-cables) | CC BY-NC-SA 4.0 |
+
+Because TeleGeography's data is CC BY-NC-SA, piri as a whole must stay non-commercial. Adding a source means adding it here, to `web/credits.html` and to the map's attribution in the same change.
 
 ## Post-quantum ready
 
@@ -38,26 +53,27 @@ Every connection a visitor's browser makes uses the hybrid post-quantum key exch
 - `piri.akcin.net` itself (Caddy 2.10+, which offers X25519MLKEM768 by default)
 - `tiles.openfreemap.org` for the base map, the only third-party host the page loads
 
-MapLibre is served from this site rather than a CDN, and a Content-Security-Policy limits the page to those two hosts, so a new dependency can't quietly add a classical-only connection. Check it with [PQ Ready](https://pq.akcin.net/?d=piri.akcin.net).
+MapLibre, Earth imagery, terrain and every dataset are served from piri.akcin.net rather than fetched from providers, and a Content-Security-Policy limits the page to those two hosts, so a new dependency can't quietly add a classical-only connection. Check it with [PQ Ready](https://pq.akcin.net/?d=piri.akcin.net).
 
-The build script also fetches from PeeringDB and the AfTerFibre tile CDN (both X25519MLKEM768). TeleGeography's API still negotiates classical P-384; that fetch runs only in the build, never in a visitor's browser.
+Data downloads happen only in the build and in GitHub Actions, never in a visitor's browser. TeleGeography's API still negotiates classical P-384 there.
 
 ## Run locally
 
 ```bash
 python3 scripts/fetch_data.py   # optional: refresh data (a few minutes)
+python3 scripts/build.py        # writes build.json for the footer
 python3 -m http.server 8000     # then open http://localhost:8000
 ```
 
-Set `PEERINGDB_API_KEY` to avoid PeeringDB's anonymous rate limits.
+Set `PEERINGDB_API_KEY` to avoid PeeringDB's anonymous rate limits. Run the tests with `python3 -m unittest discover -s tests`.
 
 ## Deploy
 
-`scripts/deploy.sh` copies the site to `/var/www/piri`, which Caddy serves as `piri.akcin.net`.
+`scripts/deploy.sh` builds `build.json`, installs the Earth imagery and terrain tile caches (`PIRI_INSTALL_EARTH=0` skips them) and copies the site to `/var/www/piri`, which Caddy serves as `piri.akcin.net`.
 
 ## Licence
 
-Code: MIT. MapLibre GL JS: BSD-3-Clause (`vendor/maplibre-gl/LICENSE.txt`). Data stays under its sources' terms: PeeringDB data under the [PeeringDB AUP](https://www.peeringdb.com/aup); submarine cable data © TeleGeography, [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/); African terrestrial fibre © [AfTerFibre](https://afterfibre.opentelecomdata.org/) contributors, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Map tiles © OpenMapTiles, © OpenStreetMap contributors.
+Code: MIT. MapLibre GL JS: BSD-3-Clause (`vendor/maplibre-gl/LICENSE.txt`). Data stays under its sources' terms; see [Data credits](#data-credits).
 
 ## V0.4 — current map and advanced atlas
 

@@ -1,1 +1,48 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PIRI — Data credits</title><style>body{font:16px/1.6 system-ui;max-width:720px;margin:40px auto;padding:20px;color:#24384a}a{color:#086e69}</style></head><body><a href="../index.html">← Return to atlas</a><h1>Data credits and interpretation</h1><p>Only licensed or authorized data may be installed. This page describes supported sources, not necessarily loaded datasets.</p><p>OpenStreetMap-derived observations: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL 1.0. A deployment distributing OSM-derived databases must provide the applicable ODbL notices and access to the derivative database.</p><p>Epoch AI: <a href="https://epoch.ai/data/ai-data-centers">AI data centers</a>, CC BY 4.0. Estimated IT power is not utility power or a measured live load. Chip ownership does not establish facility ownership.</p><p>Wikidata structured data: CC0. Existing submarine cable geometry: © TeleGeography, CC BY-NC-SA 3.0 where applicable. African terrestrial fibre: © <a href="https://afterfibre.opentelecomdata.org/">AfTerFibre contributors</a>, CC BY 4.0. Other datasets, including PeeringDB and TeleGeography, must be used under applicable written permissions and attribution terms. The deployment operator must add any required specific credits before publication.</p><p>Cross-referenced records are candidate matches rather than certified physical sites. Counts of observations are not counts of unique facilities.</p><p>Subsea metadata supplement: <a href="https://github.com/Tristan-Hotham/submarine-cables">Tristan Hotham, The Internet’s Seabed</a>, CC BY-NC-SA 4.0, derived from TeleGeography. Earthquakes: USGS. Natural events: NASA EONET. Starlink estimated positions: CelesTrak GP data / SGP4. Historical imagery: NASA Earth Observatory / NASA GIBS (ESDIS).</p><p>Elevation: <a href="https://mapterhorn.com/attribution/">Mapterhorn and underlying data contributors</a>. Aviation density may use authorized historical <a href="https://www.adsb.lol/docs/open-data/historical">adsb.lol</a> data (ODbL 1.0; derived databases retain applicable terms). Maritime density may use <a href="https://datacatalog.worldbank.org/search/dataset/0037580/global-shipping-traffic-density">World Bank / IMF Global Shipping Traffic Density</a> (CC BY 4.0; 2015–2021) or NOAA AccessAIS (CC0). Traffic overlays are aggregate historical observations, not live vehicle tracking.</p><p>Independently curated cable ownership evidence: dated operator and consortium disclosures from Google Cloud, Meta Engineering, Telxius, Seaborn Networks and Global Cloud Xchange. See <code>data/cable-owners-curated.json</code> in the repository for references. Historical disclosures are not a guarantee of present legal title.</p></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>piri: data credits</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+</head>
+<body>
+<p><a href="../index.html">← Back to the map</a></p>
+
+<h1>Data credits</h1>
+<p>piri is built entirely on other people's open data. Thank you to everyone below. Every source keeps its own licence; piri's code is MIT, but that licence does not cover the data.</p>
+<p>All of this data is copied into piri ahead of time and served from piri.akcin.net itself. Your browser never contacts these providers, apart from OpenFreeMap for the base map.</p>
+
+<h2>Shown on the map</h2>
+<table>
+<thead><tr><th>What</th><th>Source</th><th>Licence or terms</th><th>Refreshed</th></tr></thead>
+<tbody>
+<tr><td>Data centers and internet exchanges</td><td><a href="https://www.peeringdb.com/">PeeringDB</a>, kept up to date by the networks and operators themselves</td><td><a href="https://www.peeringdb.com/aup">PeeringDB Acceptable Use Policy</a></td><td>Weekly</td></tr>
+<tr><td>Subsea cables and landing stations</td><td>© <a href="https://www.submarinecablemap.com/">TeleGeography Submarine Cable Map</a></td><td><a href="https://creativecommons.org/licenses/by-nc-sa/3.0/">CC BY-NC-SA 3.0</a> (non-commercial)</td><td>Weekly</td></tr>
+<tr><td>Terrestrial fibre in Africa</td><td>© <a href="https://afterfibre.opentelecomdata.org/">AfTerFibre</a> contributors, started by Steve Song</td><td><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></td><td>Weekly</td></tr>
+<tr><td>Base map (day and night)</td><td><a href="https://openfreemap.org/">OpenFreeMap</a>, © <a href="https://openmaptiles.org/">OpenMapTiles</a>, data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></td><td><a href="https://opendatacommons.org/licenses/odbl/">ODbL 1.0</a></td><td>Live</td></tr>
+<tr><td>Earth imagery view</td><td>NASA Blue Marble: Next Generation, from <a href="https://earthobservatory.nasa.gov/">NASA Earth Observatory</a> via <a href="https://www.earthdata.nasa.gov/gibs">NASA GIBS</a> (ESDIS)</td><td>NASA imagery, no copyright; credit requested</td><td>Fixed historical imagery</td></tr>
+<tr><td>Terrain view</td><td><a href="https://mapterhorn.com/attribution/">Mapterhorn and its underlying elevation data contributors</a></td><td>See <a href="https://mapterhorn.com/attribution/">Mapterhorn attribution</a></td><td>Installed on deploy</td></tr>
+<tr><td>Earthquakes</td><td><a href="https://earthquake.usgs.gov/">U.S. Geological Survey</a> earthquake feeds</td><td>US public domain</td><td>Every 30 minutes</td></tr>
+<tr><td>Storms, wildfires, floods, volcanoes, landslides</td><td><a href="https://eonet.gsfc.nasa.gov/">NASA EONET</a></td><td>NASA, no copyright</td><td>Every 30 minutes</td></tr>
+</tbody>
+</table>
+
+<h2>Used only when switched on</h2>
+<p>These appear on the map only once the operator has confirmed the provider's terms and enabled them.</p>
+<ul>
+<li>Satellite and Starlink positions: estimates from <a href="https://celestrak.org/">CelesTrak</a> orbital data, propagated with SGP4. Not live telemetry or service coverage.</li>
+<li>Extra subsea cable details: <a href="https://github.com/Tristan-Hotham/submarine-cables">Tristan Hotham, <i>The Internet’s Seabed</i></a>, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, itself derived from TeleGeography.</li>
+<li>Aviation and shipping density: historical aggregates from <a href="https://www.adsb.lol/docs/open-data/historical">adsb.lol</a> (ODbL 1.0), <a href="https://datacatalog.worldbank.org/search/dataset/0037580/global-shipping-traffic-density">World Bank / IMF Global Shipping Traffic Density</a> (CC BY 4.0, 2015–2021) or NOAA AccessAIS (public domain). Never individual vehicles or live tracks.</li>
+<li>Reconciled facility records: <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL 1.0), <a href="https://epoch.ai/data/ai-data-centers">Epoch AI data centers</a> (CC BY 4.0) and <a href="https://www.wikidata.org/">Wikidata</a> (CC0).</li>
+</ul>
+
+<h2>Software</h2>
+<p>Map rendering by <a href="https://maplibre.org/">MapLibre GL JS</a> (BSD-3-Clause). piri's source code is on <a href="https://github.com/mhmtkcn/piri">GitHub</a> under the MIT licence.</p>
+
+<h2>How to read the map</h2>
+<p>Positions and records are only as good as their sources. Facility locations and cable routes are often approximate, and "planned" does not mean "under construction". Records matched across sources are candidate matches, not certified sites, so counts of observations are not counts of unique buildings. Hazard markers are past observations, not forecasts.</p>
+<p>Spotted a mistake? <a href="https://github.com/mhmtkcn/piri/issues/new?template=feedback.yml">Tell us</a>, or better, fix it at the source (PeeringDB, AfTerFibre, OpenStreetMap) so everyone benefits.</p>
+<h2>Curated cable ownership evidence</h2><p>Reported ownership observations from Google Cloud, Meta Engineering, Telxius, Seaborn Networks and Global Cloud Xchange. References are retained in <code>data/cable-owners-curated.json</code>. Historic or partial disclosures are not proof of current legal title.</p>
+</body>
+</html>
