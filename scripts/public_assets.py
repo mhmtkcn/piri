@@ -8,7 +8,7 @@ import shutil
 
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 REQUIRED=(
-    'index.html','css/style.css','js/app.js','js/world.js','js/city.js','js/markers.js','js/satellite-filters.js','js/menu.js',
+    'index.html','css/style.css','js/app.js','js/world.js','js/city.js','js/markers.js','js/satellite-filters.js','js/menu.js','js/tiles.js',
     'vendor/maplibre-gl/maplibre-gl.js','vendor/maplibre-gl/maplibre-gl.css',
     'vendor/maplibre-gl/LICENSE.txt','data/cables.geojson','data/facilities.geojson',
     'data/ixps.geojson','data/fibre.geojson','data/landing-points.geojson',
@@ -16,7 +16,7 @@ REQUIRED=(
 )
 OPTIONAL=(
     'favicon.ico','icon.svg','apple-touch-icon.png','og.png','robots.txt','sitemap.xml',
-    'llms.txt','build.json','vendor/maplibre-gl/VERSION',
+    'llms.txt','build.json','vendor/maplibre-gl/VERSION','vendor/pmtiles/pmtiles.js','vendor/pmtiles/LICENSE','vendor/pmtiles/VERSION',
     'data/cable-enrichment.json','data/cable-ownership.json','data/cable-owners-wikidata.json','data/facility-evidence.json',
     'data/world-config.json','data/world-quakes.json','data/world-events.json',
     'data/world-starlink.json','data/world-satellites.json','data/satellite-metadata.json','data/world-air.json','data/world-ship.json',
@@ -40,6 +40,20 @@ def candidates(root):
             for p in base.rglob('*'):
                 rel=p.relative_to(root).as_posix()
                 if tile_path(rel):names.add(rel)
+    manifest=root/'data/tile-manifest.json'
+    if safe(root,'data/tile-manifest.json'):
+        doc=json.loads(manifest.read_text());rev=doc.get('revision','')
+        if not re.fullmatch('[a-f0-9]{20}',rev):raise ValueError('Invalid tile revision')
+        prefix=f'data/tiled/{rev}/'
+        expected={'cables','landing','facilities','ixps','fibre'}
+        if doc.get('schema')!=1 or doc.get('catalog')!='/'+prefix+'catalog.json' or doc.get('layers')!={k:'/'+prefix+k+'.pmtiles' for k in expected}:raise ValueError('Invalid tile manifest')
+        required=[prefix+'catalog.json',*[prefix+k+'.pmtiles' for k in expected],'vendor/pmtiles/pmtiles.js','vendor/pmtiles/LICENSE']
+        if not all(safe(root,p) for p in required):raise ValueError('Incomplete tile release')
+        names.update(required);names.add('data/tile-manifest.json')
+        names.add(prefix+'catalog.json.gz')
+        for p in (root/prefix/'details').rglob('*'):
+            rel=p.relative_to(root).as_posix()
+            if re.fullmatch(re.escape(prefix)+r'details/(cables|landing|facilities|ixps|fibre)/[0-9]+\.json(?:\.gz)?',rel):names.add(rel)
     return sorted(name for name in names if safe(root,name))
 def stage(root,dest):
     root=pathlib.Path(root);dest=pathlib.Path(dest)
