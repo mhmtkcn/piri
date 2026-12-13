@@ -50,7 +50,9 @@ def r6(x):
 
 def write(name, obj):
     path = OUT / name
-    path.write_text(json.dumps(obj, separators=(",", ":"), ensure_ascii=False))
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(obj, separators=(",", ":"), ensure_ascii=False, allow_nan=False))
+    tmp.replace(path)
     print(f"  wrote {path.relative_to(OUT.parent)} ({path.stat().st_size / 1024:.0f} KiB)")
 
 
@@ -163,8 +165,7 @@ def telegeography(details=True):
             try:
                 return cid, get(f"{TG}/cable/{cid}.json")
             except Exception as e:  # noqa: BLE001
-                print(f"  skip {cid}: {e}", file=sys.stderr)
-                return cid, {}
+                raise RuntimeError(f"Cable detail fetch failed for {cid}") from e
 
         with ThreadPoolExecutor(max_workers=4) as pool:
             info = dict(pool.map(one, cables))
@@ -272,6 +273,19 @@ def afterfibre():
     return features
 
 
+def validate_snapshot(new, previous):
+    """Reject empty or suspiciously truncated layers; preserve the last good copy."""
+    if not isinstance(new, list) or not new:
+        raise ValueError("Empty or invalid snapshot")
+    if previous and len(new) < len(previous) * 0.7:
+        raise ValueError("Snapshot lost more than 30% of records; review before replacing")
+    if any(not isinstance(f, dict) or f.get("type") != "Feature" or
+           not isinstance(f.get("properties"), dict) or not f.get("geometry")
+           for f in new):
+        raise ValueError("Invalid GeoJSON feature")
+    return new
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--skip-cable-details", action="store_true",
@@ -282,10 +296,27 @@ def main():
     # Each source is independent: if one fails (rate limit, outage), keep its
     # previous files rather than publishing an empty layer.
     failed = []
+    meta_path = OUT / "meta.json"
+    old_meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
+    freshness = dict(old_meta.get("last_success", {}))
+    # Existing snapshots may have only a global timestamp. Never assign that
+    # timestamp to a source already flagged stale.
+    for source in ("PeeringDB", "TeleGeography", "AfTerFibre"):
+        if source not in freshness:
+            freshness[source] = None if source in old_meta.get("stale", []) else old_meta.get("updated")
+    attempt_time = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
 
     def attempt(name, fn, files):
         try:
-            return fn()
+            result = fn()
+            if len(result) != len(files):
+                raise ValueError("Incomplete source result")
+            for layer, filename in zip(result, files):
+                path = OUT / filename
+                previous = json.loads(path.read_text())["features"] if path.exists() else []
+                validate_snapshot(layer, previous)
+            freshness[name] = attempt_time
+            return result
         except Exception as e:  # noqa: BLE001
             print(f"  {name} FAILED ({e}); keeping previous data", file=sys.stderr)
             failed.append(name)
@@ -305,7 +336,10 @@ def main():
     write("landing-points.geojson", fc(landing))
     write("fibre.geojson", fc(fibre))
     write("meta.json", {
-        "updated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        "updated": attempt_time,
+        "last_attempt": attempt_time,
+        "last_success": freshness,
+        "refresh_interval_days": 7,
         "counts": {"facilities": len(facs), "ixps": len(ixps), "cables": len(cables),
                    "landing_points": len(landing), "fibre_routes": len(fibre)},
         "sources": {
