@@ -4,8 +4,10 @@ What changed in each piri release, newest first. Dates are UTC. Data credits for
 
 ## v0.6.5 (2026-12-13)
 
-- Open CC0 cable ownership refresh and additional operator disclosures.
-- Default Starlink collector bootstrap, with persistent request cooldown; overlays remain opt-in.
+- **Owners for 40 cables, up from 12.** Nine more operator disclosures (21 in all), plus a weekly refresh of ownership from Wikidata (CC0), matched only by exact Submarine Cable Map ID.
+- Where both exist, the dated operator disclosure wins over Wikidata, which fills the gaps (for example, Seabras-1 keeps both of its disclosed owners).
+- Starlink position estimates are now collected by default, at most once every two hours (the cooldown survives failed requests). The layer itself stays off until you switch it on; set `PIRI_APPROVED_STARLINK=0` to stop collecting.
+- Credits: Wikidata added to the credits page, README and `llms.txt`.
 
 ## v0.6.4 (2026-12-13)
 

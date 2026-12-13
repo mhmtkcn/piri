@@ -42,7 +42,8 @@ piri exists because these projects publish open data. Each source keeps its own 
 | Earthquakes | [USGS](https://earthquake.usgs.gov/) | US public domain |
 | Natural events | [NASA EONET](https://eonet.gsfc.nasa.gov/) | NASA, no copyright |
 | Cable ownership evidence | Public disclosures by Google Cloud, Meta Engineering, Telxius, Seaborn Networks and Global Cloud Xchange (`data/cable-owners-curated.json`) | Reported observations, each with its reference |
-| Satellites (when enabled) | [CelesTrak](https://celestrak.org/) | Per CelesTrak terms |
+| Cable ownership (open catalogue) | [Wikidata](https://www.wikidata.org/) contributors (`data/cable-owners-wikidata.json`), used where no operator disclosure exists | CC0 |
+| Starlink positions (shown when switched on) | [CelesTrak](https://celestrak.org/), at most one request every two hours | Per CelesTrak terms |
 | Extra cable details (when enabled) | [Tristan Hotham, The Internet's Seabed](https://github.com/Tristan-Hotham/submarine-cables) | CC BY-NC-SA 4.0 |
 
 Because TeleGeography's data is CC BY-NC-SA, piri as a whole must stay non-commercial. Adding a source means adding it here, to `web/credits.html` and to the map's attribution in the same change.
