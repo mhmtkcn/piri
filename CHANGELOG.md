@@ -2,6 +2,11 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v0.6.5
+
+- Open CC0 cable ownership refresh and additional operator disclosures.
+- Default Starlink collector bootstrap, with persistent request cooldown; overlays remain opt-in.
+
 ## v0.6.4 (2026-12-13)
 
 - **Clearer Earth & space status.** Each optional layer says whether its snapshot is missing, stale, empty or failed, and a Retry button reloads the selected layers.
