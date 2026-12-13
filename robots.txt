@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /data/
+Disallow: /vendor/
 
 Sitemap: https://piri.akcin.net/sitemap.xml

@@ -4,9 +4,11 @@
 const $=id=>document.getElementById(id),fc=features=>({type:'FeatureCollection',features}), empty=fc([]);
 const colors=['match',['get','category'],'earthquake','#ef4444','severeStorms','#eab308','wildfires','#f97316','floods','#38bdf8','volcanoes','#d946ef','#a78bfa'];
 const layers=['hazard-point','hazard-line','hazard-area','starlink-point','air-density','ship-density'];
-let map,mode='globe', snapshots={},config={},popup,busy=false,waiting=false,configLoaded=false,updateKey='',lastLoad={};
+let map,mode='globe', snapshots={},config={},popup,busy=false,waiting=false,configLoaded=false,updateKey='',lastLoad={},errors={},pending=false;
 const wants=()=>({quakes:!!document.querySelector('[data-hazard="earthquake"]:checked'),events:!!document.querySelector('[data-hazard]:not([data-hazard="earthquake"]):checked'),satellites:$('satellites').checked||$('all-satellites').checked,air:$('air-traffic').checked,ship:$('ship-traffic').checked});
-const get=async name=>{try{const r=await fetch('data/'+name+'.json',{cache:'no-cache'});return r.ok?await r.json():null}catch{return null}};
+const get=async name=>{try{const r=await fetch('data/'+name+'.json',{cache:'no-cache'});if(!r.ok){errors[name]=r.status===404?'snapshot not installed':'HTTP '+r.status;return null}const doc=await r.json();delete errors[name];return doc}catch{errors[name]='network or invalid JSON response';return null}};
+function missing(k){return errors['world-'+k]||'snapshot not yet available'}
+function snapshotStatus(k,count,maxAge=2){const s=snapshots[k];if(!s)return missing(k);const old=hours(s.generated_at)>maxAge;return count.toLocaleString()+' visible · '+stamp(s.generated_at)+(old?' (stale snapshot)':'')+(errors['world-'+k]?' · refresh failed: '+errors['world-'+k]:'')}
 const hours=t=>Number.isFinite(Date.parse(t))?Math.max(0,(Date.now()-Date.parse(t))/3600000):Infinity;
 const stamp=t=>Number.isFinite(Date.parse(t))?new Date(t).toISOString().slice(0,16).replace('T',' ')+' UTC':'unavailable';
 const local=s=>typeof s==='string'&&/^\/[^/]/.test(s)&&!s.includes('..')&&!s.includes('\\');
@@ -39,23 +41,23 @@ const visible=all.filter(f=>types.has(f.properties.category)&&hours(f.properties
 const sat=snapshots.satellites, fresh=hours(sat?.generated_at)<=3, allSat=$('all-satellites').checked;
 const orbit=selected.satellites&&fresh?sat.data.features.filter(f=>allSat||f.properties.category==='starlink'):[];
 const key=JSON.stringify([Array.from(types),age,mag,visible.map(f=>f.properties.event_id+f.properties.observed_at),selected.satellites,fresh,allSat,sat?.generated_at,selected.air,selected.ship,snapshots.air?.generated_at,snapshots.ship?.generated_at]);
-if(key!==updateKey){map.getSource('world-hazards')?.setData(fc(visible));map.getSource('world-satellites')?.setData(fc(orbit));for(const k of ['air','ship'])map.getSource('world-'+k)?.setData(selected[k]?snapshots[k]?.data||empty:empty);updateKey=key}
+if(key!==updateKey&&map.getSource('world-hazards')){map.getSource('world-hazards')?.setData(fc(visible));map.getSource('world-satellites')?.setData(fc(orbit));for(const k of ['air','ship'])map.getSource('world-'+k)?.setData(selected[k]?snapshots[k]?.data||empty:empty);updateKey=key}
 const status=[];
-if(selected.quakes)status.push('Earthquakes '+stamp(snapshots.quakes?.generated_at)+(hours(snapshots.quakes?.generated_at)>2?' (stale/unavailable)':''));
-if(selected.events)status.push('Natural events '+stamp(snapshots.events?.generated_at)+(hours(snapshots.events?.generated_at)>2?' (stale/unavailable)':''));
-if(selected.satellites)status.push('Satellites: '+(fresh?orbit.length.toLocaleString()+' estimates · '+stamp(sat.generated_at):'No fresh orbital snapshot; hidden'));
-if(selected.air)status.push('Aircraft: '+(snapshots.air?.period||'No traffic density snapshot installed'));
-if(selected.ship)status.push('Ships: '+(snapshots.ship?.period||'No traffic density snapshot installed'));
+if(selected.quakes)status.push('Earthquakes: '+snapshotStatus('quakes',new Set(visible.filter(f=>f.properties.category==='earthquake').map(f=>f.properties.event_id)).size));
+if(selected.events)status.push('Natural events: '+snapshotStatus('events',new Set(visible.filter(f=>f.properties.category!=='earthquake').map(f=>f.properties.event_id)).size));
+if(selected.satellites)status.push('Satellites: '+(fresh?orbit.length.toLocaleString()+' estimates · '+stamp(sat.generated_at):sat?'Expired estimate from '+stamp(sat.generated_at)+'; hidden':missing('satellites')+'; collection may not be enabled'));
+if(selected.air)status.push('Aircraft: '+(snapshots.air?.period||missing('air')));
+if(selected.ship)status.push('Ships: '+(snapshots.ship?.period||missing('ship')));
 $('world-health').textContent=status.length?status.join(' · '):'Optional overlays are off. Select a layer to load it.'}
-async function load(force=false){if(busy||document.hidden)return;busy=true;try{
+async function load(force=false){if(document.hidden)return;if(busy){pending=true;return}busy=true;try{
 const selected=wants(),keys=Object.keys(selected).filter(k=>selected[k]&&(force||Date.now()-(lastLoad[k]||0)>60000));
-const work=keys.map(async k=>{lastLoad[k]=Date.now();let x=await get('world-'+k);if(k==='satellites'&&!x)x=await get('world-starlink');if(Array.isArray(x?.data?.features))snapshots[k]=x});
+const work=keys.map(async k=>{lastLoad[k]=Date.now();let x=await get('world-'+k);if(k==='satellites'&&!x)x=await get('world-starlink');if(Array.isArray(x?.data?.features)&&Number.isFinite(Date.parse(x.generated_at))){snapshots[k]=x;delete errors['world-'+k]}else if(x)errors['world-'+k]='invalid snapshot format'});
 if(!configLoaded){configLoaded=true;work.push((async()=>{const c=await get('world-config');if(c)config={imagery:c.imagery&&local(c.imagery.tiles)?c.imagery:null,terrain:c.terrain&&local(c.terrain.tiles)?c.terrain:null}})())}
 await Promise.all(work);if((config.imagery&&!map.getSource('world-earth'))||(config.terrain&&!map.getSource('world-dem'))||!map.getSource('world-hazards'))install();else refresh();buttons()
-}finally{busy=false}}
+}finally{busy=false;if(pending){pending=false;queueMicrotask(()=>load(true))}}}
 function hits(p){const l=layers.filter(x=>map.getLayer(x));return l.length?map.queryRenderedFeatures(p,{layers:l}):[]}
 function show(e){const f=hits(e.point)[0];if(!f)return;const p=f.properties, el=document.createElement('div');el.className='world-popup';const title=document.createElement('strong');title.textContent=p.name;el.append(title);
 for(const line of [p.category==='earthquake'?'M'+p.magnitude+' · depth '+p.depth_km+' km':['starlink','satellite'].includes(p.category)?'Estimated subpoint · '+p.altitude_km+' km':['air','ship'].includes(p.category)?'Aggregated historical traffic density':p.category+' · observed event',stamp(p.observed_at),['starlink','satellite'].includes(p.category)?'Not live telemetry or service coverage.':['air','ship'].includes(p.category)?'Not individual positions or live tracking.':'Not a confirmed internet outage.']){const a=document.createElement('small');a.textContent=line;el.append(a)}popup?.remove();popup=new maplibregl.Popup().setLngLat(e.lngLat).setDOMContent(el).addTo(map)}
 window.PiriWorld={hasHit:p=>!!map&&hits(p).length>0,inspectBuilding:e=>mode==='city'&&!!window.PiriCity?.inspect(map,e),attach(m){map=m;
-const metro=$('metro');for(const [i,city] of (window.PiriCity?.metros||[]).entries()){const opt=document.createElement('option');opt.value=String(i);opt.textContent=city[0];metro.append(opt)}metro.onchange=()=>{if(metro.value==='')return;const city=window.PiriCity.metros[Number(metro.value)];if(city)view('city',true,city.slice(1))};for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>view(b.dataset.view);for(const x of document.querySelectorAll('[data-hazard],#hazard-age,#hazard-mag,#satellites,#all-satellites,#air-traffic,#ship-traffic'))x.onchange=()=>{refresh();load()};map.on('style.load',install);map.on('click',show);buttons();install();load();setInterval(()=>load(),65000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()})}};
+const metro=$('metro');for(const [i,city] of (window.PiriCity?.metros||[]).entries()){const opt=document.createElement('option');opt.value=String(i);opt.textContent=city[0];metro.append(opt)}metro.onchange=()=>{if(metro.value==='')return;const city=window.PiriCity.metros[Number(metro.value)];if(city)view('city',true,city.slice(1))};for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>view(b.dataset.view);for(const x of document.querySelectorAll('[data-hazard],#hazard-age,#hazard-mag,#satellites,#all-satellites,#air-traffic,#ship-traffic'))x.onchange=()=>{refresh();load()};$('world-retry').onclick=()=>{configLoaded=false;load(true)};map.on('style.load',install);map.on('click',show);buttons();install();load();setInterval(()=>load(),65000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()})}};
 })();
