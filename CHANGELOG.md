@@ -10,6 +10,13 @@ What changed in each piri release, newest first. Dates are UTC. Data credits for
 - **Safer releases, groundwork.** A new publisher (`scripts/publish_release.py`) builds the complete site beside the live one and swaps the two in a single atomic step, then checks the live site and swaps back if anything is wrong. It keeps older tile releases for 48 hours, so a map that is already open keeps working. Since the same day, piri.akcin.net publishes this way: after a trial beside the live site (including a forced rollback), the server runs a reviewed root-owned copy of the publisher, and a failed tile build now leaves the live site untouched instead of falling back.
 - **Aircraft and shipping density removed**, together with the weekly job that collected it and its ADSB.lol and World Bank credits. piri sticks to the internet's own infrastructure.
 
+**Added later the same day, without a new version number:**
+
+- **Sturdier start-up.** If one infrastructure layer fails to load, the others still appear and the footer names the missing one. Ownership and other extra details are now merged once when the site is built, not in your browser, so the map starts sooner and the tiles, search, details and fallback all show the same data.
+- **Stable IDs for everything.** Every cable, landing station, data center, exchange and fibre route gets a permanent piri ID that doesn't change when a name or position does. Each record also keeps where its information came from and when it was retrieved. Possible duplicate data centers are flagged for review, never merged automatically.
+- **Checks on incoming data.** A new snapshot is refused if it has duplicate IDs, broken geometry or a sudden large loss of records, and the last good one stays in place.
+- **Simpler credits.** The list of sources in the menu footer is replaced by a **Data credits** link. The map's own attribution box still names every source; it starts open and folds away after five seconds (the ⓘ button opens it again). The full list is on the credits page.
+
 ## v0.8.1 (2026-12-13)
 
 - **See a network's footprint at a glance.** Pick an AS number or a company and the map zooms to every data center and exchange where it reports a presence, lights them up and dims everything else. A bar at the top of the map keeps the name, a **Fit** button and **Clear**, even with the menu folded away. Hover a highlighted site to see what it is; click it for details.
