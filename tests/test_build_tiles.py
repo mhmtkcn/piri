@@ -17,3 +17,11 @@ class TileTests(unittest.TestCase):
         f={'geometry':{'type':'Point','coordinates':[1,2]},'properties':{'id':12,'name':'A','org':'X','website':'https://example.com'}}
         self.assertEqual(compact(f,'facilities',0)['geometry'],f['geometry'])
         self.assertEqual(compact(f,'facilities',0)['properties']['id'],12)
+
+    def test_antimeridian_and_global_bounds(self):
+        g={'type':'MultiLineString','coordinates':[[[170,10],[180,12]],[[-180,12],[-165,14]]]}
+        self.assertEqual(bounds(g),[[170,10],[195,14]])
+        f={'geometry':g,'properties':{'id':'pacific','name':'Pacific'}}
+        self.assertEqual(compact(f,'cables',0)['properties']['_bounds'],[[170,10],[195,14]])
+        self.assertEqual(bounds({'type':'LineString','coordinates':[[-180,0],[-90,0],[0,0],[90,0],[180,0]]}),[[-180,0],[180,0]])
+        self.assertEqual(bounds({'type':'LineString','coordinates':[[170,0],[-170,0]]}),[[170,0],[190,0]])

@@ -34,9 +34,14 @@ class DataReleaseTests(unittest.TestCase):
     def test_no_retrieval_only_change(self):
         self.assertEqual(compare(docs(feature(1,'fac',observed_at='a')),docs(feature(1,'fac',observed_at='b'))),[])
     def test_unknown_country_not_guessed(self):
-        report=geography(docs(feature(1,'fac',country='US'),feature(2,'fac',country='United States')))
-        self.assertEqual(report['countries']['US']['facilities'],1)
+        report=geography(docs(feature(1,'fac',country='US'),feature(2,'fac',country='United States'),feature(3,'fac',country='Unknown place')))
+        self.assertEqual(report['countries']['US']['facilities'],2)
         self.assertEqual(report['unknown_country']['facilities'],1)
+        self.assertEqual(report['unrecognized_labels']['facilities']['Unknown place'],1)
+    def test_explicit_fibre_and_landing_names(self):
+        report=geography({'fibre':{'features':[feature(1,'fibre',country='Ghana'),feature(2,'fibre',country='Ivory Coast')]},'landing':{'features':[feature(1,'landing',name='Muanda, Congo, Dem. Rep.'),feature(2,'landing',name='North Salina, Bonaire, Sint Eustatius and Saba'),feature(3,'landing',name='Unmapped city'),feature(4,'landing',name='Town, CA, United States')]}})
+        for code,kind in [('GH','fibre'),('CI','fibre'),('CD','landing'),('BQ','landing'),('US','landing')]:self.assertEqual(report['countries'][code][kind],1)
+        self.assertEqual(report['unknown_country']['landing'],1)
     def test_manifest_deterministic_and_tamper_detection(self):
         with tempfile.TemporaryDirectory() as tmp:
             top=pathlib.Path(tmp);root=top/'root';fixture(root)
