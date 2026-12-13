@@ -47,7 +47,7 @@ legend { color: var(--muted); font-size: 12px; text-transform: uppercase; letter
 .sw-landing { background: var(--landing); }
 .sw-fac { background: var(--fac); border-radius: 1px; outline: 1px solid var(--text); outline-offset: -1px; }
 .sw-ix { background: var(--ix); border-radius: 0; transform: rotate(45deg) scale(.82); outline: 1px solid var(--text); outline-offset: -1px; }
-.sw-quake { background: #ef4444; border-radius: 0; clip-path: polygon(50% 0,100% 100%,0 100%); width: 15px; height: 14px; }
+.sw-quake { display: inline-flex; align-items:center; justify-content:center; width: 15px; height: 15px; }
 
 #detail { border-top: 1px solid var(--line); padding-top: 12px; }
 #detail h2 { margin: 0 0 2px; font-size: 16px; }

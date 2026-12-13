@@ -3,7 +3,7 @@
 'use strict';
 const $=id=>document.getElementById(id),fc=features=>({type:'FeatureCollection',features}), empty=fc([]);
 const colors=['match',['get','category'],'earthquake','#ef4444','severeStorms','#eab308','wildfires','#f97316','floods','#38bdf8','volcanoes','#d946ef','#a78bfa'];
-const layers=['quake-triangle','hazard-point','hazard-line','hazard-area','starlink-point','air-density','ship-density'];
+const layers=['quake-seismic','hazard-point','hazard-line','hazard-area','starlink-point','air-density','ship-density'];
 let map,mode='globe', snapshots={},config={},popup,busy=false,waiting=false,configLoaded=false,updateKey='',lastLoad={},errors={},pending=false;
 const wants=()=>({quakes:!!document.querySelector('[data-hazard="earthquake"]:checked'),events:!!document.querySelector('[data-hazard]:not([data-hazard="earthquake"]):checked'),satellites:$('satellites').checked||$('all-satellites').checked,air:$('air-traffic').checked,ship:$('ship-traffic').checked});
 const get=async name=>{try{const r=await fetch('data/'+name+'.json',{cache:'no-cache'});if(!r.ok){errors[name]=r.status===404?'snapshot not installed':'HTTP '+r.status;return null}const doc=await r.json();delete errors[name];return doc}catch{errors[name]='network or invalid JSON response';return null}};
@@ -33,9 +33,9 @@ if(!map.getSource('world-hazards')){map.addSource('world-hazards',{type:'geojson
 map.addLayer({id:'hazard-area',type:'fill',source:'world-hazards',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':colors,'fill-opacity':.2}});
 map.addLayer({id:'hazard-line',type:'line',source:'world-hazards',filter:['==',['geometry-type'],'LineString'],paint:{'line-color':colors,'line-width':2,'line-dasharray':[2,2]}});
 map.addLayer({id:'hazard-point',type:'circle',source:'world-hazards',filter:['all',['==',['geometry-type'],'Point'],['!=',['get','category'],'earthquake']],paint:{'circle-color':colors,'circle-radius':5,'circle-stroke-width':.7,'circle-stroke-color':'#fff','circle-opacity':.8}});
-map.addLayer({id:'quake-triangle',type:'symbol',source:'world-hazards',filter:['all',['==',['geometry-type'],'Point'],['==',['get','category'],'earthquake']],layout:window.PiriMarkers.layout('earthquake',['interpolate',['linear'],['coalesce',['get','magnitude'],4],2.5,.48,5,.80,8,1.35]),paint:{'icon-opacity':.98}})}
+map.addLayer({id:'quake-seismic',type:'symbol',source:'world-hazards',filter:['all',['==',['geometry-type'],'Point'],['==',['get','category'],'earthquake']],layout:window.PiriMarkers.layout('earthquake',['interpolate',['linear'],['coalesce',['get','magnitude'],4],2.5,.48,5,.80,8,1.35]),paint:{'icon-opacity':.98}})}
 if(!map.getSource('world-satellites')){map.addSource('world-satellites',{type:'geojson',data:empty});map.addLayer({id:'starlink-point',type:'circle',source:'world-satellites',paint:{'circle-color':'#67e8f9','circle-radius':['interpolate',['linear'],['zoom'],0,1,5,3,10,5],'circle-opacity':.7,'circle-stroke-color':'#164e63','circle-stroke-width':.5}})}
-for(const [k,id,color] of [['air','air-density','#38bdf8'],['ship','ship-density','#2dd4bf']]){if(!map.getSource('world-'+k)){map.addSource('world-'+k,{type:'geojson',data:empty});map.addLayer({id,type:'circle',source:'world-'+k,paint:{'circle-color':color,'circle-radius':['interpolate',['linear'],['zoom'],0,2,6,9],'circle-opacity':['interpolate',['linear'],['get','intensity'],0,.12,1,.85]}})}}
+for(const [k,id,color] of [['air','air-density','#38bdf8'],['ship','ship-density','#2dd4bf']]){if(!map.getSource('world-'+k)){map.addSource('world-'+k,{type:'geojson',data:empty});map.addLayer({id,type:'circle',source:'world-'+k,paint:{'circle-color':color,'circle-radius':['interpolate',['linear'],['zoom'],0,2.5,4,7,7,15],'circle-opacity':['interpolate',['linear'],['get','intensity'],0,.22,1,.9]}})}}
 updateKey='';refresh();view(mode,false)}
 function refresh(){const selected=wants(),types=new Set([...document.querySelectorAll('[data-hazard]:checked')].map(x=>x.dataset.hazard)),age=Number($('hazard-age').value)*24,mag=Number($('hazard-mag').value);
 const all=['quakes','events'].flatMap(k=>snapshots[k]?.data?.features||[]);
@@ -48,11 +48,11 @@ const status=[];
 if(selected.quakes)status.push('Earthquakes: '+snapshotStatus('quakes',new Set(visible.filter(f=>f.properties.category==='earthquake').map(f=>f.properties.event_id)).size));
 if(selected.events)status.push('Natural events: '+snapshotStatus('events',new Set(visible.filter(f=>f.properties.category!=='earthquake').map(f=>f.properties.event_id)).size));
 if(selected.satellites)status.push('Satellites: '+(fresh?orbit.length.toLocaleString()+' estimates · '+stamp(sat.generated_at):sat?'Expired estimate from '+stamp(sat.generated_at)+'; hidden':missing('satellites')+'; collection may not be enabled'));
-if(selected.air)status.push('Aircraft: '+(snapshots.air?.period||missing('air')));
-if(selected.ship)status.push('Ships: '+(snapshots.ship?.period||missing('ship')));
+if(selected.air)status.push('Aircraft: '+(snapshots.air?snapshots.air.data.features.length.toLocaleString()+' cells · '+snapshots.air.period:missing('air')));
+if(selected.ship)status.push('Ships: '+(snapshots.ship?snapshots.ship.data.features.length.toLocaleString()+' cells · '+snapshots.ship.period:missing('ship')));
 $('world-health').textContent=status.length?status.join(' · '):'Optional overlays are off. Select a layer to load it.'}
 async function load(force=false){if(document.hidden)return;if(busy){pending=true;return}busy=true;try{
-const selected=wants(),keys=Object.keys(selected).filter(k=>selected[k]&&(force||Date.now()-(lastLoad[k]||0)>60000));
+const selected=wants(),keys=Object.keys(selected).filter(k=>selected[k]&&(force||Date.now()-(lastLoad[k]||0)>(['air','ship'].includes(k)?3600000:60000)));
 const work=keys.map(async k=>{lastLoad[k]=Date.now();let x=await get('world-'+k);if(k==='satellites'&&!x)x=await get('world-starlink');if(Array.isArray(x?.data?.features)&&Number.isFinite(Date.parse(x.generated_at))){snapshots[k]=x;delete errors['world-'+k]}else if(x)errors['world-'+k]='invalid snapshot format'});
 if(!configLoaded){configLoaded=true;work.push((async()=>{const c=await get('world-config');if(c)config={imagery:c.imagery&&local(c.imagery.tiles)?c.imagery:null,terrain:c.terrain&&local(c.terrain.tiles)?c.terrain:null}})())}
 await Promise.all(work);if((config.imagery&&!map.getSource('world-earth'))||(config.terrain&&!map.getSource('world-dem'))||!map.getSource('world-hazards'))install();else refresh();buttons()

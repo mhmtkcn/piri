@@ -38,7 +38,8 @@
   let searchIndex = [];
   const byKey = new Map(); // "kind:id" -> feature
 
-  const fetchJSON = (url) => fetch(url).then((r) => {
+  // Revalidate with the server's ETag on every load.
+  const fetchJSON = (url) => fetch(url, { cache: 'no-cache' }).then((r) => {
     if (!r.ok) throw new Error(`${url}: ${r.status}`);
     return r.json();
   });
@@ -68,8 +69,9 @@
       const existing=list(p.owners);
       if(current&&list(current.owners).length){p.owners=current.owners;p.ownership_date=current.observed_at;p.ownership_kind='Reported in weekly catalog';}
       else if(existing.length){p.ownership_kind='Reported in stored metadata';}
-      else if(wiki&&list(wiki.owners).length){p.owners=wiki.owners;p.ownership_date=wiki.observed_at;p.ownership_kind='Wikidata reported ownership';p.ownership_note='Community-maintained ownership assertions; may be incomplete or historical. Date is retrieval, not legal verification.';}
       else if(manual&&list(manual.owners).length){p.owners=manual.owners;p.ownership_date=manual.evidence_date;p.ownership_kind=manual.evidence_type;p.ownership_note=manual.ownership_note||'Reported at disclosure; current legal ownership not independently verified.';}
+      // Dated operator disclosures are primary sources; community Wikidata fills gaps after them.
+      else if(wiki&&list(wiki.owners).length){p.owners=wiki.owners;p.ownership_date=wiki.observed_at;p.ownership_kind='Wikidata reported ownership';p.ownership_note='Community-maintained ownership assertions; may be incomplete or historical. Date is retrieval, not legal verification.';}
       if(manual&&!list(p.suppliers).length&&manual.suppliers)p.suppliers=manual.suppliers;
       if(current&&!list(p.suppliers).length&&current.suppliers)p.suppliers=current.suppliers;
     }

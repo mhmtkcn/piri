@@ -4,13 +4,18 @@
 const styles={
  facility:{id:'piri-dc-square',color:'#3185e6',shape:'square'},
  exchange:{id:'piri-ix-diamond',color:'#b56aee',shape:'diamond'},
- earthquake:{id:'piri-quake-triangle',color:'#ef4444',shape:'triangle'}
+ earthquake:{id:'piri-quake-seismic',color:'#ef4444',shape:'seismic'}
 };
 function contains(shape,x,y,r){
  if(shape==='square')return Math.max(Math.abs(x),Math.abs(y))<=r*.78;
  if(shape==='diamond')return Math.abs(x)+Math.abs(y)<=r;
- if(shape==='triangle')return y>=-r&&y<=r*.72&&Math.abs(x)<=(y+r)*.58;
+ if(shape==='seismic')return x*x+y*y<=r*r;
  return false;
+}
+// Seismic pulse: a white zig-zag inside a red outlined disk.
+function pulse(x,y){
+ const points=[[-.64,0],[-.34,0],[-.17,-.40],[.04,.43],[.24,-.25],[.38,0],[.64,0]];
+ return points.slice(1).some((b,i)=>{const a=points[i],dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy)));return Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy)<.082});
 }
 function image(kind){
  const style=styles[kind],width=48,height=48,data=new Uint8Array(width*height*4);
@@ -20,7 +25,7 @@ function image(kind){
   for(const oy of [.25,.75])for(const ox of [.25,.75]){
    const u=(x+ox-width/2)/(width/2),v=(y+oy-height/2)/(height/2);
    if(!contains(style.shape,u,v,.94))continue;
-   const c=contains(style.shape,u,v,.72)?rgb:contains(style.shape,u,v,.82)?[247,250,255]:[21,32,49];
+   const c=contains(style.shape,u,v,.72)?(kind==='earthquake'&&pulse(u,v)?[255,255,255]:rgb):contains(style.shape,u,v,.82)?[247,250,255]:[21,32,49];
    n++;r+=c[0];g+=c[1];b+=c[2];
   }
   const i=(y*width+x)*4;
