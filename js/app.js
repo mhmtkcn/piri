@@ -2,12 +2,14 @@
 (() => {
   'use strict';
 
-  const COLORS = { cable: '#2fd3c6', landing: '#f5c542', fac: '#6c8cff', ix: '#ff5c8a', hl: '#ffffff' };
+  const COLORS = { cable: '#2fd3c6', fibre: '#ff9f43', landing: '#f5c542', fac: '#6c8cff', ix: '#ff5c8a', hl: '#ffffff' };
+  const EMPTY = { type: 'FeatureCollection', features: [] };
   const LAYER_GROUPS = {
     cables: ['cables', 'cables-hit', 'cables-hl'],
+    fibre: ['fibre', 'fibre-planned', 'fibre-hit', 'fibre-hl'],
     landing: ['landing'],
     facilities: ['facilities', 'facilities-hl'],
-    ixps: ['ixps', 'ixps-hl'],
+    ixps: ['ix-links', 'ixps', 'ixps-hl'],
   };
 
   const $ = id => document.getElementById(id);
@@ -43,9 +45,10 @@
     fetchJSON('data/facilities.geojson'),
     fetchJSON('data/ixps.geojson'),
     fetchJSON('data/meta.json').catch(() => null),
+    fetchJSON('data/fibre.geojson').catch(() => EMPTY),
     fetchJSON('data/facility-evidence.json').catch(() => null),
-  ]).then(([cables, landing, facilities, ixps, meta, evidence]) => {
-    Object.assign(data, { cables, landing, facilities, ixps, meta });
+  ]).then(([cables, landing, facilities, ixps, meta, fibre, evidence]) => {
+    Object.assign(data, { cables, landing, facilities, ixps, meta, fibre });
     addEvidence(evidence);
     buildIndex();
     setCounts();
@@ -58,6 +61,22 @@
     map.addSource('landing', { type: 'geojson', data: data.landing });
     map.addSource('facilities', { type: 'geojson', data: data.facilities });
     map.addSource('ixps', { type: 'geojson', data: data.ixps });
+
+    map.addSource('fibre', { type: 'geojson', data: data.fibre });
+    map.addSource('ix-links', { type: 'geojson', data: EMPTY });
+
+    // Terrestrial fibre: solid when live, dashed when planned or under construction.
+    const fibreWidth = ['interpolate', ['linear'], ['zoom'], 2, 0.8, 6, 1.8, 10, 2.5];
+    map.addLayer({ id: 'fibre', type: 'line', source: 'fibre', filter: ['!=', ['get', 'live'], false],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': COLORS.fibre, 'line-width': fibreWidth, 'line-opacity': 0.85 } });
+    map.addLayer({ id: 'fibre-planned', type: 'line', source: 'fibre', filter: ['==', ['get', 'live'], false],
+      paint: { 'line-color': COLORS.fibre, 'line-width': fibreWidth, 'line-opacity': 0.6, 'line-dasharray': [2, 2] } });
+    map.addLayer({ id: 'fibre-hit', type: 'line', source: 'fibre',
+      paint: { 'line-color': '#000', 'line-width': 10, 'line-opacity': 0 } });
+    map.addLayer({ id: 'fibre-hl', type: 'line', source: 'fibre', filter: ['==', ['get', 'id'], ''],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': COLORS.hl, 'line-width': ['interpolate', ['linear'], ['zoom'], 2, 2, 8, 4] } });
 
     // Cables: drawn in their TeleGeography color, faded, with a wide invisible hit layer.
     map.addLayer({ id: 'cables', type: 'line', source: 'cables',
@@ -93,6 +112,10 @@
     map.addLayer({ id: 'facilities-hl', type: 'circle', source: 'facilities', filter: ['in', ['get', 'id'], ['literal', []]],
       paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-radius': 9, 'circle-stroke-color': COLORS.hl, 'circle-stroke-width': 2 } });
 
+    // Lines from a selected IXP to each of its facilities.
+    map.addLayer({ id: 'ix-links', type: 'line', source: 'ix-links',
+      paint: { 'line-color': COLORS.ix, 'line-width': 1.5, 'line-opacity': 0.8, 'line-dasharray': [3, 2] } });
+
     // IXPs sized by number of member networks.
     map.addLayer({ id: 'ixps', type: 'circle', source: 'ixps',
       paint: {
@@ -114,7 +137,7 @@
   /* ---------- interactions ---------- */
 
   const hover = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 8 });
-  const CLICKABLE = ['ixps', 'facilities', 'landing', 'cables-hit'];
+  const CLICKABLE = ['ixps', 'facilities', 'landing', 'cables-hit', 'fibre-hit'];
 
   function wireInteractions() {
     CLICKABLE.forEach((layer) => {
@@ -129,7 +152,7 @@
       const hits = map.queryRenderedFeatures(e.point, { layers: CLICKABLE.filter((l) => map.getLayer(l)) });
       if (!hits.length) { clearSelection(); return; }
       const f = hits[0];
-      const kind = { ixps: 'ix', facilities: 'fac', landing: 'landing', 'cables-hit': 'cable' }[f.layer.id];
+      const kind = { ixps: 'ix', facilities: 'fac', landing: 'landing', 'cables-hit': 'cable', 'fibre-hit': 'fibre' }[f.layer.id];
       select(kind, f.properties.id, false);
     });
 
@@ -144,12 +167,14 @@
   function sub(f) {
     const p = f.properties;
     const place = [p.city, p.country].filter(Boolean).join(', ');
-    return place ? `<br><span style="color:#8a96b3">${esc(place)}</span>` : '';
+    return place ? `<br><span class="sub">${esc(place)}</span>` : '';
   }
 
   function clearSelection() {
     if (!map.getLayer('cables-hl')) return;
     map.setFilter('cables-hl', ['==', ['get', 'id'], '']);
+    map.setFilter('fibre-hl', ['==', ['get', 'id'], '']);
+    map.getSource('ix-links').setData(EMPTY);
     map.setFilter('ixps-hl', ['==', ['get', 'id'], -1]);
     map.setFilter('facilities-hl', ['in', ['get', 'id'], ['literal', []]]);
     document.getElementById('detail').hidden = true;
@@ -184,6 +209,11 @@
       map.setFilter('ixps-hl', ['==', ['get', 'id'], id]);
       const facs = (p.facs || '').split(',').filter(Boolean).map(Number);
       map.setFilter('facilities-hl', ['in', ['get', 'id'], ['literal', facs]]);
+      const from = f.geometry.coordinates;
+      map.getSource('ix-links').setData({ type: 'FeatureCollection', features: facs
+        .map((fid) => byKey.get(`fac:${fid}`)).filter(Boolean)
+        .map((fac) => ({ type: 'Feature', properties: {},
+          geometry: { type: 'LineString', coordinates: [from, fac.geometry.coordinates] } })) });
       rows = [
         ['Name', p.long && p.long !== p.name ? esc(p.long) : null],
         ['Location', esc([p.city, p.country].filter(Boolean).join(', ') + (p.approx ? ' (approximate)' : ''))],
@@ -193,6 +223,18 @@
         
       ];
       if (fly) map.flyTo({ center: f.geometry.coordinates, zoom: Math.max(map.getZoom(), 9) });
+    } else if (kind === 'fibre') {
+      kindLabel = p.live === false ? 'Terrestrial fibre (planned or under construction)' : 'Terrestrial fibre';
+      map.setFilter('fibre-hl', ['==', ['get', 'id'], id]);
+      rows = [
+        ['Route', esc(p.phase_name)],
+        ['Owner', p.owner_name && p.owner_name !== p.name ? esc(p.owner_name) : null],
+        ['Country', esc(p.country)],
+        ['Live since', esc(p.go_live)],
+        ['Fibre cores', esc(p.fibre_cores)],
+        ['Type', esc([p.type, p.technology].filter(Boolean).join(', '))],
+      ];
+      if (fly) map.fitBounds(bbox(f.geometry), { padding: 60, maxZoom: 8 });
     } else if (kind === 'fac') {
       kindLabel = 'Data center';
       map.setFilter('facilities-hl', ['in', ['get', 'id'], ['literal', [id]]]);
@@ -245,6 +287,7 @@
         hay: `${f.properties.name} ${extra(f.properties)}`.toLowerCase(), weight: f.properties.nets || 0 });
     });
     add('cable', 'Cable', data.cables, p => [list(p.owners).join(' '),list(p.suppliers).join(' '),list(p.countries).join(' '),p.status||''].join(' '));
+    add('fibre', 'Fibre', data.fibre, (p) => `${p.owner_name || ''} ${p.phase_name || ''} ${p.country || ''}`);
     add('ix', 'IXP', data.ixps, (p) => `${p.long || ''} ${p.city || ''} ${p.country || ''}`);
     add('fac', 'Data center', data.facilities, (p) => `${p.org || ''} ${p.city || ''} ${p.country || ''}`);
     add('landing', 'Landing', data.landing, () => '');
@@ -259,6 +302,7 @@
     const n = (id, v) => { document.getElementById(id).textContent = v.toLocaleString(); };
     n('n-cables', data.cables.features.length);
     n('n-landing', data.landing.features.length);
+    n('n-fibre', data.fibre.features.length);
     n('n-facilities', data.facilities.features.length);
     n('n-ixps', data.ixps.features.length);
     if (data.meta && data.meta.updated) {
@@ -358,7 +402,7 @@
     document.querySelectorAll('[data-fac-preset]').forEach(b=>b.onclick=()=>{for(const k of facFields)$(k).value='';$('fac-area').checked=false;const v=b.dataset.facPreset;$(v==='review'?'fac-confidence':'fac-status').value=v;filterFacilities()});
     map.on('moveend',()=>{if($('fac-area').checked)filterFacilities()});filterCables();filterFacilities();
   }
-  function setupThemes(){let busy=false;for(const t of ['day','night'])$(t).onclick=async()=>{if(busy||theme===t)return;busy=true;for(const x of ['day','night'])$(x).disabled=true;try{const next=await fetchJSON(themeURL(t)),prev=map.getStyle(),names=new Set(['cables','landing','facilities','ixps']);map.setStyle({...next,sources:{...next.sources,...Object.fromEntries(Object.entries(prev.sources).filter(([k])=>names.has(k)))},layers:[...next.layers,...prev.layers.filter(l=>names.has(l.source))]},{diff:false});theme=t;reflectTheme();try{localStorage.setItem('piri-theme',t)}catch{}}catch(e){console.error('Theme switch failed',e)}finally{busy=false;for(const x of ['day','night'])$(x).disabled=false}};}
+  function setupThemes(){let busy=false;for(const t of ['day','night'])$(t).onclick=async()=>{if(busy||theme===t)return;busy=true;for(const x of ['day','night'])$(x).disabled=true;try{const next=await fetchJSON(themeURL(t)),prev=map.getStyle(),names=new Set(['cables','landing','facilities','ixps','fibre','ix-links']);map.setStyle({...next,sources:{...next.sources,...Object.fromEntries(Object.entries(prev.sources).filter(([k])=>names.has(k)))},layers:[...next.layers,...prev.layers.filter(l=>names.has(l.source))]},{diff:false});theme=t;reflectTheme();try{localStorage.setItem('piri-theme',t)}catch{}}catch(e){console.error('Theme switch failed',e)}finally{busy=false;for(const x of ['day','night'])$(x).disabled=false}};}
   fetchJSON('build.json').then(b=>{$('version').textContent='v'+b.version+(b.commit?' · '+b.commit.slice(0,7):'');$('build-date').textContent='Built '+b.built_at.slice(0,10)+' UTC';$('build-date').title=b.built_at}).catch(()=>{});
 
   /* ---------- helpers ---------- */
