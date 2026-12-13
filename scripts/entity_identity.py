@@ -185,5 +185,7 @@ def match_facilities(features):
             p['duplicate_candidates']=hits[:10]
             p['identity_status']='review'
             p['confidence']='review'
-            p['issues']=sorted(set(p.get('issues',[])+['possible duplicate; not merged']+[i for h in hits for i in h['issues']]))
+            prior=p.get('issues') or []
+            if not isinstance(prior,list):prior=[str(prior)]
+            p['issues']=sorted(set(str(i) for i in prior+['possible duplicate; not merged']+[i for h in hits for i in h['issues']]))
     return features

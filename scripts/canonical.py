@@ -5,7 +5,7 @@ import math
 import pathlib
 import os
 import tempfile
-from entity_identity import assign, match_facilities, evidence, km, PRECISION
+from entity_identity import assign, match_facilities, evidence, km, PRECISION, retrieved
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SOURCES = {'cables':'cables.geojson','landing':'landing-points.geojson',
@@ -77,14 +77,14 @@ def facilities(features, doc):
     return features
 
 
-def cable_metadata(features, enrichment, curated, ownership, wiki):
+def cable_metadata(features, enrichment, curated, ownership, wiki, meta=None):
     maps = [x.get('records', {}) for x in (enrichment, curated, ownership, wiki)]
     fields = ('owners','suppliers','countries','rfs','rfs_year','length','notes','url','status','landing_names')
     for f in features:
         p = f['properties']
         extra, manual, current, community = (m.get(str(p['id']), {}) or {} for m in maps)
         sources={}
-        base=evidence('telegeography',p['id'])
+        base=evidence('telegeography',p['id'],retrieved_at=retrieved(meta or {},'telegeography'))
         extra_e=evidence('cable_research',p['id'],observed_at=enrichment.get('as_of'))
         manual_e=evidence('operator',p['id'],reference=manual.get('reference'),observed_at=manual.get('evidence_date'))
         current_e=evidence('telegeography',p['id'],retrieved_at=current.get('observed_at'))
@@ -131,8 +131,9 @@ def load(root):
         return doc
     docs = {k:json.loads((data / filename).read_text()) for k,filename in SOURCES.items()}
     docs['facilities']['features'] = facilities(docs['facilities']['features'], optional(SUPPLEMENTS[0]))
+    meta=optional('meta.json')
     docs['cables']['features'] = cable_metadata(docs['cables']['features'],
-                                               *(optional(n) for n in SUPPLEMENTS[1:]))
+                                               *(optional(n) for n in SUPPLEMENTS[1:]),meta=meta)
     from snapshot_validation import validate_snapshot, validate_links
     for doc in docs.values():
         if doc.get('type') != 'FeatureCollection':
@@ -140,16 +141,11 @@ def load(root):
         validate_snapshot(doc['features'], [])
     validate_links(docs['ixps']['features'], docs['facilities']['features'], 'facs')
     validate_links(docs['cables']['features'], docs['landing']['features'], 'landing_ids')
-    assign(docs,optional('meta.json'))
+    assign(docs,meta)
     for f in docs['facilities']['features']:
         p=f['properties']
         if p.get('facility_evidence'):
             p['provenance']['facility_evidence']=p['facility_evidence']
-    for f in docs['cables']['features']:
-        p=f['properties']
-        for field, origin in p.get('field_provenance',{}).items():
-            if origin['source']=='telegeography' and not origin['retrieved_at']:
-                origin['retrieved_at']=p['provenance']['base']['retrieved_at']
     match_facilities(docs['facilities']['features'])
     return docs
 
