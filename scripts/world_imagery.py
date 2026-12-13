@@ -1,14 +1,30 @@
 #!/usr/bin/env python3
-"""Install low-zoom historical NASA Blue Marble tiles, served from the local origin."""
-import json,pathlib,urllib.request,concurrent.futures
-ROOT=pathlib.Path(__file__).resolve().parents[1];OUT=ROOT/'data';BASE='https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_NextGeneration/default/GoogleMapsCompatible_Level8'
-def tile(job):
-    z,x,y=job;p=OUT/'earth'/str(z)/str(x)/(str(y)+'.jpeg')
-    if p.exists() and p.stat().st_size>100:return
-    with urllib.request.urlopen(f'{BASE}/{z}/{y}/{x}.jpeg',timeout=45) as r:b=r.read(2_000_001)
-    if not b.startswith(b'\xff\xd8') or len(b)>2_000_000:raise ValueError('Invalid imagery tile')
+"""Provision two bounded same-origin global imagery/elevation caches independently."""
+import concurrent.futures,json,os,pathlib,urllib.request
+ROOT=pathlib.Path(__file__).resolve().parents[1];OUT=ROOT/'data'
+SETS={
+ 'imagery':('earth','jpeg','https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_NextGeneration/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg',256,'NASA Earth Observatory / NASA GIBS'),
+ 'terrain':('terrain','webp','https://tiles.mapterhorn.com/{z}/{x}/{y}.webp',512,'© Mapterhorn contributors — https://mapterhorn.com/attribution/')}
+def good(b,ext):return len(b)>100 and (b.startswith(b'\xff\xd8') if ext=='jpeg' else b.startswith(b'RIFF') and b[8:12]==b'WEBP')
+def tile(kind,z,x,y):
+    folder,ext,url,_,_=SETS[kind];p=OUT/folder/str(z)/str(x)/f'{y}.{ext}'
+    if p.exists() and good(p.read_bytes(),ext):return
+    req=urllib.request.Request(url.format(z=z,x=x,y=y),headers={'User-Agent':'PIRI/0.6 (+https://piri.akcin.net)'})
+    with urllib.request.urlopen(req,timeout=30) as r:b=r.read(2_000_001)
+    if len(b)>2_000_000 or not good(b,ext):raise ValueError('Invalid '+kind+' tile')
     p.parent.mkdir(parents=True,exist_ok=True);tmp=p.with_suffix('.tmp');tmp.write_bytes(b);tmp.replace(p)
 def main():
-    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:list(pool.map(tile,[(z,x,y) for z in range(4) for x in range(2**z) for y in range(2**z)]))
-    p=OUT/'world-config.json';c=json.loads(p.read_text()) if p.exists() else {};c['imagery']={'tiles':'/data/earth/{z}/{x}/{y}.jpeg','maxzoom':3};p.write_text(json.dumps(c))
+    OUT.mkdir(exist_ok=True);p=OUT/'world-config.json';c=json.loads(p.read_text()) if p.exists() else {};failed=[]
+    for k in SETS:
+        zmax=int(os.getenv('PIRI_EARTH_MAXZOOM','3'))
+        if not 0<=zmax<=4:raise ValueError('Global cache zoom must be 0..4; use regional extracts for higher zooms')
+        jobs=[(k,z,x,y) for z in range(zmax+1) for x in range(2**z) for y in range(2**z)]
+        try:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:list(pool.map(lambda job:tile(*job),jobs))
+            folder,ext,_,size,credit=SETS[k];c[k]={'tiles':f'/data/{folder}/{{z}}/{{x}}/{{y}}.{ext}','maxzoom':zmax,'tileSize':size,'attribution':credit}
+            if k=='terrain':c[k]['encoding']='terrarium'
+        except Exception as e:
+            failed.append(k);print(k,'unavailable; retaining previous configuration:',e)
+    tmp=p.with_suffix('.tmp');tmp.write_text(json.dumps(c));tmp.replace(p)
+    if failed:raise SystemExit(1)
 if __name__=='__main__':main()
