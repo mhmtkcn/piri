@@ -2,13 +2,15 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
-## v0.6.4
+## v0.6.4 (2026-12-13)
 
-- World overlay diagnostics and retry, immediate scheduled-workflow bootstrap on merge, and satellite collector cadence enforcement independent of wall-clock minutes.
-- Explicit public deployment allowlist, no symlink publication, and documented realistic anti-scraping policy.
-
+- **Clearer Earth & space status.** Each optional layer says whether its snapshot is missing, stale, empty or failed, and a Retry button reloads the selected layers.
+- World overlay snapshots seed as soon as the workflow changes are merged, and the satellite collector enforces its own two-hour minimum instead of relying on the clock.
+- Explicit public deployment allowlist, no symlink publication, and documented realistic anti-scraping policy (`docs/data-protection.md`).
 - Build-time gzip sidecars for allowlisted static application and infrastructure assets, plus a startup payload budget enforced by CI.
 - Manual deployed delivery check for actual compression, cache headers and transfer size. Vector-tile migration and browser performance measurements remain separate work.
+- `robots.txt` asks crawlers to skip `/data/`; `/vendor/` stays crawlable so search engines can render the map.
+- A test keeps the version in `index.html` structured data and `llms.txt` in step with `VERSION`.
 
 ## v0.6.3 (2026-12-13)
 
