@@ -13,6 +13,7 @@
 
 - Optional satellite layer: estimated positions for the active catalogue (CelesTrak, every two hours), filterable by constellation (Starlink, OneWeb, Amazon Kuiper, Iridium and more), operator, hardware type, country, launch year and altitude, with metadata from GCAT.
 - Optional historical aircraft and shipping density on a one-degree grid: aggregated observations, never individual vehicles or live tracks.
+- Delivery: the core layers load as PMTiles vector tiles from piri.akcin.net, with full GeoJSON as a fallback; the raw GeoJSON stays in the GitHub repository.
 - Map symbols: data centers are blue squares, internet exchanges violet diamonds, landing stations gold circles, earthquakes red seismic-wave icons.
 
 ## Limits
