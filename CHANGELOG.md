@@ -4,6 +4,9 @@ What changed in each piri release, newest first. Dates are UTC. Data credits for
 
 ## v0.6.4
 
+- World overlay diagnostics and retry, immediate scheduled-workflow bootstrap on merge, and satellite collector cadence enforcement independent of wall-clock minutes.
+- Explicit public deployment allowlist, no symlink publication, and documented realistic anti-scraping policy.
+
 - Build-time gzip sidecars for allowlisted static application and infrastructure assets, plus a startup payload budget enforced by CI.
 - Manual deployed delivery check for actual compression, cache headers and transfer size. Vector-tile migration and browser performance measurements remain separate work.
 
