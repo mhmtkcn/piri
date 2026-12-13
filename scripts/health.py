@@ -41,7 +41,11 @@ def generate(root, now=None):
             raise ValueError('Missing canonical layer: '+name)
         doc = json.loads(p.read_text())
         counts[k] = len(doc['features'])
-    sources = {k:source_state(meta.get('last_success',{}).get(k), 9*24, now, k in meta.get('stale',[]))
+    # Legacy metadata has a common refresh date, but a stale source has no
+    # known successful timestamp. Do not silently count an attempted refresh.
+    def last(k):
+        return meta.get('last_success',{}).get(k,None if k in meta.get('stale',[]) else meta.get('updated'))
+    sources = {k:source_state(last(k), 9*24, now, k in meta.get('stale',[]))
                for k in ('PeeringDB','TeleGeography','AfTerFibre')}
     net = read('data/network-catalog.json')
     if net:

@@ -13,19 +13,44 @@ def dump(path,doc):
     if len(raw)>1024:path.with_name(path.name+'.gz').write_bytes(gzip.compress(raw,compresslevel=6,mtime=0))
 def fc(features):return {'type':'FeatureCollection','features':features}
 def bounds(geom):
-    pts=[]
-    def walk(c):
-        if isinstance(c,(list,tuple)) and len(c)>=2 and isinstance(c[0],(int,float)):
-            if all(math.isfinite(x) for x in c[:2]):pts.append(c[:2])
-        else:
-            for child in c:walk(child)
-    walk(geom['coordinates'])
-    if not pts:raise ValueError('Missing geometry')
-    return [[min(p[0] for p in pts),min(p[1] for p in pts)],[max(p[0] for p in pts),max(p[1] for p in pts)]]
+    """Smallest longitude arc covering each segment, not just vertices."""
+    lines=geom['coordinates'] if geom['type']=='MultiLineString' else [geom['coordinates']]
+    intervals=[];ys=[]
+    def add(a,b):
+        start=min(a,b)%360;length=abs(b-a);end=start+length
+        intervals.append((start,min(end,360)))
+        if end>360:intervals.append((0,end-360))
+    for line in lines:
+        prev=None
+        for p in line:
+            x,y=p[:2]
+            if not math.isfinite(x) or not math.isfinite(y):raise ValueError('Invalid route coordinate')
+            ys.append(y)
+            if prev is None:add(x,x)
+            else:
+                delta=x-prev
+                if abs(delta)>180:delta=(delta+180)%360-180
+                add(prev,prev+delta)
+            prev=x
+    if not ys:raise ValueError('Missing geometry')
+    merged=[]
+    for a,b in sorted(intervals):
+        if merged and a<=merged[-1][1]+1e-9:merged[-1][1]=max(merged[-1][1],b)
+        else:merged.append([a,b])
+    gap=-1;start=0
+    for i,(_,b) in enumerate(merged):
+        next_start=merged[(i+1)%len(merged)][0]+(360 if i==len(merged)-1 else 0)
+        if next_start-b>gap:gap=next_start-b;start=next_start%360
+    if gap<=1e-9:return [[-180,min(ys)],[180,max(ys)]]
+    west=(start+180)%360-180
+    return [[west,min(ys)],[west+360-gap,max(ys)]]
 def compact(feature,kind,shard):
     p=feature['properties'];q={k:p[k] for k in (INDEX[kind]+' entity_id').split() if k in p};q['_detail']=shard
     g=feature['geometry']
-    if g['type']!='Point':g={'type':'LineString','coordinates':bounds(g)}
+    if g['type']!='Point':
+        q['_bounds']=bounds(g)
+        # Keep compact GeoJSON coordinates within their conventional range.
+        g={'type':'LineString','coordinates':[[((x+180)%360)-180 if x>180 else x,y] for x,y in q['_bounds']]}
     return {'type':'Feature','properties':q,'geometry':g}
 def rendered(feature,kind):
     p=feature['properties']
