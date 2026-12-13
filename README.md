@@ -36,7 +36,7 @@ piri exists because these projects publish open data. Each source keeps its own 
 | Data centers, internet exchanges | [PeeringDB](https://www.peeringdb.com/) | [PeeringDB AUP](https://www.peeringdb.com/aup) |
 | Subsea cables, landing stations | © [TeleGeography](https://www.submarinecablemap.com/) | [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/), non-commercial |
 | African terrestrial fibre | © [AfTerFibre](https://afterfibre.opentelecomdata.org/) contributors | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| Base map | [OpenFreeMap](https://openfreemap.org/), © [OpenMapTiles](https://openmaptiles.org/), © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | ODbL 1.0 |
+| Base map and 3D buildings | [OpenFreeMap](https://openfreemap.org/), © [OpenMapTiles](https://openmaptiles.org/), © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | ODbL 1.0 |
 | Earth imagery | NASA Blue Marble, [NASA Earth Observatory](https://earthobservatory.nasa.gov/) / [NASA GIBS](https://www.earthdata.nasa.gov/gibs) | NASA, no copyright |
 | Terrain | [Mapterhorn and its data contributors](https://mapterhorn.com/attribution/) | Per Mapterhorn attribution |
 | Earthquakes | [USGS](https://earthquake.usgs.gov/) | US public domain |

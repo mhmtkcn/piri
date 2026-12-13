@@ -1,0 +1,45 @@
+# piri
+
+> piri is a free, open, post-quantum-ready map of the internet's physical layer: subsea cables, cable landing stations, data centers, internet exchange points (IXPs) and terrestrial fibre in Africa, at https://piri.akcin.net/ . It is built entirely from open data that refreshes every week, with no accounts and no backend. Made by Mehmet Akcin (https://mehmet.akcin.net/). Current version: 0.6.3.
+
+## What it shows
+
+- 715 subsea cable systems from TeleGeography: route, length, ready-for-service year, landing stations, and reported owners for cables with public ownership disclosures (12 so far, each with evidence type and date; these are not a legal ownership register).
+- 1,930 cable landing stations.
+- 5,305 data centers and 1,167 internet exchanges from PeeringDB, sized by the number of networks present. Clicking an exchange draws lines to every data center it is in.
+- 144 terrestrial fibre networks across Africa from AfTerFibre, live routes solid and planned ones dashed.
+- Optional layers, off by default: recent earthquakes (USGS) and storms, wildfires, floods, volcanoes and landslides (NASA EONET), refreshed every 30 minutes.
+- Views: globe, flat, tilted perspective, NASA Blue Marble imagery and terrain, each with a day or night base map, plus an optional 3D city view with building footprints and heights for 23 metropolitan areas.
+
+## Limits
+
+- Facility locations and cable routes are often approximate. An exchange is placed at its most central listed building.
+- Terrestrial fibre is only mapped for Africa.
+- TeleGeography's data is CC BY-NC-SA 3.0, so piri is non-commercial.
+
+## Data (GeoJSON, same origin)
+
+- [Subsea cables](https://piri.akcin.net/data/cables.geojson)
+- [Landing stations](https://piri.akcin.net/data/landing-points.geojson)
+- [Data centers](https://piri.akcin.net/data/facilities.geojson)
+- [Internet exchanges](https://piri.akcin.net/data/ixps.geojson)
+- [African terrestrial fibre](https://piri.akcin.net/data/fibre.geojson)
+- [Snapshot dates and counts](https://piri.akcin.net/data/meta.json)
+- [Cable ownership evidence](https://piri.akcin.net/data/cable-owners-curated.json)
+
+## Data credits
+
+- Data centers and internet exchanges: PeeringDB (https://www.peeringdb.com/), under the PeeringDB Acceptable Use Policy.
+- Subsea cables and landing stations: © TeleGeography Submarine Cable Map (https://www.submarinecablemap.com/), CC BY-NC-SA 3.0.
+- African terrestrial fibre: © AfTerFibre contributors (https://afterfibre.opentelecomdata.org/), CC BY 4.0.
+- Base map: OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors (ODbL 1.0).
+- Earth imagery: NASA Blue Marble, NASA Earth Observatory / NASA GIBS. Terrain: Mapterhorn and its data contributors.
+- Earthquakes: USGS. Natural events: NASA EONET.
+- Full list: https://piri.akcin.net/web/credits.html
+
+## More
+
+- [Data credits](https://piri.akcin.net/web/credits.html)
+- [Source code (MIT)](https://github.com/mhmtkcn/piri)
+- [Changelog](https://github.com/mhmtkcn/piri/blob/main/CHANGELOG.md)
+- [The story behind piri](https://mehmet.akcin.net/blog/piri-internet-infrastructure-map/): why it was built, how it relates to Infrapedia, and why it is named after Piri Reis.
