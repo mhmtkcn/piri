@@ -32,12 +32,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # Only consume successful runs that actually produced the artifact.
+          # Only consume available artifacts that pass the complete integrity check.
           run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=piri-infrastructure-data&per_page=100" --jq '[.artifacts[] | select(.expired == false)] | sort_by(.created_at) | last | .workflow_run.id // empty')
           if [ -n "$run_id" ]; then
             gh run download "$run_id" --name piri-infrastructure-data --dir "$RUNNER_TEMP/piri-previous"
             python scripts/data_release.py verify "$RUNNER_TEMP/piri-previous"
             python scripts/data_release.py install "$RUNNER_TEMP/piri-previous" --root "$GITHUB_WORKSPACE"
+            # Curated evidence and community ownership are maintained by separate
+            # existing workflows; retain their current authorized main versions.
+            git restore --source=HEAD -- data/cable-owners-curated.json data/cable-owners-wikidata.json
           else
             echo '::notice::Bootstrapping independent release from tracked snapshots'
           fi

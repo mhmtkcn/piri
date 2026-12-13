@@ -25,13 +25,14 @@ def generate(stage):
             rel=p.relative_to(stage).as_posix()
             if not rel.endswith('.gz') and safe(stage,rel):
                 names.add(rel)
+    from data_release import geography
+    docs={k:json.loads((stage/'data/canonical'/n).read_text()) for k,n in SOURCES.items()}
+    write(stage/'data/coverage.json',encoded(geography(docs)))
+    names.add('data/coverage.json')
     files=inventory(stage,names)
     result={'schema':1,'revision':release_id(files),'files':files,
             'semantics':'SHA-256 of uncompressed public asset bytes; not a signature or a claim of source accuracy.'}
     write(stage/'data/dataset-manifest.json',encoded(result))
-    from data_release import geography
-    docs={k:json.loads((stage/'data/canonical'/n).read_text()) for k,n in SOURCES.items()}
-    write(stage/'data/coverage.json',encoded(geography(docs)))
     return result
 
 
