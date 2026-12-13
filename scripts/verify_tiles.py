@@ -9,6 +9,7 @@ for k,filename in SOURCES.items():
     original=json.loads((data/'canonical'/filename).read_text())['features']
     compact=catalog[k]['features'];assert len(original)==len(compact),k
     assert [f['properties']['id'] for f in original]==[f['properties']['id'] for f in compact],k
+    assert [f['properties']['entity_id'] for f in original]==[f['properties']['entity_id'] for f in compact],k
     shards={}
     originals={f['properties']['id']:f['properties'] for f in original}
     for f in compact:
