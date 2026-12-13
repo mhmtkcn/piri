@@ -174,13 +174,14 @@
       map.on('mouseenter', layer, () => { map.getCanvas().style.cursor = 'pointer'; });
       map.on('mouseleave', layer, () => { map.getCanvas().style.cursor = ''; hover.remove(); });
       map.on('mousemove', layer, (e) => {
+        if(window.PiriIntelligence?.focused()){hover.remove();return}
         const f = e.features[0];
         hover.setLngLat(e.lngLat).setHTML(`<strong>${esc(f.properties.name)}</strong>${sub(f)}`).addTo(map);
       });
     });
     map.on('click', (e) => {
       const hits = map.queryRenderedFeatures(e.point, { layers: CLICKABLE.filter((l) => map.getLayer(l) && map.getLayoutProperty(l,'visibility')!=='none') });
-      if (window.PiriWorld?.hasHit(e.point)) return;
+      if (window.PiriIntelligence?.hasHit(e.point)||window.PiriWorld?.hasHit(e.point)) return;
       if (!hits.length) { clearSelection(); window.PiriWorld?.inspectBuilding(e); return; }
       const f = hits[0];
       const kind = { ixps: 'ix', facilities: 'fac', landing: 'landing', 'cables-hit': 'cable', 'fibre-hit': 'fibre' }[f.layer.id];
@@ -380,7 +381,8 @@
       .slice(0, 30);
     results.innerHTML = hits.length
       ? hits.map(({ r }, i) => `<li data-i="${i}" data-kind="${r.kind}" data-id="${esc(String(r.id))}">${esc(r.name)}<small>${r.label}</small></li>`).join('')
-      : '<li><small>No matches</small></li>';
+      : '<li><small>No infrastructure matches</small></li>';
+    results.insertAdjacentHTML('beforeend', '<li data-kind="network-search" data-id="">Search networks &amp; companies<small>ASN / company</small></li>');
     results.hidden = false;
   }
   q.addEventListener('input', () => { clearTimeout(searchTimer); if(q.value.trim().length<2){results.hidden=true;return} searchTimer=setTimeout(runSearch,100); });
@@ -407,6 +409,7 @@
     clearTimeout(searchTimer);
     results.hidden = true;
     q.blur();
+    if(kind==='network-search'){window.PiriIntelligence?.searchFromMap(q.value);return}
     select(kind, id);
   }
 

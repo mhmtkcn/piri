@@ -1,6 +1,6 @@
 # piri
 
-> piri is a free, open, post-quantum-ready map of the internet's physical layer: subsea cables, cable landing stations, data centers, internet exchange points (IXPs) and terrestrial fibre in Africa, at https://piri.akcin.net/ . It is built entirely from open data that refreshes every week, with no accounts and no backend. Made by Mehmet Akcin (https://mehmet.akcin.net/). Current version: 0.8.0.
+> piri is a free, open, post-quantum-ready map of the internet's physical layer: subsea cables, cable landing stations, data centers, internet exchange points (IXPs) and terrestrial fibre in Africa, at https://piri.akcin.net/ . It is built entirely from open data that refreshes every week, with no accounts and no backend. Made by Mehmet Akcin (https://mehmet.akcin.net/). Current version: 0.8.1.
 
 ## What it shows
 
