@@ -20,3 +20,9 @@ private-data/
 /data/earth/
 /data/terrain/
 /data/world-config.json
+
+# Generated precompressed deployment sidecars
+/css/*.gz
+/js/*.gz
+/vendor/maplibre-gl/*.gz
+/data/*.gz

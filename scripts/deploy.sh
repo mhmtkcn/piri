@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 bash scripts/vendor_world.sh
 python3 scripts/build.py
 if [ "${PIRI_INSTALL_EARTH:-1}" = 1 ]; then python3 scripts/world_imagery.py || echo "Warning: one or more world tile caches could not be installed; existing caches retained" >&2; fi
+python3 scripts/performance.py --compress
 sudo mkdir -p /var/www/piri
 sudo rsync -a --delete \
   --include='/index.html' --include='/favicon.ico' --include='/icon.svg' \
