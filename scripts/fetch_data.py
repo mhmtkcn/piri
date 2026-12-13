@@ -250,6 +250,10 @@ def afterfibre():
             for f in feats:
                 p = f["properties"]
                 rid = p.get("cartodb_id")
+                # Missing provider IDs cannot safely be combined or assigned row-order IDs.
+                if type(rid) not in (int,float) or not math.isfinite(rid) or int(rid)!=rid or rid<=0:
+                    raise ValueError("AfTerFibre route has no valid stable provider ID; retaining last-good snapshot")
+                rid = int(rid)
                 r = routes.setdefault(rid, {"props": p, "lines": [], "seen": set()})
                 for line in f["lines"]:
                     pts = [[r6(x), r6(y)] for x, y in line]
@@ -263,7 +267,8 @@ def afterfibre():
         p = r["props"]
         props = {k: p.get(k) for k in AFT_KEEP}
         props["name"] = p.get("operator_name") or p.get("owner_name") or p.get("phase_name") or "Fibre route"
-        props["id"] = f"aft-{int(rid)}" if isinstance(rid, (int, float)) else f"aft-{len(features)}"
+        props["id"] = f"aft-{rid}"
+        props["source_route_id"] = rid
         if isinstance(props.get("go_live"), float):
             props["go_live"] = int(props["go_live"])
         features.append({"type": "Feature",
