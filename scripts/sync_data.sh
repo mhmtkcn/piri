@@ -6,8 +6,8 @@ GROUP="${1:-world}"
 case "$GROUP" in world|network|core) ;; *) echo "Usage: sync_data.sh world|network|core" >&2; exit 2;; esac
 exec 9>"$(git rev-parse --git-path piri-deploy.lock)"
 flock -x 9
-git fetch --quiet origin main
-REF=$(git rev-parse FETCH_HEAD)
+git fetch --quiet origin main:refs/remotes/origin/main
+REF=$(git rev-parse refs/remotes/origin/main)
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
 ARGS=()

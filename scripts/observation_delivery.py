@@ -145,3 +145,24 @@ def retain_observations(old,new,now=None):
             candidate=None
         if candidate is None or not prefer(name,candidate,prev):
             put(new,name,raw)
+
+
+def check_freshness(group,new,old):
+    from public_assets import safe
+    def get(root,rel):
+        return json.loads((root/rel).read_text()) if safe(root,rel) else {}
+    def not_older(label,a,b):
+        if b and (not a or timestamp(a)<timestamp(b)):
+            raise ValueError('Refusing older or unknown '+label+'; refresh input first')
+    if group=='core':
+        a,b=get(new,'data/meta.json'),get(old,'data/meta.json')
+        for key in ('PeeringDB','TeleGeography','AfTerFibre'):
+            def last(d):
+                if key in d.get('last_success',{}):
+                    return d['last_success'][key]
+                return None if key in d.get('stale',[]) else d.get('updated')
+            not_older(key,last(a),last(b))
+    elif group=='network':
+        a,b=get(new,'data/network-catalog.json'),get(old,'data/network-catalog.json')
+        not_older('network catalog',a.get('observed_at'),b.get('observed_at'))
+
