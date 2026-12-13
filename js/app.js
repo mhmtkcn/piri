@@ -153,7 +153,7 @@
     setupFilters();
     setupThemes();
     window.PiriWorld?.attach(map);
-    window.PiriIntelligence?.attach({map,data,find:(kind,id)=>byKey.get(kind+':'+id),select:(kind,id)=>{const f=byKey.get(kind+':'+id);if(f)select(kind,f.properties.id);else window.alert('This reported site has no mapped coordinates in the current snapshot.')}});
+    window.PiriIntelligence?.attach({map,data,find:(kind,id)=>byKey.get(kind+':'+id),select:(kind,id)=>{const f=byKey.get(kind+':'+id);if(f)select(kind,f.properties.id);else{const n=document.getElementById('ni-status');if(n)n.textContent='This reported site has no map coordinates in the current snapshot.'}}});
     performance.mark('piri-infrastructure-ready');
     map.once('idle',()=>{performance.mark('piri-first-idle');performance.measure('piri-map-ready-to-idle','piri-infrastructure-ready','piri-first-idle')});
     // Delivery mode is for maintainers and tests, not visitors: a data attribute and the version tooltip.

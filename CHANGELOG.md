@@ -4,8 +4,12 @@ What changed in each piri release, newest first. Dates are UTC. Data credits for
 
 ## v0.8.0 (2026-12-13)
 
-- ASN and organization search, documented network footprints, unique IXP membership lists and country intelligence dashboards. Country counts use mapped observations; cable-country coverage remains incomplete.
-- Weekly public PeeringDB relationship catalog with paced bulk API queries, validation, atomic snapshot publication and retry-safe Git pushes. No contact or IP data. Loaded only on demand, with paginated member lists and separate map highlights.
+- **Look up a network.** Type an AS number (like `AS7195`) or a company name such as Cloudflare or Google, in the main search or the new **Networks & country intelligence** section. You see where the network reports a presence: data centers and exchanges, highlighted on the map, in lists you can filter and page through, with a link to its organization.
+- **Who's at this exchange?** Open any internet exchange and choose **Browse reported IXP members** to list its member networks, one entry per AS number.
+- **Country profiles.** Pick a country to see its mapped data centers, exchanges, cables and African fibre routes, plus how many networks report a presence there. Cable country data is incomplete, so a zero doesn't prove there's nothing there.
+- **Where the data comes from.** A weekly job collects public PeeringDB records (networks, organizations, facilities, exchanges and who connects where). It paces its requests and checks each download, so a broken one can't replace a good one. No contact details or IP addresses are collected, and the browser loads this catalogue only when you use it. It shows reported presence, not traffic routes or business relationships.
+- A site with no map coordinates now shows a note in the menu instead of a pop-up alert.
+- Credits: PeeringDB is now credited for networks, organizations and exchange members too, on the credits page, in the README and in `llms.txt`.
 
 ## v0.7.1 (2026-12-13)
 

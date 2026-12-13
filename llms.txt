@@ -34,7 +34,7 @@
 
 ## Data credits
 
-- Data centers and internet exchanges: PeeringDB (https://www.peeringdb.com/), under the PeeringDB Acceptable Use Policy.
+- Data centers, internet exchanges, networks (ASNs), organizations and IXP members: PeeringDB (https://www.peeringdb.com/), under the PeeringDB Acceptable Use Policy.
 - Subsea cables and landing stations: © TeleGeography Submarine Cable Map (https://www.submarinecablemap.com/), CC BY-NC-SA 3.0.
 - African terrestrial fibre: © AfTerFibre contributors (https://afterfibre.opentelecomdata.org/), CC BY 4.0.
 - Base map: OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors (ODbL 1.0).
