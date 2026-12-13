@@ -172,7 +172,7 @@
     map.on('click', (e) => {
       const hits = map.queryRenderedFeatures(e.point, { layers: CLICKABLE.filter((l) => map.getLayer(l) && map.getLayoutProperty(l,'visibility')!=='none') });
       if (window.PiriWorld?.hasHit(e.point)) return;
-      if (!hits.length) { clearSelection(); return; }
+      if (!hits.length) { clearSelection(); window.PiriWorld?.inspectBuilding(e); return; }
       const f = hits[0];
       const kind = { ixps: 'ix', facilities: 'fac', landing: 'landing', 'cables-hit': 'cable', 'fibre-hit': 'fibre' }[f.layer.id];
       select(kind, f.properties.id, false);
