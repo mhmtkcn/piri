@@ -4,6 +4,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 bash scripts/vendor_world.sh
 python3 scripts/build.py
+if [ "${PIRI_ENABLE_TILES:-1}" = 1 ]; then
+  if bash scripts/vendor_tiles.sh && BUILDER=$(bash scripts/install_tippecanoe.sh) && python3 scripts/build_tiles.py --tippecanoe "$BUILDER"; then echo 'Progressive vector tiles ready'; else rm -f data/tile-manifest.json; echo 'Warning: vector tile build failed; GeoJSON fallback retained' >&2; fi
+else rm -f data/tile-manifest.json; fi
 if [ "${PIRI_INSTALL_EARTH:-1}" = 1 ]; then python3 scripts/world_imagery.py || echo "Warning: one or more world tile caches could not be installed; existing caches retained" >&2; fi
 python3 scripts/performance.py --compress
 STAGE=$(mktemp -d)

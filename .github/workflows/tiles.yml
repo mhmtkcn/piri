@@ -1,0 +1,32 @@
+name: Build and verify vector tiles
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  tiles:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sudo apt-get update && sudo apt-get install -y build-essential libsqlite3-dev zlib1g-dev
+      - uses: actions/cache@v4
+        with:
+          path: .tile-tools
+          key: tippecanoe-2.79.0-ubuntu24-x64
+      - run: bash scripts/vendor_tiles.sh
+      - run: python scripts/build_tiles.py --tippecanoe "$(bash scripts/install_tippecanoe.sh)"
+      - run: python scripts/verify_tiles.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: piri-vector-tiles
+          path: |
+            data/tile-manifest.json
+            data/tiled/
+            vendor/pmtiles/
+          retention-days: 3
