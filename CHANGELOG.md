@@ -7,6 +7,12 @@ What changed in each piri release, newest first. Dates are UTC. Data credits for
 - ASN and organization search, documented network footprints, unique IXP membership lists and country intelligence dashboards. Country counts use mapped observations; cable-country coverage remains incomplete.
 - Weekly public PeeringDB relationship catalog with paced bulk API queries, validation, atomic snapshot publication and retry-safe Git pushes. No contact or IP data. Loaded only on demand, with paginated member lists and separate map highlights.
 
+## v0.7.1 (2026-12-13)
+
+- **Deploys say so when the tiles aren't live.** After copying the site, the deploy now checks piri.akcin.net itself: the tile manifest, the catalogue, a byte-range request on each of the five tile files, and the PMTiles library. It also confirms the live tiles match the data that was just deployed. If anything is off, or the tile build failed, it prints a clear banner and exits with an error. Visitors still get the full data files, as before, so nothing breaks for them. Set `PIRI_TILES_STRICT=0` to only warn.
+- **No more delivery jargon in the menu.** The "Vector tiles / GeoJSON compatibility mode" line is gone. Hover over the version number in the footer to see which mode the map is using.
+- **More map on phones.** On a first visit from a phone, the menu starts folded away so you see the map, with **☰ Explore** to open it. After that, piri remembers what you chose. Selecting something, searching with `/`, or a loading error still opens the menu.
+
 ## v0.7.0 (2026-12-13)
 
 - **Groundwork for loading the map in pieces.** piri can now cut each infrastructure layer into vector tiles (PMTiles, built with tippecanoe), so your browser fetches only the area you're looking at. Search and filters use a small catalogue, and the full record for something loads only when you click it. If the tiles are missing or the server can't serve them properly, piri quietly falls back to the full data files, and the menu says which mode it's in.
