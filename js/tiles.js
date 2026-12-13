@@ -35,7 +35,8 @@ async function detail(kind,f){
  const k={cable:'cables',landing:'landing',fac:'facilities',ix:'ixps',fibre:'fibre'}[kind],shard=f.properties._detail;
  if(!k||!Number.isInteger(shard)||shard<0)return f.properties;
  const url='/data/tiled/'+manifest.revision+'/details/'+k+'/'+shard+'.json';
- if(!cache.has(url)){if(cache.size>=32)cache.delete(cache.keys().next().value);cache.set(url,json(url,{signal:AbortSignal.timeout(8000)}).catch(e=>{cache.delete(url);throw e}))}
+ if(cache.has(url)){const hit=cache.get(url);cache.delete(url);cache.set(url,hit)}
+ else{const limit=window.PiriRuntime?.settings.detailCache||32;if(cache.size>=limit)cache.delete(cache.keys().next().value);const promise=json(url,{signal:AbortSignal.timeout(8000)}).catch(e=>{if(cache.get(url)===promise)cache.delete(url);throw e});cache.set(url,promise)}
  const doc=await cache.get(url),id=String(f.properties.id);
  if(!Object.hasOwn(doc,id))throw Error('Record missing in detail shard');
  return {...doc[id],...f.properties};

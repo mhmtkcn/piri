@@ -13,7 +13,7 @@ def generate(stage):
     names={'data/canonical/'+n for n in SOURCES.values()}|{'data/meta.json'}
     if not all(safe(stage,n) for n in names):
         raise ValueError('Incomplete canonical deployment')
-    for n in ('data/network-catalog.json','data/tile-manifest.json'):
+    for n in ('data/network-catalog.json','data/network-search.json','data/tile-manifest.json'):
         if safe(stage,n):
             names.add(n)
     if 'data/tile-manifest.json' in names:

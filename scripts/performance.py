@@ -10,7 +10,7 @@ MIB=1024*1024
 # These are the assets fetched eagerly by the root application, not every file
 # in the repository. Optional snapshots count only when actually present.
 REQUIRED=(
-    'index.html','css/style.css','js/app.js','js/world.js','js/city.js','js/markers.js','js/satellite-filters.js','js/menu.js','js/tiles.js','js/network-intelligence.js',
+    'index.html','css/style.css','js/app.js','js/runtime-policy.js','js/search-engine.js','js/world.js','js/city.js','js/markers.js','js/satellite-filters.js','js/menu.js','js/tiles.js','js/network-intelligence.js',
     'vendor/maplibre-gl/maplibre-gl.js','vendor/maplibre-gl/maplibre-gl.css',
     'data/cables.geojson','data/landing-points.geojson','data/facilities.geojson',
     'data/ixps.geojson','data/fibre.geojson','data/meta.json',
@@ -23,7 +23,7 @@ OPTIONAL_STARTUP=(
 ON_DEMAND=(
     'data/canonical/cables.geojson','data/canonical/landing-points.geojson','data/canonical/facilities.geojson','data/canonical/ixps.geojson','data/canonical/fibre.geojson',
     'data/world-quakes.json','data/world-events.json','data/world-starlink.json',
-    'data/world-satellites.json','data/satellite-metadata.json','data/network-catalog.json',
+    'data/world-satellites.json','data/satellite-metadata.json','data/network-catalog.json','data/network-search.json',
 )
 # Initial conservative ceilings, not claims of measured browser transfer.
 # Reduce them after vector tiling, rather than silently expanding them.

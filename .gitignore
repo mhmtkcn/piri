@@ -36,3 +36,5 @@ private-data/
 
 # Local immutable tile build cache (never served)
 /data/tile-cache/
+
+/data/network-search.json
