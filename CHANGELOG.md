@@ -2,6 +2,14 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v0.14.0 (2026-12-13)
+
+- **Map views come first.** Globe, Flat, Perspective and the other views now sit at the top of the menu, open by default, in a compact three-column grid (larger buttons on phones). Fold them away and piri remembers.
+- **Satellites keep their last good snapshot.** If a refresh fails or an older or smaller satellite snapshot arrives, the map keeps showing the newer one and says the refresh failed.
+- **Safer detail panels.** Counts such as networks, exchanges and carriers are shown only when they are plain numbers.
+- **Data-only updates keep the site readable.** A fix to the new data-only publisher keeps the site's folder permissions, so the web server can always read an update. The first data-only update on piri.akcin.net went live with it, bringing in newer earthquake and event data without rebuilding the site.
+- The README now advises testing each release in a staging setup before production use, and checking data against the original sources and their terms.
+
 ## v0.13.0 (2026-12-13)
 
 - **Fresher data without a rebuild.** piri can now publish fresh world events, the network catalogue or the core infrastructure data without rebuilding the site, check every file before it goes live, and swap back if the live check fails. A full deploy now also refuses to replace newer data with older data and keeps newer or broader satellite and event snapshots. On piri.akcin.net, world events and satellites are checked for new data every 2 hours, the network catalogue twice a day and the core infrastructure daily, alongside the twice-daily full deploy.
