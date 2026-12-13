@@ -31,11 +31,11 @@ A static site: `index.html`, `css/`, `js/app.js`, `js/world.js` and pre-built da
 
 `scripts/fetch_data.py` (Python standard library only) downloads the infrastructure sources, checks them and writes `data/cables.geojson`, `data/landing-points.geojson`, `data/fibre.geojson` (AfTerFibre, with contributor names and emails dropped), `data/facilities.geojson`, `data/ixps.geojson` and `data/meta.json`. A source that fails, comes back empty or loses more than 30% of its records keeps its previous file, and the footer says so.
 
-GitHub Actions refreshes infrastructure every Monday and Earth events every 30 minutes, committing the snapshots to `data/`. The server pulls and redeploys twice a day (06:05 and 18:05 UTC), so new observations reach the live map within about 12 hours.
+GitHub Actions attempts infrastructure collection weekly and Earth-event collection every 30 minutes; satellite requests are at least two hours apart. Production data-only delivery checks world observations every 2 hours, network intelligence every 12 hours and core infrastructure every 24 hours. Collection and publication are independent; successful source timestamps and freshness are not guaranteed by a timer. The full application deploy still runs at 06:05 and 18:05 UTC. See [independent data delivery](docs/independent-data-delivery.md) for the current host procedure. Run `python3 scripts/check_health.py` for core health and optional world warnings, or add `--require-world` to require fresh, broad world coverage.
 
 ## Data credits
 
-piri exists because these projects publish open data. Each source keeps its own licence: piri's MIT licence covers only the code. The same list, written for visitors, is at [piri.akcin.net/web/credits.html](https://piri.akcin.net/web/credits.html), and the map's footer and attribution button credit the sources shown.
+piri exists because these projects make data available under their individual terms. Each source keeps its own licence: piri's MIT licence covers only the code. The same list, written for visitors, is at [piri.akcin.net/web/credits.html](https://piri.akcin.net/web/credits.html), and the map's footer and attribution button credit the sources shown.
 
 | Data | Source | Licence or terms |
 |---|---|---|
@@ -54,18 +54,18 @@ piri exists because these projects publish open data. Each source keeps its own 
 | Satellite operator, hardware, launch year | J. McDowell, [GCAT](https://planet4589.org/space/gcat/) (`data/satellite-metadata.json`) | CC BY 4.0, modified |
 | Extra cable details (when enabled) | [Tristan Hotham, The Internet's Seabed](https://github.com/Tristan-Hotham/submarine-cables) | CC BY-NC-SA 4.0 |
 
-Because TeleGeography's data is CC BY-NC-SA, piri as a whole must stay non-commercial. Adding a source means adding it here, to `web/credits.html` and to the map's attribution in the same change.
+TeleGeography-derived datasets are subject to the non-commercial and share-alike conditions of their licence; keep publication non-commercial unless separate rights are obtained. Public accessibility is not blanket permission to redistribute or combine datasets. The code's MIT licence does not change any data licence. Adding a source means adding it here, to `web/credits.html` and to the map's attribution in the same change.
 
 ## Post-quantum ready
 
-Every connection a visitor's browser makes uses the hybrid post-quantum key exchange X25519MLKEM768 (TLS 1.3):
+The intended TLS configuration supports hybrid post-quantum key exchange X25519MLKEM768 (TLS 1.3). Actual negotiation depends on the client and current server configuration and must be checked:
 
 - `piri.akcin.net` itself (Caddy 2.10+, which offers X25519MLKEM768 by default)
 - `tiles.openfreemap.org` for the base map, the only third-party host the page loads
 
-MapLibre, Earth imagery, terrain and every dataset are served from piri.akcin.net rather than fetched from providers, and a Content-Security-Policy limits the page to those two hosts, so a new dependency can't quietly add a classical-only connection. Check it with [PQ Ready](https://pq.akcin.net/?d=piri.akcin.net).
+MapLibre, Earth imagery, terrain and every dataset are served from piri.akcin.net rather than fetched from providers, and the documented production Content-Security-Policy restricts resource origins. Verify the deployed policy and negotiated TLS rather than assuming a universal guarantee. Check it with [PQ Ready](https://pq.akcin.net/?d=piri.akcin.net).
 
-Data downloads happen only in the build and in GitHub Actions, never in a visitor's browser. TeleGeography's API still negotiates classical P-384 there.
+Upstream dataset collection happens outside the visitor's browser. Browser downloads use published snapshots. Upstream API TLS is separate from visitor TLS.
 
 ## Run locally
 
