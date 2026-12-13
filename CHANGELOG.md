@@ -5,7 +5,7 @@ What changed in each piri release, newest first. Dates are UTC. Data credits for
 ## v0.7.0 (2026-12-13)
 
 - **Groundwork for loading the map in pieces.** piri can now cut each infrastructure layer into vector tiles (PMTiles, built with tippecanoe), so your browser fetches only the area you're looking at. Search and filters use a small catalogue, and the full record for something loads only when you click it. If the tiles are missing or the server can't serve them properly, piri quietly falls back to the full data files, and the menu says which mode it's in.
-- **Not switched on at piri.akcin.net yet.** The live site still runs in the fallback mode ("GeoJSON compatibility mode"), because the server doesn't build tiles yet. Nothing changes for visitors until it does.
+- **Switched on at piri.akcin.net the same day.** The server now rebuilds the tiles on every deploy where the data has changed (in about 8 seconds), keeps only the newest releases, and goes back to the full data files if a build ever fails. A first visit now downloads about 800 KB in all, including the base map, and no full GeoJSON files. Add `?tiles=0` to the address to force the old mode.
 - **Satellites fixed.** The collector now fetches the whole active catalogue instead of Starlink alone, refuses a download that has lost most of its coverage, and keeps GCAT metadata it has already collected (10,518 of the 11,154 Starlink satellites now show operator and hardware). The full catalogue appears with the next scheduled refresh.
 - Data bot pushes now rebase and retry instead of failing when main moves on.
 
