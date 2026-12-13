@@ -2,6 +2,12 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v0.6.2 (2026-12-13)
+
+- **Who owns a cable.** Cable details now show reported owners, what kind of evidence that is and its date, plus a note when the disclosure is partial or historic. The sidebar shows how many of the 715 cables have reported ownership (12 so far).
+- **Curated ownership evidence** for 12 cables, from public disclosures by Google Cloud, Meta Engineering, Telxius, Seaborn Networks and Global Cloud Xchange. These are reported observations, not a legal ownership register.
+- A weekly ownership snapshot from the existing TeleGeography fetch, once enabled with `PIRI_APPROVED_CABLE_METADATA=1`.
+
 ## v0.6.1 (2026-12-13)
 
 - **Weekly infrastructure snapshots you can trust.** Each source is checked before it replaces the last good copy. Empty feeds, invalid GeoJSON, or a drop of more than 30% of records are rejected, and the previous snapshot stays. Files are written atomically.
