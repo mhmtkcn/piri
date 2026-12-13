@@ -5,7 +5,7 @@ What changed in each piri release, newest first. Dates are UTC. Data credits for
 ## v0.12.0 (2026-12-13)
 
 - **Lighter and quicker.** Searching for a network now downloads a small name index (about 1 MB compressed) instead of the full 1.6 MB network catalogue, which loads only when you open a network profile or browse a country. Map search runs in a background worker so typing stays smooth. Phones and low-memory devices use a smaller map cache and a lower drawing resolution, and slow optional downloads give up after a few seconds instead of hanging.
-- **Data-only updates (groundwork).** New scripts can publish fresh world events, the network catalogue or the core infrastructure data without rebuilding the site, check every file before it goes live, and swap back if the live check fails. A full deploy now also refuses to replace newer data with older data and keeps newer or broader satellite and event snapshots. piri.akcin.net does not use this yet; it keeps its twice-daily full deploy.
+- **Data-only updates (groundwork).** New scripts can publish fresh world events, the network catalogue or the core infrastructure data without rebuilding the site, check every file before it goes live, and swap back if the live check fails. A full deploy now also refuses to replace newer data with older data and keeps newer or broader satellite and event snapshots. Since the same day piri.akcin.net uses it: world events and satellites are checked for new data every 2 hours, the network catalogue twice a day and the core infrastructure daily, alongside the twice-daily full deploy.
 
 ## v0.11.0 (2026-12-13)
 
