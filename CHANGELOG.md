@@ -2,23 +2,29 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v0.12.0 (2026-12-13)
+
+- **Lighter and quicker.** Searching for a network now downloads a small name index (about 1 MB compressed) instead of the full 1.6 MB network catalogue, which loads only when you open a network profile or browse a country. Map search runs in a background worker so typing stays smooth. Phones and low-memory devices use a smaller map cache and a lower drawing resolution, and slow optional downloads give up after a few seconds instead of hanging.
+
+## v0.11.0 (2026-12-13)
+
+- **Stable IDs for everything.** Every cable, landing station, data center, exchange and fibre route gets a permanent piri ID that doesn't change when a name or position does. Each record also keeps where its information came from and when it was retrieved. Possible duplicate data centers are flagged for review, never merged automatically.
+- **Data releases with checksums (groundwork).** A new, optional workflow can package the infrastructure data as a separate release with a SHA-256 checksum for every file, plus a record of what changed and coverage by country, without committing data snapshots to the repository. It is off until switched on. Unchanged map layers are no longer rebuilt, and unchanged data files are no longer rewritten.
+
+## v0.10.0 (2026-12-13)
+
+- **Safer releases.** A new publisher (`scripts/publish_release.py`) builds the complete site beside the live one and swaps the two in a single atomic step, then checks the live site and swaps back if anything is wrong. It keeps older tile releases for 48 hours, so a map that is already open keeps working. piri.akcin.net publishes this way: a trial beside the live site (including a forced rollback); the server runs a reviewed root-owned copy of the publisher, and a failed tile build now leaves the live site untouched instead of falling back.
+- **Sturdier start-up.** If one infrastructure layer fails to load, the others still appear and the footer names the missing one. Ownership and other extra details are now merged once when the site is built, not in your browser, so the map starts sooner and the tiles, search, details and fallback all show the same data.
+- **Checks on incoming data.** A new snapshot is refused if it has duplicate IDs, broken geometry or a sudden large loss of records, and the last good one stays in place.
+- **Public health file.** [`/health.json`](https://piri.akcin.net/health.json) lists the record counts, the build, the tile release and how fresh each data source is, with nothing about the server itself. Source dates appear after the next weekly data refresh; until then they read "unknown".
+- **Simpler credits.** The list of sources in the menu footer is replaced by a **Data credits** link. The map's own attribution box still names every source; it starts open and folds away after five seconds (the ⓘ button opens it again). The full list is on the credits page.
+
 ## v0.9.0 (2026-12-13)
 
 - **A menu that puts infrastructure first.** Day, Night and a new **↻ Refresh** button sit at the top. Infrastructure layers and the cable and data center filters come next, then map views, satellites and natural hazards. The layer counter and the Collapse all / Expand all buttons are gone.
 - **Landing stations are turquoise anchors** instead of gold dots, so they're easier to tell apart from data centers and exchanges.
 - **Room for cloud, hyperscale and AI data centers.** Facilities explicitly recorded as cloud, hyperscale or AI get a gold hexagon and their own on/off switch. piri never guesses this from the operator's name or size. No facility in today's data carries such a type yet, so the switch stays hidden until one does.
-- **Safer releases, groundwork.** A new publisher (`scripts/publish_release.py`) builds the complete site beside the live one and swaps the two in a single atomic step, then checks the live site and swaps back if anything is wrong. It keeps older tile releases for 48 hours, so a map that is already open keeps working. Since the same day, piri.akcin.net publishes this way: after a trial beside the live site (including a forced rollback), the server runs a reviewed root-owned copy of the publisher, and a failed tile build now leaves the live site untouched instead of falling back.
 - **Aircraft and shipping density removed**, together with the weekly job that collected it and its ADSB.lol and World Bank credits. piri sticks to the internet's own infrastructure.
-
-**Added later the same day, without a new version number:**
-
-- **Sturdier start-up.** If one infrastructure layer fails to load, the others still appear and the footer names the missing one. Ownership and other extra details are now merged once when the site is built, not in your browser, so the map starts sooner and the tiles, search, details and fallback all show the same data.
-- **Stable IDs for everything.** Every cable, landing station, data center, exchange and fibre route gets a permanent piri ID that doesn't change when a name or position does. Each record also keeps where its information came from and when it was retrieved. Possible duplicate data centers are flagged for review, never merged automatically.
-- **Checks on incoming data.** A new snapshot is refused if it has duplicate IDs, broken geometry or a sudden large loss of records, and the last good one stays in place.
-- **Public health file.** [`/health.json`](https://piri.akcin.net/health.json) lists the record counts, the build, the tile release and how fresh each data source is, with nothing about the server itself. Source dates appear after the next weekly data refresh; until then they read "unknown".
-- **Data releases with checksums (groundwork).** A new, optional workflow can package the infrastructure data as a separate release with a SHA-256 checksum for every file, plus a record of what changed and coverage by country, without committing data snapshots to the repository. It is off until switched on. Unchanged map layers are no longer rebuilt, and unchanged data files are no longer rewritten.
-- **Lighter and quicker.** Searching for a network now downloads a small name index (about 1 MB compressed) instead of the full 1.6 MB network catalogue, which loads only when you open a network profile or browse a country. Map search runs in a background worker so typing stays smooth. Phones and low-memory devices use a smaller map cache and a lower drawing resolution, and slow optional downloads give up after a few seconds instead of hanging.
-- **Simpler credits.** The list of sources in the menu footer is replaced by a **Data credits** link. The map's own attribution box still names every source; it starts open and folds away after five seconds (the ⓘ button opens it again). The full list is on the credits page.
 
 ## v0.8.1 (2026-12-13)
 
