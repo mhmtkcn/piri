@@ -38,7 +38,17 @@ jobs:
             \( -name '*.list' -o -name '*.sources' \) -exec mv -t /tmp/piri-vendor-apt-sources/ {} +
           trap 'sudo find /tmp/piri-vendor-apt-sources -maxdepth 1 -type f -exec mv -t /etc/apt/sources.list.d/ {} +' EXIT
           npx playwright install --with-deps chromium
+      - run: python scripts/network_search.py
       - run: node tests/browser-tiles.cjs
+      - name: Run controlled browser performance benchmark
+        run: node tests/browser-performance.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: piri-performance-report
+          path: performance-report.json
+          if-no-files-found: warn
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
           name: piri-vector-tiles

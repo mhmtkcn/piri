@@ -8,7 +8,7 @@ import shutil
 
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 REQUIRED=(
-    'index.html','css/style.css','js/app.js','js/world.js','js/city.js','js/markers.js','js/satellite-filters.js','js/menu.js','js/tiles.js','js/network-intelligence.js',
+    'index.html','css/style.css','js/app.js','js/runtime-policy.js','js/search-engine.js','js/world.js','js/city.js','js/markers.js','js/satellite-filters.js','js/menu.js','js/tiles.js','js/network-intelligence.js',
     'vendor/maplibre-gl/maplibre-gl.js','vendor/maplibre-gl/maplibre-gl.css',
     'vendor/maplibre-gl/LICENSE.txt','data/cables.geojson','data/facilities.geojson',
     'data/ixps.geojson','data/fibre.geojson','data/landing-points.geojson',
@@ -19,7 +19,7 @@ OPTIONAL=(
     'llms.txt','build.json','vendor/maplibre-gl/VERSION','vendor/pmtiles/pmtiles.js','vendor/pmtiles/LICENSE','vendor/pmtiles/VERSION',
     'data/cable-enrichment.json','data/cable-ownership.json','data/cable-owners-wikidata.json','data/facility-evidence.json',
     'data/world-config.json','data/world-quakes.json','data/world-events.json',
-    'data/world-starlink.json','data/world-satellites.json','data/satellite-metadata.json','data/network-catalog.json',
+    'data/world-starlink.json','data/world-satellites.json','data/satellite-metadata.json','data/network-catalog.json','data/network-search.json',
 )
 TILES=re.compile(r'data/(earth/([0-4])/([0-9]+)/([0-9]+)\.jpeg|terrain/([0-4])/([0-9]+)/([0-9]+)\.webp)')
 def safe(root,rel):

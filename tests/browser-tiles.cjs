@@ -39,6 +39,12 @@ const server=http.createServer((req,res)=>{
   await page.waitForFunction(()=>document.getElementById('detail').querySelector('h2')?.textContent.includes('2Africa'),{},{timeout:15000});
   assert.ok(requests.some(r=>r.pathname.includes('/details/cables/')),'Detail shard requested');
   assert.equal(requests.filter(r=>r.pathname.endsWith('/network-catalog.json')).length,0,'Network catalog stays off startup path');
+  // Name search must work without fetching the full topology.
+  await page.locator('#q').fill('Equinix');
+  await page.locator('#results li[data-kind="network-search"]').click();
+  await page.waitForFunction(()=>[...document.querySelectorAll('#ni-results button')].some(b=>b.textContent.includes('Equinix, Inc.')),{},{timeout:15000});
+  assert.ok(requests.some(r=>r.pathname.endsWith('/network-search.json')),'Lightweight search index requested');
+  assert.equal(requests.filter(r=>r.pathname.endsWith('/network-catalog.json')).length,0,'Topology stays lazy during name search');
   const catalog=JSON.parse(fs.readFileSync(path.join(root,'data/network-catalog.json')));
   const fac=new Set(JSON.parse(fs.readFileSync(path.join(root,'data/facilities.geojson'))).features.map(f=>String(f.properties.id)));
   const ix=new Set(JSON.parse(fs.readFileSync(path.join(root,'data/ixps.geojson'))).features.map(f=>String(f.properties.id)));
