@@ -1,0 +1,26 @@
+name: PIRI feedback
+description: Report a problem, request a feature, or suggest a data correction
+title: '[Feedback] '
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: Type of feedback
+      options:
+        - Data correction
+        - Map or interface bug
+        - Feature request
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: feedback
+    attributes:
+      label: What should we know?
+      description: Include a public reference or steps to reproduce. Do not include private information, passwords or confidential infrastructure data.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: PIRI version and build date (from footer)

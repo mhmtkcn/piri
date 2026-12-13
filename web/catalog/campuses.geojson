@@ -1,0 +1,614 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -121.2,
+          45.6
+        ]
+      },
+      "properties": {
+        "id": "google-the dalles",
+        "name": "Google · The Dalles",
+        "provider": "Google",
+        "country": "US",
+        "locality": "The Dalles",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://www.datacenters.google/locations/",
+        "observed_at": "2026-12-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -95.9,
+          41.3
+        ]
+      },
+      "properties": {
+        "id": "google-council bluffs",
+        "name": "Google · Council Bluffs",
+        "provider": "Google",
+        "country": "US",
+        "locality": "Council Bluffs",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://www.datacenters.google/locations/",
+        "observed_at": "2026-12-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          27.2,
+          60.6
+        ]
+      },
+      "properties": {
+        "id": "google-hamina",
+        "name": "Google · Hamina",
+        "provider": "Google",
+        "country": "FI",
+        "locality": "Hamina",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://www.datacenters.google/locations/",
+        "observed_at": "2026-12-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          6.8,
+          53.4
+        ]
+      },
+      "properties": {
+        "id": "google-eemshaven",
+        "name": "Google · Eemshaven",
+        "provider": "Google",
+        "country": "NL",
+        "locality": "Eemshaven",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://www.datacenters.google/locations/",
+        "observed_at": "2026-12-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          9.8,
+          55.6
+        ]
+      },
+      "properties": {
+        "id": "google-fredericia",
+        "name": "Google · Fredericia",
+        "provider": "Google",
+        "country": "DK",
+        "locality": "Fredericia",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://www.datacenters.google/locations/",
+        "observed_at": "2026-12-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          3.8,
+          50.4
+        ]
+      },
+      "properties": {
+        "id": "google-st. ghislain",
+        "name": "Google · St. Ghislain",
+        "provider": "Google",
+        "country": "BE",
+        "locality": "St. Ghislain",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://www.datacenters.google/locations/",
+        "observed_at": "2026-12-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.3,
+          53.3
+        ]
+      },
+      "properties": {
+        "id": "google-dublin",
+        "name": "Google · Dublin",
+        "provider": "Google",
+        "country": "IE",
+        "locality": "Dublin",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://www.datacenters.google/locations/",
+        "observed_at": "2026-12-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -70.7,
+          -33.4
+        ]
+      },
+      "properties": {
+        "id": "google-quilicura",
+        "name": "Google · Quilicura",
+        "provider": "Google",
+        "country": "CL",
+        "locality": "Quilicura",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://www.datacenters.google/locations/",
+        "observed_at": "2026-12-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          140.1,
+          35.8
+        ]
+      },
+      "properties": {
+        "id": "google-inzai",
+        "name": "Google · Inzai",
+        "provider": "Google",
+        "country": "JP",
+        "locality": "Inzai",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://www.datacenters.google/locations/",
+        "observed_at": "2026-12-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          103.8,
+          1.4
+        ]
+      },
+      "properties": {
+        "id": "google-singapore",
+        "name": "Google · Singapore",
+        "provider": "Google",
+        "country": "SG",
+        "locality": "Singapore",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://www.datacenters.google/locations/",
+        "observed_at": "2026-12-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          5.0,
+          52.8
+        ]
+      },
+      "properties": {
+        "id": "google-middenmeer",
+        "name": "Google · Middenmeer",
+        "provider": "Google",
+        "country": "NL",
+        "locality": "Middenmeer",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://www.datacenters.google/locations/",
+        "observed_at": "2026-12-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -81.5,
+          35.9
+        ]
+      },
+      "properties": {
+        "id": "google-lenoir",
+        "name": "Google · Lenoir",
+        "provider": "Google",
+        "country": "US",
+        "locality": "Lenoir",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://www.datacenters.google/locations/",
+        "observed_at": "2026-12-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -115.0,
+          36.0
+        ]
+      },
+      "properties": {
+        "id": "google-henderson",
+        "name": "Google · Henderson",
+        "provider": "Google",
+        "country": "US",
+        "locality": "Henderson",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://www.datacenters.google/locations/",
+        "observed_at": "2026-12-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -111.8,
+          33.4
+        ]
+      },
+      "properties": {
+        "id": "google-mesa",
+        "name": "Google · Mesa",
+        "provider": "Google",
+        "country": "US",
+        "locality": "Mesa",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://www.datacenters.google/locations/",
+        "observed_at": "2026-12-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -95.3,
+          36.3
+        ]
+      },
+      "properties": {
+        "id": "google-pryor",
+        "name": "Google · Pryor",
+        "provider": "Google",
+        "country": "US",
+        "locality": "Pryor",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://www.datacenters.google/locations/",
+        "observed_at": "2026-12-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -96.0,
+          41.2
+        ]
+      },
+      "properties": {
+        "id": "google-papillion",
+        "name": "Google · Papillion",
+        "provider": "Google",
+        "country": "US",
+        "locality": "Papillion",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://www.datacenters.google/locations/",
+        "observed_at": "2026-12-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -83.0,
+          40.0
+        ]
+      },
+      "properties": {
+        "id": "google-columbus",
+        "name": "Google · Columbus",
+        "provider": "Google",
+        "country": "US",
+        "locality": "Columbus",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://www.datacenters.google/locations/",
+        "observed_at": "2026-12-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          120.5,
+          24.0
+        ]
+      },
+      "properties": {
+        "id": "google-changhua county",
+        "name": "Google · Changhua County",
+        "provider": "Google",
+        "country": "TW",
+        "locality": "Changhua County",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://www.datacenters.google/locations/",
+        "observed_at": "2026-12-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -120.8,
+          44.3
+        ]
+      },
+      "properties": {
+        "id": "meta-prineville",
+        "name": "Meta · Prineville",
+        "provider": "Meta",
+        "country": "US",
+        "locality": "Prineville",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://datacenters.atmeta.com/all-locations/",
+        "observed_at": "2026-12-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.4,
+          53.4
+        ]
+      },
+      "properties": {
+        "id": "meta-clonee",
+        "name": "Meta · Clonee",
+        "provider": "Meta",
+        "country": "IE",
+        "locality": "Clonee",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://datacenters.atmeta.com/all-locations/",
+        "observed_at": "2026-12-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          22.2,
+          65.6
+        ]
+      },
+      "properties": {
+        "id": "meta-luleå",
+        "name": "Meta · Luleå",
+        "provider": "Meta",
+        "country": "SE",
+        "locality": "Luleå",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://datacenters.atmeta.com/all-locations/",
+        "observed_at": "2026-12-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          10.4,
+          55.4
+        ]
+      },
+      "properties": {
+        "id": "meta-odense",
+        "name": "Meta · Odense",
+        "provider": "Meta",
+        "country": "DK",
+        "locality": "Odense",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://datacenters.atmeta.com/all-locations/",
+        "observed_at": "2026-12-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          103.8,
+          1.4
+        ]
+      },
+      "properties": {
+        "id": "meta-singapore",
+        "name": "Meta · Singapore",
+        "provider": "Meta",
+        "country": "SG",
+        "locality": "Singapore",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://datacenters.atmeta.com/all-locations/",
+        "observed_at": "2026-12-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -82.8,
+          40.1
+        ]
+      },
+      "properties": {
+        "id": "meta-new albany",
+        "name": "Meta · New Albany",
+        "provider": "Meta",
+        "country": "US",
+        "locality": "New Albany",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://datacenters.atmeta.com/all-locations/",
+        "observed_at": "2026-12-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -119.9,
+          47.2
+        ]
+      },
+      "properties": {
+        "id": "microsoft-quincy",
+        "name": "Microsoft · Quincy",
+        "provider": "Microsoft",
+        "country": "US",
+        "locality": "Quincy",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://local.microsoft.com/communities/americas/quincy/",
+        "observed_at": "2026-12-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -6.3,
+          53.3
+        ]
+      },
+      "properties": {
+        "id": "microsoft-dublin",
+        "name": "Microsoft · Dublin",
+        "provider": "Microsoft",
+        "country": "IE",
+        "locality": "Dublin",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://local.microsoft.com/communities/emea/dublin/",
+        "observed_at": "2026-12-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -86.5,
+          41.7
+        ]
+      },
+      "properties": {
+        "id": "amazon-new-carlisle",
+        "name": "Amazon AWS · New Carlisle",
+        "provider": "Amazon",
+        "country": "US",
+        "locality": "New Carlisle",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://www.aboutamazon.com/news/company-news/amazon-15-billion-indiana-data-centers",
+        "observed_at": "2026-12-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -119.7,
+          45.4
+        ]
+      },
+      "properties": {
+        "id": "amazon-morrow-county",
+        "name": "Amazon AWS · Morrow County",
+        "provider": "Amazon",
+        "country": "US",
+        "locality": "Morrow County",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://www.aboutamazon.com/news/aws/amazon-data-centers-locations-news?p=amazons-39-2-billion-investment-boosts-eastern-oregons-economy",
+        "observed_at": "2026-12-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -118.8,
+          45.6
+        ]
+      },
+      "properties": {
+        "id": "amazon-umatilla-county",
+        "name": "Amazon AWS · Umatilla County",
+        "provider": "Amazon",
+        "country": "US",
+        "locality": "Umatilla County",
+        "status": "Publicly disclosed location",
+        "precision": "Approximate locality center; not a building or campus boundary",
+        "source": "https://www.aboutamazon.com/news/aws/amazon-data-centers-locations-news?p=amazons-39-2-billion-investment-boosts-eastern-oregons-economy",
+        "observed_at": "2026-12-12"
+      }
+    }
+  ]
+}
