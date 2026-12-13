@@ -33,3 +33,6 @@ private-data/
 /vendor/pmtiles/
 
 /data/canonical/
+
+# Local immutable tile build cache (never served)
+/data/tile-cache/

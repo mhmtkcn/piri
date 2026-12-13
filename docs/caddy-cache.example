@@ -1,0 +1,12 @@
+# Example Caddy route policy — integrate into the existing site only after staging.
+# Keep existing TLS, CSP, security headers and file_server settings.
+# Use a route block if other header handlers could override these.
+@immutable_tiles path_regexp tile_revision ^/data/tiled/[a-f0-9]{20}/
+header @immutable_tiles Cache-Control "public, max-age=31536000, immutable"
+@dynamic_observations path /data/world-*.json /data/satellite-metadata.json
+header @dynamic_observations Cache-Control "public, max-age=60, must-revalidate"
+@mutable_manifest path / /index.html /build.json /health.json /data/meta.json /data/tile-manifest.json /data/dataset-manifest.json /data/coverage.json /data/canonical/* /data/network-catalog.json
+header @mutable_manifest Cache-Control "no-cache"
+# Ensure PMTiles are excluded from encode and precompressed transformations.
+# JS/CSS with query-string versioning are not immutable if paths are overwritten.
+# Do NOT paste a duplicate file_server block or remove existing CSP/TLS policies.

@@ -1,6 +1,11 @@
 name: Check deployed static delivery
 on:
   workflow_dispatch:
+    inputs:
+      check_cache_policy:
+        description: Require the recommended immutable/mutable cache headers (after Caddy rollout)
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -13,3 +18,5 @@ jobs:
         with:
           python-version: '3.12'
       - run: python scripts/check_delivery.py --require-gzip
+      - if: inputs.check_cache_policy
+        run: python scripts/check_cache_policy.py
