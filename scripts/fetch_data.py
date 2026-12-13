@@ -51,7 +51,11 @@ def r6(x):
 def write(name, obj):
     path = OUT / name
     tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(obj, separators=(",", ":"), ensure_ascii=False, allow_nan=False))
+    raw = json.dumps(obj, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+    if path.is_file() and path.read_text() == raw:
+        print(f"  unchanged {name}")
+        return
+    tmp.write_text(raw)
     tmp.replace(path)
     print(f"  wrote {path.relative_to(OUT.parent)} ({path.stat().st_size / 1024:.0f} KiB)")
 
@@ -285,7 +289,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--skip-cable-details", action="store_true",
                     help="skip per-cable requests (no length/RFS/landing links)")
+    ap.add_argument("--source", action="append", choices=("PeeringDB","TeleGeography","AfTerFibre"),
+                    help="refresh only selected source groups; retain other snapshots and freshness")
     args = ap.parse_args()
+    selected=set(args.source or ("PeeringDB","TeleGeography","AfTerFibre"))
     OUT.mkdir(exist_ok=True)
 
     # Each source is independent: if one fails (rate limit, outage), keep its
@@ -294,6 +301,7 @@ def main():
     meta_path = OUT / "meta.json"
     old_meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
     freshness = dict(old_meta.get("last_success", {}))
+    failed = [s for s in old_meta.get("stale",[]) if s not in selected]
     # Existing snapshots may have only a global timestamp. Never assign that
     # timestamp to a source already flagged stale.
     for source in ("PeeringDB", "TeleGeography", "AfTerFibre"):
@@ -302,6 +310,8 @@ def main():
     attempt_time = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
 
     def attempt(name, fn, files):
+        if name not in selected:
+            return tuple(json.loads((OUT / f).read_text())["features"] for f in files)
         try:
             result = fn()
             if len(result) != len(files):
@@ -335,6 +345,7 @@ def main():
     write("landing-points.geojson", fc(landing))
     write("fibre.geojson", fc(fibre))
     write("meta.json", {
+        "attempted_sources": sorted(selected),
         "updated": attempt_time,
         "last_attempt": attempt_time,
         "last_success": freshness,
