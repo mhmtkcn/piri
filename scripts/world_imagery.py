@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Provision two bounded same-origin global imagery/elevation caches independently."""
-import concurrent.futures,json,os,pathlib,urllib.request
+import concurrent.futures,json,os,pathlib,urllib.error,urllib.request
 ROOT=pathlib.Path(__file__).resolve().parents[1];OUT=ROOT/'data'
 SETS={
  'imagery':('earth','jpeg','https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_NextGeneration/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg',256,'NASA Earth Observatory / NASA GIBS'),
@@ -10,7 +10,13 @@ def tile(kind,z,x,y):
     folder,ext,url,_,_=SETS[kind];p=OUT/folder/str(z)/str(x)/f'{y}.{ext}'
     if p.exists() and good(p.read_bytes(),ext):return
     req=urllib.request.Request(url.format(z=z,x=x,y=y),headers={'User-Agent':'PIRI/0.6 (+https://piri.akcin.net)'})
-    with urllib.request.urlopen(req,timeout=30) as r:b=r.read(2_000_001)
+    try:
+        with urllib.request.urlopen(req,timeout=30) as r:b=r.read(2_000_001)
+    except urllib.error.HTTPError as e:
+        # Providers return 404 where they have no data (e.g. Mapterhorn over the
+        # poles and open ocean at z3). MapLibre treats a missing tile as empty.
+        if e.code==404:return
+        raise
     if len(b)>2_000_000 or not good(b,ext):raise ValueError('Invalid '+kind+' tile')
     p.parent.mkdir(parents=True,exist_ok=True);tmp=p.with_suffix('.tmp');tmp.write_bytes(b);tmp.replace(p)
 def main():
