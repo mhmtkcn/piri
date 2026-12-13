@@ -5,7 +5,7 @@
   --text: #e6ebf5;
   --muted: #8a96b3;
   --cable: #2fd3c6;
-  --landing: #f5c542;
+  --landing: #14b8a6;
   --fac: #3185e6;
   --ix: #b56aee;
   --fibre: #ff9f43;
@@ -44,7 +44,9 @@ legend { color: var(--muted); font-size: 12px; text-transform: uppercase; letter
 .sw { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; }
 .sw-cable { background: var(--cable); border-radius: 2px; height: 3px; width: 16px; }
 .sw-fibre { background: var(--fibre); border-radius: 2px; height: 3px; width: 16px; }
-.sw-landing { background: var(--landing); }
+.sw-landing,.sw-advanced { background: transparent; display:inline-flex; align-items:center; justify-content:center; }
+.facility-symbol-key { display:flex; align-items:center; gap:5px; }
+.facility-symbol-key .sw { flex-shrink:0; }
 .sw-fac { background: var(--fac); border-radius: 1px; outline: 1px solid var(--text); outline-offset: -1px; }
 .sw-ix { background: var(--ix); border-radius: 0; transform: rotate(45deg) scale(.82); outline: 1px solid var(--text); outline-offset: -1px; }
 .sw-quake { display: inline-flex; align-items:center; justify-content:center; width: 15px; height: 15px; }
