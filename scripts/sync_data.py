@@ -15,7 +15,7 @@ import tempfile
 
 from canonical import ROOT,SOURCES,SUPPLEMENTS,write as canonical_write
 from data_release import encoded,inventory,release_id,verify as verify_bundle
-from observation_delivery import FILES,read,validate,prefer,put,atomic_bytes,timestamp,MAX_BYTES
+from observation_delivery import FILES,read,validate,prefer,put,atomic_bytes,timestamp,MAX_BYTES,check_freshness
 from public_assets import safe,REQUIRED
 from publish_release import exchange,retain_tiles,revision,live_check
 from check_tiles_live import request
@@ -51,31 +51,15 @@ def source_bytes(root,ref,source,rel):
     if source is not None:
         return (source/rel).read_bytes() if safe(source,rel) else None
     # Read data at a single pinned commit; never execute code from the incoming ref.
-    p=subprocess.run(['git','-C',str(root),'show',ref+':'+rel],capture_output=True)
-    if p.returncode:
+    tree=subprocess.check_output(['git','-C',str(root),'ls-tree',ref,'--',rel],text=True).strip()
+    if not tree:
         return None
+    if not tree.startswith('100') or ' blob ' not in tree:
+        raise ValueError('Source path is not a regular Git blob: '+rel)
+    p=subprocess.run(['git','-C',str(root),'show',ref+':'+rel],capture_output=True,check=True)
     if len(p.stdout)>MAX_BYTES:
         raise ValueError('Source snapshot too large: '+rel)
     return p.stdout
-
-
-def check_freshness(group,new,old):
-    def get(root,rel):
-        return json.loads((root/rel).read_text()) if safe(root,rel) else {}
-    def not_older(label,a,b):
-        if b and (not a or timestamp(a)<timestamp(b)):
-            raise ValueError('Refusing older or unknown '+label+'; refresh input first')
-    if group=='core':
-        a,b=get(new,'data/meta.json'),get(old,'data/meta.json')
-        for key in ('PeeringDB','TeleGeography','AfTerFibre'):
-            def last(d):
-                if key in d.get('last_success',{}):
-                    return d['last_success'][key]
-                return None if key in d.get('stale',[]) else d.get('updated')
-            not_older(key,last(a),last(b))
-    elif group=='network':
-        a,b=get(new,'data/network-catalog.json'),get(old,'data/network-catalog.json')
-        not_older('network catalog',a.get('observed_at'),b.get('observed_at'))
 
 
 def prepare(group,out,live,root=ROOT,ref=None,source=None,tippecanoe=None):
@@ -85,6 +69,7 @@ def prepare(group,out,live,root=ROOT,ref=None,source=None,tippecanoe=None):
     if source is None:
         if not ref or not re.fullmatch('[a-f0-9]{40}',ref):
             raise ValueError('A pinned Git commit or explicit snapshot directory is required')
+        subprocess.run(['git','-C',str(root),'cat-file','-e',ref+'^{commit}'],check=True)
     else:
         source=pathlib.Path(source)
         if (source/'manifest.json').is_file():
@@ -205,9 +190,9 @@ def publish(prepared,live,url,verify=verify_http):
         raise ValueError('Invalid release plan')
     if not all(allowed(group,p) and safe(prepared,p) for p in files) or hashes(prepared,files)!=files:
         raise ValueError('Invalid data payload or SHA-256 mismatch')
-    if group=='core' and not CORE_REQUIRED|CANONICAL <= set(files):
+    if group=='core' and not (CORE_REQUIRED|CANONICAL) <= set(files):
         raise ValueError('Incomplete core payload')
-    if group=='network' and not NETWORK|{'data/network-search.json'} <= set(files):
+    if group=='network' and not (NETWORK|{'data/network-search.json'}) <= set(files):
         raise ValueError('Incomplete network payload')
     lock=live.parent/('.'+live.name+'-publish.lock')
     with lock.open('a') as handle:
