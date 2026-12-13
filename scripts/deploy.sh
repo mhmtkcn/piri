@@ -5,14 +5,14 @@ cd "$(dirname "$0")/.."
 bash scripts/vendor_world.sh
 python3 scripts/build.py
 if [ "${PIRI_INSTALL_EARTH:-1}" = 1 ]; then python3 scripts/world_imagery.py || echo "Warning: one or more world tile caches could not be installed; existing caches retained" >&2; fi
+python3 scripts/performance.py --compress
+STAGE=$(mktemp -d)
+trap 'rm -rf "$STAGE"' EXIT
+python3 scripts/public_assets.py "$STAGE"
 sudo mkdir -p /var/www/piri
-sudo rsync -a --delete \
-  --include='/index.html' --include='/favicon.ico' --include='/icon.svg' \
-  --include='/apple-touch-icon.png' --include='/robots.txt' --include='/sitemap.xml' \
-  --include='/llms.txt' --include='/og.png' \
-  --include='/build.json' --include='/web/' --include='/web/credits.html' \
-  --include='/css/***' --include='/js/***' --include='/data/***' --include='/vendor/***' \
-  --exclude='*' ./ /var/www/piri/
+# This is the dedicated PIRI web root. Unknown files are intentionally excluded
+# from the staged release and removed from the public root, not from source.
+sudo rsync -a --delete "$STAGE/" /var/www/piri/
 # Stamp asset URLs with a content hash so browsers fetch each release fresh.
 V=$(cat css/*.css js/*.js | sha256sum | cut -c1-10)
 sudo sed -i -E "s#((css|js)/[A-Za-z0-9_-]+\.(css|js))\?v=[0-9a-f]+#\1?v=$V#g" /var/www/piri/index.html

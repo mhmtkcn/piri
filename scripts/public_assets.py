@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""Stage only intentional public assets; never copy arbitrary files from data/."""
+import argparse
+import json
+import pathlib
+import re
+import shutil
+
+ROOT=pathlib.Path(__file__).resolve().parents[1]
+REQUIRED=(
+    'index.html','css/style.css','js/app.js','js/world.js','js/city.js',
+    'vendor/maplibre-gl/maplibre-gl.js','vendor/maplibre-gl/maplibre-gl.css',
+    'vendor/maplibre-gl/LICENSE.txt','data/cables.geojson','data/facilities.geojson',
+    'data/ixps.geojson','data/fibre.geojson','data/landing-points.geojson',
+    'data/meta.json','data/cable-owners-curated.json','web/credits.html',
+)
+OPTIONAL=(
+    'favicon.ico','icon.svg','apple-touch-icon.png','og.png','robots.txt','sitemap.xml',
+    'llms.txt','build.json','vendor/maplibre-gl/VERSION',
+    'data/cable-enrichment.json','data/cable-ownership.json','data/facility-evidence.json',
+    'data/world-config.json','data/world-quakes.json','data/world-events.json',
+    'data/world-starlink.json','data/world-satellites.json','data/world-air.json','data/world-ship.json',
+)
+TILES=re.compile(r'data/(earth/([0-4])/([0-9]+)/([0-9]+)\.jpeg|terrain/([0-4])/([0-9]+)/([0-9]+)\.webp)')
+def safe(root,rel):
+    p=root/rel
+    return p.is_file() and not any((root/q).is_symlink() for q in pathlib.Path(rel).parents if str(q)!='.') and not p.is_symlink() and p.resolve().is_relative_to(root.resolve())
+def tile_path(rel):
+    m=TILES.fullmatch(rel)
+    if not m:return False
+    z,x,y=map(int,m.groups()[1:4] if m[2] is not None else m.groups()[4:7])
+    return x<2**z and y<2**z
+def candidates(root):
+    names=set(REQUIRED+OPTIONAL)
+    for name in tuple(names):
+        if name.endswith(('.js','.css','.json','.geojson')) and name!='build.json':names.add(name+'.gz')
+    for folder in ('data/earth','data/terrain'):
+        base=root/folder
+        if base.is_dir() and not base.is_symlink():
+            for p in base.rglob('*'):
+                rel=p.relative_to(root).as_posix()
+                if tile_path(rel):names.add(rel)
+    return sorted(name for name in names if safe(root,name))
+def stage(root,dest):
+    root=pathlib.Path(root);dest=pathlib.Path(dest)
+    if dest.resolve().is_relative_to(root.resolve()):raise ValueError('Stage outside source checkout')
+    names=candidates(root)
+    missing=set(REQUIRED)-set(names)
+    if missing:raise ValueError('Missing required public assets: '+', '.join(sorted(missing)))
+    if dest.exists() and any(dest.iterdir()):raise ValueError('Stage destination must be empty')
+    dest.mkdir(parents=True,exist_ok=True)
+    for name in names:
+        target=dest/name;target.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copy2(root/name,target)
+    return names
+def main():
+    a=argparse.ArgumentParser();a.add_argument('destination');args=a.parse_args()
+    names=stage(ROOT,args.destination);print('Staged',len(names),'explicitly allowed files')
+    for key in ('quakes','events','satellites','air','ship'):
+        p=pathlib.Path(args.destination)/'data'/('world-'+key+'.json')
+        if not p.is_file():print(key+': not installed');continue
+        try:
+            d=json.loads(p.read_text());print(key+':',len(d['data']['features']),'features,',d['generated_at'])
+        except (ValueError,KeyError,TypeError):print(key+': invalid snapshot')
+if __name__=='__main__':main()
