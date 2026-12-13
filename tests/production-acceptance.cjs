@@ -5,6 +5,18 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  try{
   const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
+  // Observe the map handed to the world layer without changing its data or events.
+  await page.addInitScript(()=>{
+   window.addEventListener('load',event=>{
+    const script=event.target;
+    if(script.tagName!=='SCRIPT'||!script.src.includes('/js/world.js'))return;
+    const world=window.PiriWorld,attach=world.attach;
+    world.attach=function(map,...args){
+     window.acceptanceMap=map;
+     return attach.call(this,map,...args);
+    };
+   },true);
+  });
   await page.goto('https://piri.akcin.net/',{waitUntil:'domcontentloaded',timeout:45000});
   await page.waitForFunction(()=>document.documentElement.dataset.delivery&&performance.getEntriesByName('piri-first-idle').length,{},{timeout:60000});
   console.log('Live delivery:',await page.locator('html').getAttribute('data-delivery'));
@@ -29,43 +41,39 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   assert.equal(await page.locator('[data-hazard]:checked').count(),0);
   const count=Number(nonStarlink.label.match(/\(([\d,]+)\)$/)[1].replaceAll(',',''));
   assert.equal(await page.locator('#sat-matches').textContent().then(s=>Number(s.split(' ')[0].replaceAll(',',''))),count);
-  const canvas=page.locator('#map canvas.maplibregl-canvas');
-  const findPoint=()=>canvas.evaluate(el=>{
-   const bounds=el.getBoundingClientRect();
-   const hit=(a,b,c,d)=>window.PiriWorld.hasHit([[a,b],[c,d]]);
-   function scan(x,y,w){
-    if(!hit(x,y,x+w,y+w))return null;
-    if(w<=1){
-     const px=x+.5,py=y+.5;
-     if(document.elementFromPoint(bounds.left+px,bounds.top+py)===el&&window.PiriWorld.hasHit([px,py]))
-      return {x:bounds.left+px,y:bounds.top+py};
-     return null;
-    }
-    const h=w/2;
-    return scan(x,y,h)||scan(x+h,y,h)||scan(x,y+h,h)||scan(x+h,y+h,h);
+  // Wait for the GeoJSON worker to apply the filter, then click a marker center.
+  const point=await page.waitForFunction(category=>{
+   const map=window.acceptanceMap;
+   if(!map?.isSourceLoaded('world-satellites'))return false;
+   const opts={layers:['starlink-point']};
+   const points=map.queryRenderedFeatures(opts);
+   if(!points.length||!points.every(f=>f.properties.constellation===category))return false;
+   const canvas=map.getCanvas(),rect=canvas.getBoundingClientRect();
+   for(const f of points){
+    const p=map.project(f.geometry.coordinates);
+    const x=Math.round(rect.left+p.x),y=Math.round(rect.top+p.y);
+    if(x<460||x>1050||y<150||y>650||document.elementFromPoint(x,y)!==canvas)continue;
+    const hit=map.queryRenderedFeatures([x-rect.left,y-rect.top],opts)[0];
+    if(hit?.properties.name===f.properties.name)
+     return {x,y,name:f.properties.name,id:String(f.properties.event_id),rendered:points.length};
    }
-   return scan(448,128,512)||scan(960,256,256);
+   return false;
+  },nonStarlink.value,{timeout:30000,polling:300}).then(h=>h.jsonValue()).catch(async e=>{
+   console.error('Map diagnostic:',await page.evaluate(()=>{
+    const m=window.acceptanceMap;
+    return {attached:!!m,layer:!!m?.getLayer('starlink-point'),source:m?.querySourceFeatures('world-satellites').length,
+     rendered:m?.queryRenderedFeatures({layers:['starlink-point']}).length};
+   }),errors);
+   throw e;
   });
-  const expectedName=nonStarlink.value==='oneweb'?/^ONEWEB/i:/^(?!STARLINK).+/i;
-  let selected='';
-  // MapLibre updates the source asynchronously after the UI counter changes.
-  for(let i=0;i<12;i++){
-   const point=await findPoint();
-   if(point){
-    await page.mouse.click(point.x,point.y);
-    const name=page.locator('.world-popup strong');
-    try{
-     await name.waitFor({state:'visible',timeout:1000});
-     selected=await name.innerText();
-     if(expectedName.test(selected))break;
-     await page.locator('.maplibregl-popup:has(.world-popup) .maplibregl-popup-close-button').click();
-    }catch(e){if(e.name!=='TimeoutError')throw e}
-   }
-   await page.waitForTimeout(350);
-  }
-  assert.match(selected,expectedName,'Click a rendered satellite in the filtered constellation');
-  assert.match(await page.locator('.world-popup').innerText(),/Catalog ID:\s*\d+/);
-  console.log('Live satellite map click:',selected);
+  console.log('Live filtered marker:',point);
+  assert.ok(point.name&&!/^STARLINK/i.test(point.name)&&/^\d+$/.test(point.id));
+  await page.mouse.click(point.x,point.y);
+  const popup=page.locator('.world-popup');
+  await popup.waitFor({state:'visible',timeout:5000});
+  assert.equal(await popup.locator('strong').innerText(),point.name);
+  assert.ok((await popup.innerText()).includes('Catalog ID: '+point.id));
+  console.log('Live satellite map click:',point.name,point.id);
   assert.deepEqual(errors,[]);
   console.log('Production browser acceptance passed');
  }finally{await browser.close()}
