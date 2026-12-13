@@ -47,9 +47,12 @@
     fetchJSON('data/meta.json').catch(() => null),
     fetchJSON('data/fibre.geojson').catch(() => EMPTY),
     fetchJSON('data/facility-evidence.json').catch(() => null),
-  ]).then(([cables, landing, facilities, ixps, meta, fibre, evidence]) => {
+    fetchJSON('data/cable-enrichment.json').catch(() => null),
+  ]).then(([cables, landing, facilities, ixps, meta, fibre, evidence, enrichment]) => {
     Object.assign(data, { cables, landing, facilities, ixps, meta, fibre });
     addEvidence(evidence);
+    const extras=enrichment?.records||{};
+    for(const f of cables.features){const p=f.properties, e=Object.hasOwn(extras,p.id)?extras[p.id]:null;if(e)for(const k of ['owners','suppliers','countries','rfs','rfs_year','length','notes','url','status','landing_names'])if((p[k]==null||p[k]===''||p[k]==='unknown'||(Array.isArray(p[k])&&!p[k].length))&&e[k]!=null)p[k]=e[k];}
     buildIndex();
     setCounts();
   });
@@ -132,6 +135,7 @@
     wireInteractions();
     setupFilters();
     setupThemes();
+    window.PiriWorld?.attach(map);
   });
 
   /* ---------- interactions ---------- */
@@ -150,6 +154,7 @@
     });
     map.on('click', (e) => {
       const hits = map.queryRenderedFeatures(e.point, { layers: CLICKABLE.filter((l) => map.getLayer(l)) });
+      if (window.PiriWorld?.hasHit(e.point)) return;
       if (!hits.length) { clearSelection(); return; }
       const f = hits[0];
       const kind = { ixps: 'ix', facilities: 'fac', landing: 'landing', 'cables-hit': 'cable', 'fibre-hit': 'fibre' }[f.layer.id];
@@ -196,12 +201,13 @@
         ['Length', esc(p.length)],
         ['RFS', esc(p.rfs)],
         ['Landings', p.landings],
+        ['Landing locations', esc(list(p.landing_names).join('; ') || String(p.landing_ids||'').split(',').map(id=>byKey.get('landing:'+id)?.properties.name).filter(Boolean).join('; '))],
         ['Status', esc(statusLabel(p.status || 'unknown'))],
         ['Owners', esc(list(p.owners).join(', ') || 'Not reported')],
         ['Suppliers', esc(list(p.suppliers).join(', ') || 'Not reported')],
         ['Landing countries', esc(list(p.countries).join(', '))],
         ['Notes', esc(p.notes)],
-        ['Website', p.url ? link(p.url, host(p.url)) : null],
+        ['Project website', p.url && !/telegeography|submarinecablemap\.com/i.test(p.url) ? link(p.url, host(p.url)) : null],
       ];
       if (fly) map.fitBounds(bbox(f.geometry), { padding: 60, maxZoom: 6 });
     } else if (kind === 'ix') {
