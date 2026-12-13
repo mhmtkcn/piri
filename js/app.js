@@ -25,7 +25,7 @@
     center: [10, 30],
     zoom: 1.8,
     hash: true,
-    attributionControl: { compact: true },
+    attributionControl: { compact: true, customAttribution: '<a href="web/credits.html">Data credits</a>' },
     maxTileCacheSize: 96,
     pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
   });
@@ -39,45 +39,37 @@
   let searchIndex = [];
   const byKey = new Map(); // "kind:id" -> feature
 
-  // Revalidate with the server's ETag on every load.
-  const fetchJSON = (url) => fetch(url, { cache: 'no-cache' }).then((r) => {
-    if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  // Canonical, build-time enrichment is shared by tiles, index, details and fallback.
+  const fetchJSON = async (url) => {
+    const r = await fetch(url, {cache:'no-cache',signal:AbortSignal.timeout(10000)});
+    if (!r.ok) { const e=new Error(url+': '+r.status);e.status=r.status;throw e; }
     return r.json();
-  });
-
+  };
+  const unavailable = new Set();
+  async function layerFile(key, filename) {
+    try {
+      let doc;
+      try { doc=await fetchJSON('data/canonical/'+filename); }
+      catch(e) { if(e.status!==404)throw e;doc=await fetchJSON('data/'+filename); }
+      if(doc?.type!=='FeatureCollection'||!Array.isArray(doc.features))throw Error('Invalid layer');
+      return doc;
+    } catch(e) { unavailable.add(key);console.warn('Infrastructure layer unavailable',key,e);return EMPTY; }
+  }
+  const metaPending=fetchJSON('data/meta.json').catch(()=>null);
   const geography=window.PiriTiles.prepare().then(c=>c?[c.cables,c.landing,c.facilities,c.ixps,c.fibre]:Promise.all([
-    fetchJSON('data/cables.geojson'),fetchJSON('data/landing-points.geojson'),fetchJSON('data/facilities.geojson'),fetchJSON('data/ixps.geojson'),fetchJSON('data/fibre.geojson').catch(()=>EMPTY)]));
-  const loaded = Promise.all([
-    geography,
-    fetchJSON('data/meta.json').catch(() => null),
-    fetchJSON('data/facility-evidence.json').catch(() => null),
-    fetchJSON('data/cable-enrichment.json').catch(() => null),
-    fetchJSON('data/cable-owners-curated.json').catch(() => null),
-    fetchJSON('data/cable-ownership.json').catch(() => null),
-    fetchJSON('data/cable-owners-wikidata.json').catch(() => null),
-  ]).then(([[cables, landing, facilities, ixps, fibre], meta, evidence, enrichment, curated, ownership, wikidata]) => {
-    Object.assign(data, { cables, landing, facilities, ixps, meta, fibre });
-    addEvidence(evidence);
-    const extras=enrichment?.records||{};
-    for(const f of cables.features){const p=f.properties, e=Object.hasOwn(extras,p.id)?extras[p.id]:null;if(e)for(const k of ['owners','suppliers','countries','rfs','rfs_year','length','notes','url','status','landing_names'])if((p[k]==null||p[k]===''||p[k]==='unknown'||(Array.isArray(p[k])&&!p[k].length))&&e[k]!=null)p[k]=e[k];}
-    for(const feature of cables.features){
-      const p=feature.properties, live=ownership?.records, historical=curated?.records;
-      const current=live&&Object.hasOwn(live,p.id)?live[p.id]:null;
-      const manual=historical&&Object.hasOwn(historical,p.id)?historical[p.id]:null;
-      const wiki=wikidata?.records&&Object.hasOwn(wikidata.records,p.id)?wikidata.records[p.id]:null;
-      const existing=list(p.owners);
-      if(current&&list(current.owners).length){p.owners=current.owners;p.ownership_date=current.observed_at;p.ownership_kind='Reported in weekly catalog';}
-      else if(existing.length){p.ownership_kind='Reported in stored metadata';}
-      else if(manual&&list(manual.owners).length){p.owners=manual.owners;p.ownership_date=manual.evidence_date;p.ownership_kind=manual.evidence_type;p.ownership_note=manual.ownership_note||'Reported at disclosure; current legal ownership not independently verified.';}
-      // Dated operator disclosures are primary sources; community Wikidata fills gaps after them.
-      else if(wiki&&list(wiki.owners).length){p.owners=wiki.owners;p.ownership_date=wiki.observed_at;p.ownership_kind='Wikidata reported ownership';p.ownership_note='Community-maintained ownership assertions; may be incomplete or historical. Date is retrieval, not legal verification.';}
-      if(manual&&!list(p.suppliers).length&&manual.suppliers)p.suppliers=manual.suppliers;
-      if(current&&!list(p.suppliers).length&&current.suppliers)p.suppliers=current.suppliers;
+    layerFile('cables','cables.geojson'),layerFile('landing','landing-points.geojson'),
+    layerFile('facilities','facilities.geojson'),layerFile('ixps','ixps.geojson'),layerFile('fibre','fibre.geojson')]));
+  const loaded=geography.then(([cables,landing,facilities,ixps,fibre])=>{
+    if(unavailable.size===5)throw Error('All infrastructure layers unavailable');
+    Object.assign(data,{cables,landing,facilities,ixps,fibre});
+    const known=cables.features.filter(f=>list(f.properties.owners).length).length;
+    $('owner-coverage').textContent=known.toLocaleString()+' / '+cables.features.length.toLocaleString()+' cable systems with reported ownership';
+    buildIndex();setCounts();
+    if(unavailable.size){
+      $('layer-warning').textContent='Unavailable layers: '+[...unavailable].join(', ')+'. Refresh to retry.';
+      $('layer-warning').hidden=false;
     }
-    const ownersKnown=cables.features.filter(f=>list(f.properties.owners).length).length;
-    $('owner-coverage').textContent=ownersKnown.toLocaleString()+' / '+cables.features.length.toLocaleString()+' cable systems with reported ownership';
-    buildIndex();
-    setCounts();
+    metaPending.then(meta=>{data.meta=meta;showFreshness();});
   });
 
   map.on('load', async () => {
@@ -157,6 +149,14 @@
     const delivery=window.PiriTiles.active()?'tiles':'geojson';
     document.documentElement.dataset.delivery=delivery;
     $('version').title=delivery==='tiles'?'Map data: vector tiles':'Map data: GeoJSON fallback';
+    // MapLibre's built-in attribution starts expanded; collapse after a short notice.
+    const attribution=document.querySelector('.maplibregl-ctrl-attrib');
+    if(attribution){
+      const summary=attribution.querySelector('summary');
+      let touched=false;summary?.addEventListener('click',()=>{touched=true},{once:true});
+      const collapse=()=>{if(!touched){attribution.open=false;attribution.classList.remove('maplibregl-compact-show');}};
+      setTimeout(collapse,5000);
+    }
     window.PiriMenu?.ready();
     window.PiriMenu?.counts();
   });
@@ -359,6 +359,8 @@
       if(label&&label.nodeType===3)label.textContent=label.textContent.replace('Other data centers','Data centers');
     }
     n('n-ixps', data.ixps.features.length);
+  }
+  function showFreshness(){
     if (data.meta && data.meta.updated) {
       const m=data.meta, stamps=Object.values(m.last_success||{}), known=stamps.filter(t=>t&&Number.isFinite(Date.parse(t))), stale=m.stale||[];
       const oldest=known.sort()[0], unknown=stamps.some(t=>!t);
@@ -424,18 +426,6 @@
   let visibleCables=null, visibleFacilities=null;
   function list(v){if(Array.isArray(v))return v.map(String);if(!v)return [];if(typeof v==='string'){try{const x=JSON.parse(v);if(Array.isArray(x))return x.map(String)}catch{}return v.split(',').map(x=>x.trim()).filter(Boolean)}return []}
   function statusLabel(s){return ({in_service:'In service',operational:'Operating',planned:'Planned',construction:'Under construction',retired:'Retired',unknown:'Unknown'})[s]||'Unknown'}
-  function addEvidence(doc){
-    if(!doc||!Array.isArray(doc.records))return;
-    const base=new Map(data.facilities.features.map(f=>[String(f.properties.id),f]));
-    for(const r of doc.records){
-      if(!r||!r.id||!r.name)continue;
-      const m={status:r.status||'unknown',kind:r.kind||'unknown',precision:r.precision||'unknown',confidence:r.confidence||'single',issues:r.issues||[],mw:r.mw,mw_basis:r.mw_basis};
-      if(r.source==='peeringdb'&&base.has(String(r.id).split(':')[1])){Object.assign(base.get(String(r.id).split(':')[1]).properties,m);continue}
-      if(!Array.isArray(r.coordinates)||r.coordinates.length!==2||!r.coordinates.every(Number.isFinite)||Math.abs(r.coordinates[0])>180||Math.abs(r.coordinates[1])>90||['city','region'].includes(r.precision))continue;
-      data.facilities.features.push({type:'Feature',geometry:{type:'Point',coordinates:r.coordinates},properties:{id:String(r.id),name:String(r.name),org:r.operator||'',city:r.city||'',country:r.country||'',nets:0,ixs:0,carriers:0,...m}});
-    }
-    if(doc.records.some(r=>['osm','pnnl'].includes(r.source)))document.querySelector('.credits').append(' · © OpenStreetMap contributors');
-  }
   const cableFields=['cable-status','cable-owner','cable-supplier','cable-country','cable-year'];
   const facFields=['fac-operator','fac-country','fac-status','fac-kind','fac-confidence','fac-precision'];
   function fill(id,values){const s=$(id);for(const v of [...new Set(values.filter(Boolean).map(String))].sort((a,b)=>a.localeCompare(b))){const o=document.createElement('option');o.value=v;o.textContent=v;s.append(o)}}

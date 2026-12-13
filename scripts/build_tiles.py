@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Build versioned public map geometry, compact catalog and lazy detail shards."""
 import argparse,copy,gzip,hashlib,json,math,pathlib,re,shutil,subprocess,tempfile
-ROOT=pathlib.Path(__file__).resolve().parents[1]
-SOURCES={'cables':'cables.geojson','landing':'landing-points.geojson','facilities':'facilities.geojson','ixps':'ixps.geojson','fibre':'fibre.geojson'}
+from canonical import ROOT,SOURCES,SUPPLEMENTS,write as write_canonical,facilities as evidence_facilities
 RENDER={'cables':'id name color','landing':'id name','facilities':'id name city country nets','ixps':'id name city country nets','fibre':'id name live'}
 INDEX={'cables':'id name owners suppliers countries status rfs_year rfs landing_ids',
        'landing':'id name','facilities':'id name org city country nets status kind confidence precision',
@@ -31,15 +30,6 @@ def compact(feature,kind,shard):
 def rendered(feature,kind):
     p=feature['properties']
     return {'type':'Feature','geometry':feature['geometry'],'properties':{k:p[k] for k in RENDER[kind].split() if k in p}}
-def evidence_facilities(features,doc):
-    result=list(features)
-    for r in doc.get('records',[]):
-        if not r or not r.get('id') or not r.get('name'):continue
-        if r.get('source')=='peeringdb' and any(str(f['properties']['id'])==str(r['id']).split(':')[-1] for f in features):continue
-        c=r.get('coordinates')
-        if not isinstance(c,list) or len(c)!=2 or not all(isinstance(v,(float,int)) and math.isfinite(v) for v in c) or abs(c[0])>180 or abs(c[1])>90 or r.get('precision') in ('city','region'):continue
-        result.append({'type':'Feature','geometry':{'type':'Point','coordinates':c},'properties':{'id':str(r['id']),'name':str(r['name']),'city':r.get('city') or '', 'country':r.get('country') or '', 'nets':0}})
-    return result
 def verify_archive(path):
     with path.open('rb') as f:h=f.read(127)
     if len(h)!=127 or h[:8]!=b'PMTiles\x03' or h[99]!=1:raise ValueError('Invalid PMTiles v3 MVT archive '+str(path))
@@ -47,9 +37,10 @@ def verify_archive(path):
 def build(root,tippecanoe):
     data=root/'data';target=data/'tiled';target.mkdir(exist_ok=True)
     inputs=[data/x for x in SOURCES.values()]
-    evidence=data/'facility-evidence.json'
-    if evidence.exists():inputs.append(evidence)
+    docs=write_canonical(root)
+    inputs=[data/'canonical'/x for x in SOURCES.values()]
     sha=hashlib.sha256(pathlib.Path(__file__).read_bytes())
+    sha.update((pathlib.Path(__file__).parent/'canonical.py').read_bytes())
     for p in inputs:sha.update(p.name.encode());sha.update(p.read_bytes())
     revision=sha.hexdigest()[:20];dest=target/revision
     manifest={'schema':1,'revision':revision,'layers':{},'catalog':f'/data/tiled/{revision}/catalog.json'}
@@ -58,7 +49,7 @@ def build(root,tippecanoe):
         with tempfile.TemporaryDirectory(dir=target,prefix='.build-') as tmp:
             out=pathlib.Path(tmp)/'release';out.mkdir();catalog={}
             for kind,filename in SOURCES.items():
-                features=json.loads((data/filename).read_text())['features']
+                features=docs[kind]['features']
                 if not features:raise ValueError('Empty layer '+kind)
                 compacted=[]
                 for start in range(0,len(features),128):
@@ -67,7 +58,6 @@ def build(root,tippecanoe):
                     dump(out/'details'/kind/f'{shard}.json',{str(f['properties']['id']):f['properties'] for f in group})
                 catalog[kind]=fc(compacted)
                 geometry=features
-                if kind=='facilities' and evidence.exists():geometry=evidence_facilities(features,json.loads(evidence.read_text()))
                 src=pathlib.Path(tmp)/(kind+'.geojson')
                 src.write_text(json.dumps(fc([rendered(f,kind) for f in geometry]),separators=(',',':')))
                 archive=out/(kind+'.pmtiles')

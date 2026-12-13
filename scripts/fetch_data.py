@@ -273,17 +273,7 @@ def afterfibre():
     return features
 
 
-def validate_snapshot(new, previous):
-    """Reject empty or suspiciously truncated layers; preserve the last good copy."""
-    if not isinstance(new, list) or not new:
-        raise ValueError("Empty or invalid snapshot")
-    if previous and len(new) < len(previous) * 0.7:
-        raise ValueError("Snapshot lost more than 30% of records; review before replacing")
-    if any(not isinstance(f, dict) or f.get("type") != "Feature" or
-           not isinstance(f.get("properties"), dict) or not f.get("geometry")
-           for f in new):
-        raise ValueError("Invalid GeoJSON feature")
-    return new
+from snapshot_validation import validate_snapshot, validate_links
 
 
 def main():
@@ -315,6 +305,10 @@ def main():
                 path = OUT / filename
                 previous = json.loads(path.read_text())["features"] if path.exists() else []
                 validate_snapshot(layer, previous)
+            if name == 'PeeringDB':
+                validate_links(result[1], result[0], 'facs')
+            elif name == 'TeleGeography':
+                validate_links(result[0], result[1], 'landing_ids')
             freshness[name] = attempt_time
             return result
         except Exception as e:  # noqa: BLE001
