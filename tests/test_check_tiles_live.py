@@ -104,8 +104,10 @@ class Unreachable(unittest.TestCase):
 class DeployScript(unittest.TestCase):
     def test_deploy_runs_the_live_check(self):
         script = (ROOT / 'scripts' / 'deploy.sh').read_text()
-        self.assertIn('check_tiles_live.py', script)
+        self.assertIn('scripts/publish_release.py', script)
+        self.assertIn('scripts/verify_tiles.py', script)
         self.assertIn('PIRI_TILES_STRICT', script)
+        self.assertLess(script.index('scripts/verify_tiles.py'), script.index('scripts/publish_release.py'))
 
 
 class MenuShowsNoDeliveryJargon(unittest.TestCase):

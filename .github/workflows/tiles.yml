@@ -14,7 +14,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: sudo apt-get update && sudo apt-get install -y build-essential libsqlite3-dev zlib1g-dev
+      - name: Install Ubuntu build dependencies
+        run: |
+          # These dependencies are all in Ubuntu; unrelated vendor repositories
+          # can fail independently and are not required for this job.
+          sudo apt-get update -o Dir::Etc::sourceparts=- -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources
+          sudo apt-get install -y -o Dir::Etc::sourceparts=- -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources build-essential libsqlite3-dev zlib1g-dev
       - uses: actions/cache@v4
         with:
           path: .tile-tools
@@ -24,7 +29,15 @@ jobs:
       - run: python scripts/verify_tiles.py
       - run: bash scripts/vendor_world.sh
       - run: npm install --no-save --no-package-lock playwright@1.56.1
-      - run: npx playwright install --with-deps chromium
+      - name: Install Chromium dependencies from Ubuntu sources
+        run: |
+          # Playwright invokes apt-get itself; isolate its dependency installation
+          # from vendor feeds for this step and restore the runner config afterward.
+          sudo mkdir -p /tmp/piri-vendor-apt-sources
+          sudo find /etc/apt/sources.list.d -maxdepth 1 -type f ! -name ubuntu.sources \
+            \( -name '*.list' -o -name '*.sources' \) -exec mv -t /tmp/piri-vendor-apt-sources/ {} +
+          trap 'sudo find /tmp/piri-vendor-apt-sources -maxdepth 1 -type f -exec mv -t /etc/apt/sources.list.d/ {} +' EXIT
+          npx playwright install --with-deps chromium
       - run: node tests/browser-tiles.cjs
       - uses: actions/upload-artifact@v4
         with:

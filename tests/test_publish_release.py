@@ -93,3 +93,30 @@ class PublishTests(unittest.TestCase):
             retain_tiles(old, new, now=now)
             self.assertEqual({p.name for p in (new / 'data/tiled').iterdir()},
                              {c * 20 for c in '23ab'})
+
+
+class LiveVerificationTests(unittest.TestCase):
+    def test_expected_build_and_tile_revision_are_checked(self):
+        from unittest.mock import patch
+        from publish_release import live_check
+        expected = {'version': 'new', 'built_at': 'now'}
+        with patch('publish_release.request', side_effect=[(200, {}, json.dumps(expected).encode()), (200, {}, b'html')]) as request, patch('publish_release.check', return_value=[]) as check:
+            live_check('https://example.test', expected, 'a' * 20)
+            self.assertEqual(request.call_count, 2)
+            check.assert_called_once_with('https://example.test/', 'a' * 20)
+
+    def test_wrong_build_fails_even_with_tile_fallback(self):
+        from unittest.mock import patch
+        from publish_release import live_check
+        with patch('publish_release.request', return_value=(200, {}, b'{}')), patch('publish_release.check') as check:
+            with self.assertRaisesRegex(RuntimeError, 'does not match'):
+                live_check('https://example.test', {'version': 'new'}, 'a' * 20, strict=False)
+            check.assert_not_called()
+
+    def test_bad_tile_check_fails_in_strict_mode(self):
+        from unittest.mock import patch
+        from publish_release import live_check
+        expected = {'version': 'new'}
+        with patch('publish_release.request', side_effect=[(200, {}, json.dumps(expected).encode()), (200, {}, b'html')]), patch('publish_release.check', return_value=['bad range']):
+            with self.assertRaisesRegex(RuntimeError, 'bad range'):
+                live_check('https://example.test', expected, 'a' * 20)
