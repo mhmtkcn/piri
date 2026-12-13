@@ -79,6 +79,9 @@ def build(root,tippecanoe):
     for k in SOURCES:verify_archive(dest/(k+'.pmtiles'))
     if not (dest/'catalog.json').is_file():raise ValueError('Missing compact catalog')
     p=data/'tile-manifest.json';tmp=p.with_suffix('.tmp');tmp.write_text(json.dumps(manifest,separators=(',',':')));tmp.replace(p)
+    # Keep the current release and the two newest others; older ones are never served.
+    old=sorted((d for d in target.iterdir() if d.is_dir() and re.fullmatch('[a-f0-9]{20}',d.name) and d!=dest),key=lambda d:d.stat().st_mtime,reverse=True)
+    for d in old[2:]:shutil.rmtree(d)
     print('Tile revision',revision,'catalog bytes',(dest/'catalog.json').stat().st_size)
     return manifest
 def main():
