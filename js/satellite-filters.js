@@ -22,6 +22,11 @@ function match(p,q){
  const needle=(q.search||'').trim().toLowerCase();
  return !needle||[p.name,p.event_id,p.operator,p.model,p.bus].join(' ').toLowerCase().includes(needle);
 }
-const api={names,constellation,enrich,match};
+function acceptsSnapshot(previous,next,isSatellite=false){
+ if(!Array.isArray(next?.data?.features)||!Number.isFinite(Date.parse(next.generated_at)))return false;
+ if(!previous)return true;
+ return Date.parse(next.generated_at)>=Date.parse(previous.generated_at)&&(!isSatellite||previous.catalog_group!=='active'||next.catalog_group==='active');
+}
+const api={names,constellation,enrich,match,acceptsSnapshot};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else window.PiriSatelliteFilters=api;
 })();
