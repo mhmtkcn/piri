@@ -65,8 +65,9 @@
     <label class="checkline"><input type="checkbox" data-hazard="volcanoes"> 🟣 Volcanoes</label>
     <label class="checkline"><input type="checkbox" data-hazard="landslides"> Landslides</label>
     <label class="checkline"><input type="checkbox" data-hazard="other"> Other natural events</label>
-    <label class="checkline"><input type="checkbox" id="satellites"> Starlink estimated positions</label>
-    <label class="checkline"><input type="checkbox" id="all-satellites"> All catalogued active satellites</label>
+    <label class="checkline"><input type="checkbox" id="satellites"> Satellites — estimated positions</label>
+    <label for="satellite-category">Satellite category<select id="satellite-category" disabled><option value="all">All catalogued active satellites</option><option value="starlink">Starlink</option><option value="oneweb">OneWeb</option><option value="kuiper">Amazon Leo / Kuiper</option><option value="iridium">Iridium</option><option value="globalstar">Globalstar</option><option value="other">Other catalogued satellites</option></select></label>
+    <p class="world-note" id="satellite-coverage" hidden></p>
     <label class="checkline"><input type="checkbox" id="air-traffic"> Aircraft traffic density (historical)</label>
     <label class="checkline"><input type="checkbox" id="ship-traffic"> Shipping traffic density (historical)</label>
     <label>Event age<select id="hazard-age"><option value="7">Last 7 days</option><option value="1">Last 24 hours</option><option value="3">Last 3 days</option></select></label>

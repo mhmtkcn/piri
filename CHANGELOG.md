@@ -4,6 +4,8 @@ What changed in each piri release, newest first. Dates are UTC. Data credits for
 
 ## v0.6.6 (2026-12-13)
 
+- Unified satellite overlay with constellation categories, snapshot coverage label and counts. Active catalogue collection by default with existing request cooldown; no extra upstream calls from visitors.
+
 - Blue square data centers, violet diamond exchanges, red seismic-wave earthquake markers, and gold circular landing stations. Matching legends and local contrast-outlined sprites.
 - Automated historical aircraft and maritime density imports, with compact one-degree grids and no individual positions or tracking identifiers. Actual data availability depends on successful collection and deployment.
 
