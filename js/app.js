@@ -186,6 +186,7 @@
 
     document.querySelectorAll('#layers input').forEach((cb) => {
       cb.addEventListener('change', () => {
+        if(['facilities','advanced'].includes(cb.dataset.layer)){filterFacilities();return;}
         LAYER_GROUPS[cb.dataset.layer].forEach((id) =>
           map.setLayoutProperty(id, 'visibility', cb.checked ? 'visible' : 'none'));
       });
@@ -348,7 +349,8 @@
     n('n-cables', data.cables.features.length);
     n('n-landing', data.landing.features.length);
     n('n-fibre', data.fibre.features.length);
-    n('n-facilities', data.facilities.features.length);
+    n('n-facilities', data.facilities.features.filter(f=>!window.PiriMarkers.isAdvanced(f.properties.kind)).length);
+    n('n-advanced', data.facilities.features.filter(f=>window.PiriMarkers.isAdvanced(f.properties.kind)).length);
     n('n-ixps', data.ixps.features.length);
     if (data.meta && data.meta.updated) {
       const m=data.meta, stamps=Object.values(m.last_success||{}), known=stamps.filter(t=>t&&Number.isFinite(Date.parse(t))), stale=m.stale||[];
@@ -442,11 +444,14 @@
   }
   function filterFacilities(){if(!map.getSource('facilities'))return;
     const [o,c,s,k,conf,prec]=facFields.map(k=>$(k).value);
-    const features=data.facilities.features.filter(f=>{const p=f.properties;return(!o||p.org===o)&&(!c||p.country===c)&&statusMatch(s,p.status||'unknown')&&(!k||k===(p.kind||'unknown'))&&(!conf||conf===(p.confidence||'single'))&&(!prec||prec===(p.precision||'unknown'))&&(!$('fac-area').checked||map.getBounds().contains(f.geometry.coordinates))});
+    const regular=document.querySelector('[data-layer="facilities"]').checked,advanced=document.querySelector('[data-layer="advanced"]').checked;
+    const features=data.facilities.features.filter(f=>{const p=f.properties;return(window.PiriMarkers.isAdvanced(p.kind)?advanced:regular)&&(!o||p.org===o)&&(!c||p.country===c)&&statusMatch(s,p.status||'unknown')&&(!k||k===(p.kind||'unknown'))&&(!conf||conf===(p.confidence||'single'))&&(!prec||prec===(p.precision||'unknown'))&&(!$('fac-area').checked||map.getBounds().contains(f.geometry.coordinates))});
     visibleFacilities=new Set(features.map(f=>f.properties.id));
-    const active=[o,c,s,k,conf,prec].some(Boolean)||$('fac-area').checked;
+    const active=[o,c,s,k,conf,prec].some(Boolean)||$('fac-area').checked||!regular||!advanced;
     map.setFilter('facilities',active?['in',['get','id'],['literal',[...visibleFacilities]]]:null);
-    $('n-facilities').textContent=features.length.toLocaleString();$('fac-matches').textContent=features.length.toLocaleString()+' of '+data.facilities.features.length.toLocaleString()+' mapped observations (not unique sites)';
+    const nAdvanced=features.filter(f=>window.PiriMarkers.isAdvanced(f.properties.kind)).length;
+    $('n-facilities').textContent=(features.length-nAdvanced).toLocaleString();$('n-advanced').textContent=nAdvanced.toLocaleString();
+    if(!regular&&!advanced)map.setLayoutProperty('facilities-hl','visibility','none');else map.setLayoutProperty('facilities-hl','visibility','visible');$('fac-matches').textContent=features.length.toLocaleString()+' of '+data.facilities.features.length.toLocaleString()+' mapped observations (not unique sites)';
     if(q.value)runSearch();
   }
   function setupFilters(){
