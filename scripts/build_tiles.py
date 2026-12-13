@@ -3,9 +3,9 @@
 import argparse,copy,gzip,hashlib,json,math,os,pathlib,re,shutil,subprocess,tempfile
 from canonical import ROOT,SOURCES,SUPPLEMENTS,write as write_canonical,facilities as evidence_facilities
 RENDER={'cables':'id name color','landing':'id name','facilities':'id name city country nets','ixps':'id name city country nets','fibre':'id name live'}
-INDEX={'cables':'id name owners suppliers countries status rfs_year rfs landing_ids',
-       'landing':'id name','facilities':'id name org city country nets status kind confidence precision',
-       'ixps':'id name long city country nets facs','fibre':'id name owner_name phase_name country live'}
+INDEX={'cables':'id name owners suppliers countries status rfs_year rfs landing_ids reported_country_codes linked_landing_country_codes landing_country_codes',
+       'landing':'id name country_code','facilities':'id name org city country country_code nets status kind confidence precision',
+       'ixps':'id name long city country country_code nets facs','fibre':'id name owner_name phase_name country country_code live'}
 def dump(path,doc):
     path.parent.mkdir(parents=True,exist_ok=True)
     raw=json.dumps(doc,separators=(',',':'),ensure_ascii=False,allow_nan=False).encode()
@@ -69,6 +69,7 @@ def build(root,tippecanoe):
     sha.update(builder_version)
     sha.update((pathlib.Path(__file__).parent/'canonical.py').read_bytes())
     sha.update((pathlib.Path(__file__).parent/'entity_identity.py').read_bytes())
+    sha.update((pathlib.Path(__file__).parent/'country_codes.py').read_bytes())
     for p in inputs:sha.update(p.name.encode());sha.update(p.read_bytes())
     revision=sha.hexdigest()[:20];dest=target/revision
     manifest={'schema':1,'revision':revision,'layers':{},'catalog':f'/data/tiled/{revision}/catalog.json'}

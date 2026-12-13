@@ -1,5 +1,6 @@
 """Explicit source-label normalization for coverage reports only; no geocoding."""
 import unicodedata
+import json
 
 CODES=set("AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW XK".split())
 LABELS={
@@ -287,3 +288,41 @@ def landing_country(name):
         code=ALIASES.get(key(value))
         if code:return code
     return None
+
+def values(raw):
+    if isinstance(raw,list):return raw
+    if not isinstance(raw,str) or not raw.strip():return []
+    try:
+        decoded=json.loads(raw)
+        if isinstance(decoded,list):return decoded
+    except ValueError:pass
+    # Compound country labels contain commas, so try the whole label first.
+    if country_code(raw):return [raw]
+    return [v.strip() for v in raw.split(',') if v.strip()]
+
+def normalized_country(kind,p):
+    return country_code(p.get('country')) or (landing_country(p.get('name')) if kind=='landing' and not p.get('country') else None)
+
+def landing_index(docs):
+    return {str(f['properties']['id']):normalized_country('landing',f['properties'])
+            for f in docs.get('landing',{}).get('features',[])}
+
+def cable_country_evidence(p,index):
+    reported={c for v in values(p.get('countries')) if (c:=country_code(v))}
+    linked={c for v in values(p.get('landing_ids')) if (c:=index.get(str(v)))}
+    return sorted(reported),sorted(linked)
+
+def annotate_countries(docs):
+    """Derived fields only; preserve source labels and explicit relationship IDs."""
+    index=landing_index(docs)
+    for kind,doc in docs.items():
+        for f in doc['features']:
+            p=f['properties']
+            if kind=='cables':
+                reported,linked=cable_country_evidence(p,index)
+                p['reported_country_codes']=reported
+                p['linked_landing_country_codes']=linked
+                p['landing_country_codes']=sorted(set(reported)|set(linked))
+            else:
+                p['country_code']=normalized_country(kind,p)
+    return docs
