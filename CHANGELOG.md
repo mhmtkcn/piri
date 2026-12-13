@@ -2,6 +2,11 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v0.7.0 (2026-12-13)
+
+- Versioned PMTiles archives for each core infrastructure layer, compact global search and filter catalog, lazy full record detail shards, and same-origin HTTP range validation with GeoJSON fallback.
+- Deployment builds locally from canonical snapshots; the generated tile files are not committed to Git. The map reports its delivery mode. Production performance and real map rendering still require verification.
+
 ## v0.6.7 (2026-12-13)
 
 - **More room for the map.** Hide the menu with ‹ and the map fills the screen; bring it back with **☰ Explore**. On phones the menu is a compact drawer at the bottom.
