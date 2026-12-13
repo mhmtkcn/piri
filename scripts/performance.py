@@ -22,7 +22,7 @@ OPTIONAL_STARTUP=(
 )
 ON_DEMAND=(
     'data/world-quakes.json','data/world-events.json','data/world-starlink.json',
-    'data/world-satellites.json','data/satellite-metadata.json','data/world-air.json','data/world-ship.json','data/network-catalog.json',
+    'data/world-satellites.json','data/satellite-metadata.json','data/network-catalog.json',
 )
 # Initial conservative ceilings, not claims of measured browser transfer.
 # Reduce them after vector tiling, rather than silently expanding them.
