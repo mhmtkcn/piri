@@ -25,7 +25,8 @@
 <tr><td>Subsea cables and landing stations</td><td>© <a href="https://www.submarinecablemap.com/">TeleGeography Submarine Cable Map</a></td><td><a href="https://creativecommons.org/licenses/by-nc-sa/3.0/">CC BY-NC-SA 3.0</a> (non-commercial)</td><td>Weekly</td></tr>
 <tr><td>Terrestrial fibre in Africa</td><td>© <a href="https://afterfibre.opentelecomdata.org/">AfTerFibre</a> contributors, started by Steve Song</td><td><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></td><td>Weekly</td></tr>
 <tr><td>Base map (day and night) and 3D buildings</td><td><a href="https://openfreemap.org/">OpenFreeMap</a>, © <a href="https://openmaptiles.org/">OpenMapTiles</a>, data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></td><td><a href="https://opendatacommons.org/licenses/odbl/">ODbL 1.0</a></td><td>Live</td></tr>
-<tr><td>Who owns 12 of the cables</td><td>Public disclosures by Google Cloud, Meta Engineering, Telxius, Seaborn Networks and Global Cloud Xchange; references kept in <a href="https://github.com/mhmtkcn/piri/blob/main/data/cable-owners-curated.json">cable-owners-curated.json</a></td><td>Reported observations, not legal title</td><td>Reviewed 2026-12-12</td></tr>
+<tr><td>Cable ownership: operator disclosures</td><td>Public disclosures by cable operators and owners, including Google Cloud, Meta Engineering, Telxius, Seaborn Networks and Global Cloud Xchange; references kept in <a href="https://github.com/mhmtkcn/piri/blob/main/data/cable-owners-curated.json">cable-owners-curated.json</a></td><td>Reported observations, not legal title</td><td>Reviewed by hand</td></tr>
+<tr><td>Cable ownership: open catalogue</td><td><a href="https://www.wikidata.org/">Wikidata</a> contributors, matched by exact Submarine Cable Map ID; used where no operator disclosure exists</td><td><a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a></td><td>Weekly</td></tr>
 <tr><td>Earth imagery view</td><td>NASA Blue Marble: Next Generation, from <a href="https://earthobservatory.nasa.gov/">NASA Earth Observatory</a> via <a href="https://www.earthdata.nasa.gov/gibs">NASA GIBS</a> (ESDIS)</td><td>NASA imagery, no copyright; credit requested</td><td>Fixed historical imagery</td></tr>
 <tr><td>Terrain view</td><td><a href="https://mapterhorn.com/attribution/">Mapterhorn and its underlying elevation data contributors</a></td><td>See <a href="https://mapterhorn.com/attribution/">Mapterhorn attribution</a></td><td>Installed on deploy</td></tr>
 <tr><td>Earthquakes</td><td><a href="https://earthquake.usgs.gov/">U.S. Geological Survey</a> earthquake feeds</td><td>US public domain</td><td>Every 30 minutes</td></tr>
@@ -33,10 +34,10 @@
 </tbody>
 </table>
 
-<h2>Used only when switched on</h2>
-<p>These appear on the map only once the operator has confirmed the provider's terms and enabled them.</p>
+<h2>Optional or enabled by the operator</h2>
+<p>These appear only when you switch them on, or once the operator has confirmed the provider's terms and enabled them.</p>
 <ul>
-<li>Satellite and Starlink positions: estimates from <a href="https://celestrak.org/">CelesTrak</a> orbital data, propagated with SGP4. Not live telemetry or service coverage.</li>
+<li>Starlink positions: estimates from <a href="https://celestrak.org/">CelesTrak</a> orbital data, propagated with SGP4, collected at most every two hours and shown only when you switch the layer on. Other active satellites appear only once the operator enables them. Not live telemetry or service coverage.</li>
 <li>Extra subsea cable details: <a href="https://github.com/Tristan-Hotham/submarine-cables">Tristan Hotham, <i>The Internet’s Seabed</i></a>, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, itself derived from TeleGeography.</li>
 <li>Aviation and shipping density: historical aggregates from <a href="https://www.adsb.lol/docs/open-data/historical">adsb.lol</a> (ODbL 1.0), <a href="https://datacatalog.worldbank.org/search/dataset/0037580/global-shipping-traffic-density">World Bank / IMF Global Shipping Traffic Density</a> (CC BY 4.0, 2015–2021) or NOAA AccessAIS (public domain). Never individual vehicles or live tracks.</li>
 <li>Reconciled facility records: <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL 1.0), <a href="https://epoch.ai/data/ai-data-centers">Epoch AI data centers</a> (CC BY 4.0) and <a href="https://www.wikidata.org/">Wikidata</a> (CC0).</li>
@@ -49,6 +50,5 @@
 <p>Positions and records are only as good as their sources. Facility locations and cable routes are often approximate, and "planned" does not mean "under construction". Records matched across sources are candidate matches, not certified sites, so counts of observations are not counts of unique buildings. Hazard markers are past observations, not forecasts.</p>
 <p>Spotted a mistake? <a href="https://github.com/mhmtkcn/piri/issues/new?template=feedback.yml">Tell us</a>, or better, fix it at the source (PeeringDB, AfTerFibre, OpenStreetMap) so everyone benefits.</p>
 <h2>Curated cable ownership evidence</h2><p>Reported ownership observations from Google Cloud, Meta Engineering, Telxius, Seaborn Networks and Global Cloud Xchange. References are retained in <code>data/cable-owners-curated.json</code>. Historic or partial disclosures are not proof of current legal title.</p>
-<h2>Open cable ownership</h2><p>Additional reported ownership assertions from <a href="https://www.wikidata.org/">Wikidata</a> (CC0), joined using the Submarine Cable Map ID. Retrieval dates are not proof of present legal title.</p>
 </body>
 </html>
