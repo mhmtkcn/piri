@@ -7,15 +7,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   page.on('pageerror',e=>errors.push(e.message));
   // Observe the map handed to the world layer without changing its data or events.
   await page.addInitScript(()=>{
-   window.addEventListener('load',event=>{
-    const script=event.target;
-    if(script.tagName!=='SCRIPT'||!script.src.includes('/js/world.js'))return;
-    const world=window.PiriWorld,attach=world.attach;
+   Object.defineProperty(window,'PiriWorld',{configurable:true,set(world){
+    Object.defineProperty(window,'PiriWorld',{value:world,writable:true,enumerable:true,configurable:true});
+    const attach=world.attach;
     world.attach=function(map,...args){
      window.acceptanceMap=map;
+     world.attach=attach;
      return attach.call(this,map,...args);
     };
-   },true);
+   }});
   });
   await page.goto('https://piri.akcin.net/',{waitUntil:'domcontentloaded',timeout:45000});
   await page.waitForFunction(()=>document.documentElement.dataset.delivery&&performance.getEntriesByName('piri-first-idle').length,{},{timeout:60000});
@@ -46,7 +46,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    const map=window.acceptanceMap;
    if(!map?.isSourceLoaded('world-satellites'))return false;
    const opts={layers:['starlink-point']};
-   const points=map.queryRenderedFeatures(opts);
+   const points=map.queryRenderedFeatures(undefined,opts);
    if(!points.length||!points.every(f=>f.properties.constellation===category))return false;
    const canvas=map.getCanvas(),rect=canvas.getBoundingClientRect();
    for(const f of points){
@@ -62,7 +62,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    console.error('Map diagnostic:',await page.evaluate(()=>{
     const m=window.acceptanceMap;
     return {attached:!!m,layer:!!m?.getLayer('starlink-point'),source:m?.querySourceFeatures('world-satellites').length,
-     rendered:m?.queryRenderedFeatures({layers:['starlink-point']}).length};
+     rendered:m?.queryRenderedFeatures(undefined,{layers:['starlink-point']}).length};
    }),errors);
    throw e;
   });
