@@ -1,0 +1,32 @@
+name: Production acceptance (read-only)
+on:
+  push:
+    branches: [qa/production-acceptance]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  http:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Public deployed build and data
+        run: |
+          python3 scripts/production_acceptance.py
+      - name: Core and optional observations
+        if: always()
+        run: python3 scripts/check_health.py --require-world
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/production-acceptance.cjs
