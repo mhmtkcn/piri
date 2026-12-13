@@ -3,19 +3,28 @@
 'use strict';
 const styles={
  facility:{id:'piri-dc-square',color:'#3185e6',shape:'square'},
+ advanced:{id:'piri-advanced-hexagon',color:'#e5a538',shape:'hexagon'},
+ landing:{id:'piri-landing-anchor',color:'#14b8a6',shape:'circle'},
  exchange:{id:'piri-ix-diamond',color:'#b56aee',shape:'diamond'},
  earthquake:{id:'piri-quake-seismic',color:'#ef4444',shape:'seismic'}
 };
 function contains(shape,x,y,r){
  if(shape==='square')return Math.max(Math.abs(x),Math.abs(y))<=r*.78;
  if(shape==='diamond')return Math.abs(x)+Math.abs(y)<=r;
- if(shape==='seismic')return x*x+y*y<=r*r;
+ if(shape==='hexagon')return Math.abs(x)<=r*.866 && Math.abs(y)+Math.abs(x)/Math.sqrt(3)<=r;
+ if(shape==='seismic'||shape==='circle')return x*x+y*y<=r*r;
  return false;
 }
 // Seismic pulse: a white zig-zag inside a red outlined disk.
 function pulse(x,y){
  const points=[[-.64,0],[-.34,0],[-.17,-.40],[.04,.43],[.24,-.25],[.38,0],[.64,0]];
  return points.slice(1).some((b,i)=>{const a=points[i],dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy)));return Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy)<.082});
+}
+function glyph(kind,x,y){
+ if(kind==='earthquake')return pulse(x,y);
+ if(kind==='facility'||kind==='advanced')return Math.abs(x)<.36&&[-.25,0,.25].some(v=>Math.abs(y-v)<.055);
+ if(kind==='landing')return (Math.abs(Math.hypot(x,y+.37)-.105)<.045)||(Math.abs(x)<.05&&y>-.28&&y<.43)||(Math.abs(y+.12)<.05&&Math.abs(x)<.23)||(y>.06&&Math.abs(Math.hypot(x,y-.06)-.37)<.055);
+ return false;
 }
 function image(kind){
  const style=styles[kind],width=48,height=48,data=new Uint8Array(width*height*4);
@@ -25,7 +34,7 @@ function image(kind){
   for(const oy of [.25,.75])for(const ox of [.25,.75]){
    const u=(x+ox-width/2)/(width/2),v=(y+oy-height/2)/(height/2);
    if(!contains(style.shape,u,v,.94))continue;
-   const c=contains(style.shape,u,v,.72)?(kind==='earthquake'&&pulse(u,v)?[255,255,255]:rgb):contains(style.shape,u,v,.82)?[247,250,255]:[21,32,49];
+   const c=contains(style.shape,u,v,.72)?(glyph(kind,u,v)?[255,255,255]:rgb):contains(style.shape,u,v,.82)?[247,250,255]:[21,32,49];
    n++;r+=c[0];g+=c[1];b+=c[2];
   }
   const i=(y*width+x)*4;
@@ -43,6 +52,14 @@ function layout(kind,size){
  return {'icon-image':styles[kind].id,'icon-size':size,'icon-allow-overlap':true,
   'icon-ignore-placement':true,'icon-pitch-alignment':'viewport','icon-rotation-alignment':'viewport'};
 }
-const api={styles,image,install,layout,contains};
+// Classify only explicitly reported types, never infer hyperscale from operator or network count.
+const advancedKinds=new Set(['cloud','cloud_region','hyperscale','ai','ai_campus','dedicated_ai']);
+function facilityLayout(features,size){
+ const ids=[...new Set(features.filter(f=>advancedKinds.has(f.properties.kind)&&f.properties.id!=null).map(f=>String(f.properties.id)))];
+ const l=layout('facility',size);
+ if(ids.length)l['icon-image']=['case',['in',['to-string',['get','id']],['literal',ids]],styles.advanced.id,styles.facility.id];
+ return l;
+}
+const api={styles,image,install,layout,contains,facilityLayout};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else window.PiriMarkers=api;
 })();
