@@ -4,6 +4,8 @@ What changed in each piri release, newest first. Dates are UTC. Data credits for
 
 ## v0.6.6 (2026-12-13)
 
+- Satellite catalog filters for hardware bus, operator, country, launch year, altitude and name/ID; weekly GCAT enrichment with exact catalog-ID matching and explicit unknowns.
+
 - Unified satellite overlay with constellation categories, snapshot coverage label and counts. Active catalogue collection by default with existing request cooldown; no extra upstream calls from visitors.
 
 - Blue square data centers, violet diamond exchanges, red seismic-wave earthquake markers, and gold circular landing stations. Matching legends and local contrast-outlined sprites.
