@@ -31,3 +31,5 @@ private-data/
 /data/tiled/
 /data/tile-manifest.json
 /vendor/pmtiles/
+
+/data/canonical/

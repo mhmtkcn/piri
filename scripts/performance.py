@@ -21,6 +21,7 @@ OPTIONAL_STARTUP=(
     'data/cable-ownership.json','data/cable-owners-wikidata.json','data/world-config.json',
 )
 ON_DEMAND=(
+    'data/canonical/cables.geojson','data/canonical/landing-points.geojson','data/canonical/facilities.geojson','data/canonical/ixps.geojson','data/canonical/fibre.geojson',
     'data/world-quakes.json','data/world-events.json','data/world-starlink.json',
     'data/world-satellites.json','data/satellite-metadata.json','data/network-catalog.json',
 )

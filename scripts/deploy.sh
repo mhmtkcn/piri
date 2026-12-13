@@ -7,6 +7,7 @@ exec 9>"$(git rev-parse --git-path piri-deploy.lock)"
 flock -x 9
 bash scripts/vendor_world.sh
 python3 scripts/build.py
+python3 scripts/canonical.py
 if [ "${PIRI_ENABLE_TILES:-1}" = 1 ]; then
   if bash scripts/vendor_tiles.sh && BUILDER=$(bash scripts/install_tippecanoe.sh) && python3 scripts/build_tiles.py --tippecanoe "$BUILDER" && python3 scripts/verify_tiles.py; then
     echo 'Progressive vector tiles ready'
@@ -26,6 +27,7 @@ python3 scripts/performance.py --compress
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
 python3 scripts/public_assets.py "$STAGE"
+python3 scripts/health.py "$STAGE"
 # Stamp the staged HTML, never edit the published root in place.
 V=$(cat css/*.css js/*.js | sha256sum | cut -c1-10)
 sed -i -E "s#((css|js)/[A-Za-z0-9_-]+\.(css|js))\?v=[0-9a-f]+#\1?v=$V#g" "$STAGE/index.html"
