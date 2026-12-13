@@ -9,6 +9,7 @@ What changed in each piri release, newest first. Dates are UTC. Data credits for
 - **Country profiles.** Pick a country to see its mapped data centers, exchanges, cables and African fibre routes, plus how many networks report a presence there. Cables are counted when one of their landing stations is in the country, since the cable records themselves list no countries.
 - **Where the data comes from.** A weekly job collects public PeeringDB records (networks, organizations, facilities, exchanges and who connects where). It paces its requests and checks each download, so a broken one can't replace a good one. No contact details or IP addresses are collected, and the browser loads this catalogue only when you use it. It shows reported presence, not traffic routes or business relationships.
 - A site with no map coordinates now shows a note in the menu instead of a pop-up alert.
+- The live site now updates twice a day (06:05 and 18:05 UTC) instead of every 30 minutes. Earth events are still collected every 30 minutes and appear at the next update.
 - Credits: PeeringDB is now credited for networks, organizations and exchange members too, on the credits page, in the README and in `llms.txt`.
 
 ## v0.7.1 (2026-12-13)
