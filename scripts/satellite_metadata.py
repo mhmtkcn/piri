@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Join public GCAT owner and bus metadata to the local orbital snapshot by NORAD ID."""
-import csv,datetime as dt,io,json,pathlib,re,urllib.request
+import argparse,csv,datetime as dt,io,json,pathlib,re,urllib.request
 ROOT=pathlib.Path(__file__).resolve().parents[1];OUT=ROOT/'data'
 BASE='https://planet4589.org/space/gcat/tsv/'
 CATALOGS=('cat/satcat.tsv','cat/satcat070k.tsv','cat/satcat100k.tsv','cat/satcat700M.tsv')
@@ -42,10 +42,23 @@ def fetch(path):
         raw=r.read(32_000_001)
         if len(raw)>32_000_000:raise ValueError('GCAT table too large')
         return raw
+def needs_refresh():
+    snap=OUT/'world-satellites.json';p=OUT/'satellite-metadata.json'
+    if not snap.exists():return False
+    if not p.exists():return True
+    old=json.loads(p.read_text());catalog=json.loads(snap.read_text())
+    ids={str(f['properties']['event_id']) for f in catalog['data']['features']}
+    matched=len(ids&set(old.get('records',{})))
+    age=(dt.datetime.now(dt.timezone.utc)-dt.datetime.fromisoformat(old['retrieved_at'])).total_seconds()
+    # Refresh upon full-catalog transition or weekly; avoid repeated upstream loads.
+    return age>=7*86400 or (catalog.get('catalog_group')=='active' and old.get('catalog_group')!='active')
+
 def main():
+    parser=argparse.ArgumentParser();parser.add_argument('--needs-refresh',action='store_true');args=parser.parse_args()
+    if args.needs_refresh:raise SystemExit(0 if needs_refresh() else 1)
     snap=OUT/'world-satellites.json'
     if not snap.exists():raise ValueError('Orbital snapshot must exist first')
-    known={str(f['properties']['event_id']):f['properties']['name'] for f in json.loads(snap.read_text())['data']['features']}
+    catalog=json.loads(snap.read_text());known={str(f['properties']['event_id']):f['properties']['name'] for f in catalog['data']['features']}
     orgs=list(rows(fetch('tables/orgs.tsv'),{'Code','ShortName'}))
     def cats():
         for path in CATALOGS:yield from rows(fetch(path),{'Satcat','Type','Name','Bus','Owner','State','LDate'})
@@ -56,6 +69,6 @@ def main():
         previous=json.loads(p.read_text()).get('records',{})
         overlap=set(previous)&set(known)
         if overlap and len(overlap&set(rec))<len(overlap)*.7:raise ValueError('Suspicious metadata coverage loss')
-    tmp=p.with_suffix('.tmp');tmp.write_text(json.dumps({'source':'GCAT, Jonathan McDowell','license':'CC-BY-4.0','retrieved_at':dt.datetime.now(dt.timezone.utc).isoformat(),'records':rec},ensure_ascii=False,separators=(',',':')));tmp.replace(p)
+    tmp=p.with_suffix('.tmp');tmp.write_text(json.dumps({'source':'GCAT, Jonathan McDowell','license':'CC-BY-4.0','retrieved_at':dt.datetime.now(dt.timezone.utc).isoformat(),'catalog_group':catalog.get('catalog_group','legacy'),'records':rec},ensure_ascii=False,separators=(',',':')));tmp.replace(p)
     print(len(rec),'of',len(known),'satellites matched; hardware models:',sum(bool(r.get('model')) for r in rec.values()))
 if __name__=='__main__':main()

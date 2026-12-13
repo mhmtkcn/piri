@@ -9,6 +9,8 @@ on:
       - '.github/workflows/world.yml'
       - 'scripts/world_data.py'
       - 'scripts/space_catalog.py'
+      - 'scripts/satellite_metadata.py'
+      - 'scripts/push_snapshot.sh'
 permissions:
   contents: write
 concurrency:
@@ -19,6 +21,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -32,15 +37,19 @@ jobs:
           python scripts/world_data.py --hazards || rc=1
           # The collector itself enforces a persistent two-hour minimum.
           # Manual dispatch and the first merge can therefore seed immediately.
-          if [ "$PIRI_APPROVED_SATELLITES" != 0 ] && [ "$PIRI_APPROVED_STARLINK" != 0 ]; then
+          if [ "$PIRI_APPROVED_SATELLITES" != 0 ]; then
             python scripts/space_catalog.py --group active --authorized-use || rc=1
-          elif [ "$PIRI_APPROVED_STARLINK" = 1 ]; then
-            python scripts/space_catalog.py --group starlink --authorized-use || rc=1
+            if python scripts/satellite_metadata.py --needs-refresh; then
+              python scripts/satellite_metadata.py || rc=1
+            fi
           else echo "::notice::Satellite collection explicitly disabled"; fi
           git config user.name piri-bot
           git config user.email piri-bot@users.noreply.github.com
-          for f in data/world-quakes.json data/world-events.json data/world-satellites.json data/space-attempt.json; do if [ -f "$f" ]; then git add "$f"; fi; done
-          if ! git diff --cached --quiet; then git commit -m "Refresh world observations"; git pull --rebase; git push; fi
+          for f in data/world-quakes.json data/world-events.json data/world-satellites.json data/space-attempt.json data/satellite-metadata.json; do if [ -f "$f" ]; then git add "$f"; fi; done
+          if ! git diff --cached --quiet; then
+            git commit -m "Refresh world observations"
+            bash scripts/push_snapshot.sh
+          fi
           for f in data/world-quakes.json data/world-events.json; do
             if [ ! -s "$f" ]; then echo "::error::Required world snapshot not installed: $f"; rc=1; fi
           done
