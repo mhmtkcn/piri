@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>piri: a map of the internet</title>
-  <meta name="description" content="An open map of the internet's physical layer: data centers, subsea cables, landing stations and internet exchange points.">
+  <meta name="description" content="An open map of the internet's physical layer: data centers, subsea cables, terrestrial fibre, landing stations and internet exchange points.">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -12,8 +12,8 @@
   <meta name="theme-color" content="#0b1020">
   <meta property="og:title" content="piri: a map of the internet">
   <meta property="og:description" content="Data centers, subsea cables, landing stations and internet exchanges on one map.">
-  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="vendor/maplibre-gl/maplibre-gl.css?v=4.7.1">
+  <link rel="stylesheet" href="css/style.css?v=202612130004">
 </head>
 <body>
   <div id="map" aria-label="Map of internet infrastructure"></div>
@@ -32,6 +32,7 @@
     <fieldset id="layers">
       <legend>Layers</legend>
       <label><input type="checkbox" data-layer="cables" checked><span class="sw sw-cable"></span>Subsea cables <em id="n-cables"></em></label>
+      <label><input type="checkbox" data-layer="fibre" checked><span class="sw sw-fibre"></span>Terrestrial fibre (Africa) <em id="n-fibre"></em></label>
       <label><input type="checkbox" data-layer="landing" checked><span class="sw sw-landing"></span>Landing stations <em id="n-landing"></em></label>
       <label><input type="checkbox" data-layer="facilities" checked><span class="sw sw-fac"></span>Data centers <em id="n-facilities"></em></label>
       <label><input type="checkbox" data-layer="ixps" checked><span class="sw sw-ix"></span>Internet exchanges <em id="n-ixps"></em></label>
@@ -41,7 +42,8 @@
 
     <footer>
       <p>Data: <a href="https://www.peeringdb.com/" target="_blank" rel="noopener">PeeringDB</a> (facilities, IXPs),
-        <a href="https://www.submarinecablemap.com/" target="_blank" rel="noopener">TeleGeography</a> (cables, CC BY-NC-SA 3.0).
+        <a href="https://www.submarinecablemap.com/" target="_blank" rel="noopener">TeleGeography</a> (cables, CC BY-NC-SA 3.0),
+        <a href="https://afterfibre.opentelecomdata.org/" target="_blank" rel="noopener">AfTerFibre</a> (Africa fibre, CC BY 4.0).
         <span id="updated"></span></p>
       <p><a href="https://github.com/mhmtkcn/piri" target="_blank" rel="noopener">Source on GitHub</a></p>
     </footer>
@@ -49,7 +51,7 @@
 
   <button id="toggle-panel" aria-label="Toggle panel">☰</button>
 
-  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script src="js/app.js"></script>
+  <script src="vendor/maplibre-gl/maplibre-gl.js?v=4.7.1"></script>
+  <script src="js/app.js?v=202612130004"></script>
 </body>
 </html>
