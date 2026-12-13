@@ -23,7 +23,7 @@ def bounds(geom):
     if not pts:raise ValueError('Missing geometry')
     return [[min(p[0] for p in pts),min(p[1] for p in pts)],[max(p[0] for p in pts),max(p[1] for p in pts)]]
 def compact(feature,kind,shard):
-    p=feature['properties'];q={k:p[k] for k in INDEX[kind].split() if k in p};q['_detail']=shard
+    p=feature['properties'];q={k:p[k] for k in (INDEX[kind]+' entity_id').split() if k in p};q['_detail']=shard
     g=feature['geometry']
     if g['type']!='Point':g={'type':'LineString','coordinates':bounds(g)}
     return {'type':'Feature','properties':q,'geometry':g}
@@ -41,6 +41,7 @@ def build(root,tippecanoe):
     inputs=[data/'canonical'/x for x in SOURCES.values()]
     sha=hashlib.sha256(pathlib.Path(__file__).read_bytes())
     sha.update((pathlib.Path(__file__).parent/'canonical.py').read_bytes())
+    sha.update((pathlib.Path(__file__).parent/'entity_identity.py').read_bytes())
     for p in inputs:sha.update(p.name.encode());sha.update(p.read_bytes())
     revision=sha.hexdigest()[:20];dest=target/revision
     manifest={'schema':1,'revision':revision,'layers':{},'catalog':f'/data/tiled/{revision}/catalog.json'}
