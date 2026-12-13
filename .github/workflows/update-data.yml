@@ -1,29 +1,41 @@
-name: Refresh map data
-
+name: Weekly infrastructure snapshot
 on:
   schedule:
-    - cron: "17 4 * * 1"   # Mondays 04:17 UTC
+    - cron: '17 4 * * 1'
   workflow_dispatch:
-
 permissions:
   contents: write
-
+concurrency:
+  group: piri-infrastructure-weekly
+  cancel-in-progress: false
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - name: Fetch data
+          python-version: '3.12'
+      - name: Build validated local snapshots
         env:
           PEERINGDB_API_KEY: ${{ secrets.PEERINGDB_API_KEY }}
           PIRI_APPROVED_CABLE_METADATA: ${{ vars.PIRI_APPROVED_CABLE_METADATA }}
-        run: python3 scripts/fetch_data.py
-      - name: Commit if changed
         run: |
-          git config user.name "piri-bot"
-          git config user.email "piri-bot@users.noreply.github.com"
-          git add data/
-          git diff --cached --quiet || { git commit -m "Refresh map data" && git push; }
+          python3 scripts/fetch_data.py
+          if [ "$PIRI_APPROVED_CABLE_METADATA" = 1 ] && [ ! -f data/cable-enrichment.json ]; then
+            python3 scripts/cable_enrichment.py --authorized-use
+          fi
+      - name: Commit snapshot files
+        run: |
+          git config user.name piri-bot
+          git config user.email piri-bot@users.noreply.github.com
+          git add data/facilities.geojson data/ixps.geojson data/cables.geojson data/landing-points.geojson data/fibre.geojson data/meta.json
+          if [ -f data/cable-enrichment.json ]; then git add data/cable-enrichment.json; fi
+          if ! git diff --cached --quiet; then
+            git commit -m "Weekly infrastructure snapshot"
+            git pull --rebase
+            git push
+          fi
+      - name: Flag stale sources after saving good snapshots
+        run: python3 -c 'import json; s=json.load(open("data/meta.json")).get("stale",[]); assert not s, "Previous snapshots retained for "+", ".join(s)'
