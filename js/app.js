@@ -45,19 +45,17 @@
     return r.json();
   });
 
+  const geography=window.PiriTiles.prepare().then(c=>c?[c.cables,c.landing,c.facilities,c.ixps,c.fibre]:Promise.all([
+    fetchJSON('data/cables.geojson'),fetchJSON('data/landing-points.geojson'),fetchJSON('data/facilities.geojson'),fetchJSON('data/ixps.geojson'),fetchJSON('data/fibre.geojson').catch(()=>EMPTY)]));
   const loaded = Promise.all([
-    fetchJSON('data/cables.geojson'),
-    fetchJSON('data/landing-points.geojson'),
-    fetchJSON('data/facilities.geojson'),
-    fetchJSON('data/ixps.geojson'),
+    geography,
     fetchJSON('data/meta.json').catch(() => null),
-    fetchJSON('data/fibre.geojson').catch(() => EMPTY),
     fetchJSON('data/facility-evidence.json').catch(() => null),
     fetchJSON('data/cable-enrichment.json').catch(() => null),
     fetchJSON('data/cable-owners-curated.json').catch(() => null),
     fetchJSON('data/cable-ownership.json').catch(() => null),
     fetchJSON('data/cable-owners-wikidata.json').catch(() => null),
-  ]).then(([cables, landing, facilities, ixps, meta, fibre, evidence, enrichment, curated, ownership, wikidata]) => {
+  ]).then(([[cables, landing, facilities, ixps, fibre], meta, evidence, enrichment, curated, ownership, wikidata]) => {
     Object.assign(data, { cables, landing, facilities, ixps, meta, fibre });
     addEvidence(evidence);
     const extras=enrichment?.records||{};
@@ -86,42 +84,43 @@
     try { await loaded; } catch (e) { console.error(e); window.PiriMenu?.error(); return; }
 
     window.PiriMarkers.install(map);
-    map.addSource('cables', { type: 'geojson', data: renderData(data.cables,'id,name,color'.split(',')), tolerance: 0.65, attribution: '© <a href="https://www.submarinecablemap.com/">TeleGeography</a> (CC BY-NC-SA 3.0)' });
-    map.addSource('landing', { type: 'geojson', data: renderData(data.landing,'id,name'.split(',')), maxzoom:12 });
-    map.addSource('facilities', { type: 'geojson', data: renderData(data.facilities,'id,name,city,country,nets'.split(',')), maxzoom:12, attribution: '<a href="https://www.peeringdb.com/">PeeringDB</a>' });
-    map.addSource('ixps', { type: 'geojson', data: renderData(data.ixps,'id,name,city,country,nets'.split(',')), maxzoom:12 });
+    map.addSource('cables', window.PiriTiles.active()?window.PiriTiles.source('cables', {attribution:'© TeleGeography (CC BY-NC-SA 3.0)'}):{ type: 'geojson', data: renderData(data.cables,'id,name,color'.split(',')), tolerance: 0.65, attribution: '© <a href="https://www.submarinecablemap.com/">TeleGeography</a> (CC BY-NC-SA 3.0)' });
+    map.addSource('landing', window.PiriTiles.active()?window.PiriTiles.source('landing', {attribution:'© TeleGeography (CC BY-NC-SA 3.0)'}):{ type: 'geojson', data: renderData(data.landing,'id,name'.split(',')), maxzoom:12 });
+    map.addSource('facilities', window.PiriTiles.active()?window.PiriTiles.source('facilities', {attribution:'PeeringDB'}):{ type: 'geojson', data: renderData(data.facilities,'id,name,city,country,nets'.split(',')), maxzoom:12, attribution: '<a href="https://www.peeringdb.com/">PeeringDB</a>' });
+    map.addSource('ixps', window.PiriTiles.active()?window.PiriTiles.source('ixps', {attribution:'PeeringDB'}):{ type: 'geojson', data: renderData(data.ixps,'id,name,city,country,nets'.split(',')), maxzoom:12 });
 
-    map.addSource('fibre', { type: 'geojson', data: renderData(data.fibre,'id,name,live'.split(',')), tolerance: 0.65, attribution: '© <a href="https://afterfibre.opentelecomdata.org/">AfTerFibre</a> contributors (CC BY 4.0)' });
+    map.addSource('fibre', window.PiriTiles.active()?window.PiriTiles.source('fibre', {attribution:'© AfTerFibre contributors (CC BY 4.0)'}):{ type: 'geojson', data: renderData(data.fibre,'id,name,live'.split(',')), tolerance: 0.65, attribution: '© <a href="https://afterfibre.opentelecomdata.org/">AfTerFibre</a> contributors (CC BY 4.0)' });
     map.addSource('ix-links', { type: 'geojson', data: EMPTY });
 
+    const addLayer=l=>map.addLayer(window.PiriTiles.layer(l));
     // Terrestrial fibre: solid when live, dashed when planned or under construction.
     const fibreWidth = ['interpolate', ['linear'], ['zoom'], 2, 0.8, 6, 1.8, 10, 2.5];
-    map.addLayer({ id: 'fibre', type: 'line', source: 'fibre', filter: ['!=', ['get', 'live'], false],
+    addLayer({ id: 'fibre', type: 'line', source: 'fibre', filter: ['!=', ['get', 'live'], false],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': COLORS.fibre, 'line-width': fibreWidth, 'line-opacity': 0.85 } });
-    map.addLayer({ id: 'fibre-planned', type: 'line', source: 'fibre', filter: ['==', ['get', 'live'], false],
+    addLayer({ id: 'fibre-planned', type: 'line', source: 'fibre', filter: ['==', ['get', 'live'], false],
       paint: { 'line-color': COLORS.fibre, 'line-width': fibreWidth, 'line-opacity': 0.6, 'line-dasharray': [2, 2] } });
-    map.addLayer({ id: 'fibre-hit', type: 'line', source: 'fibre',
+    addLayer({ id: 'fibre-hit', type: 'line', source: 'fibre',
       paint: { 'line-color': '#000', 'line-width': 10, 'line-opacity': 0 } });
-    map.addLayer({ id: 'fibre-hl', type: 'line', source: 'fibre', filter: ['==', ['get', 'id'], ''],
+    addLayer({ id: 'fibre-hl', type: 'line', source: 'fibre', filter: ['==', ['get', 'id'], ''],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': COLORS.hl, 'line-width': ['interpolate', ['linear'], ['zoom'], 2, 2, 8, 4] } });
 
     // Cables: drawn in their TeleGeography color, faded, with a wide invisible hit layer.
-    map.addLayer({ id: 'cables', type: 'line', source: 'cables',
+    addLayer({ id: 'cables', type: 'line', source: 'cables',
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: {
         'line-color': ['coalesce', ['get', 'color'], COLORS.cable],
         'line-width': ['interpolate', ['linear'], ['zoom'], 1, 1, 6, 2.2, 10, 3],
         'line-opacity': 0.75,
       } });
-    map.addLayer({ id: 'cables-hit', type: 'line', source: 'cables',
+    addLayer({ id: 'cables-hit', type: 'line', source: 'cables',
       paint: { 'line-color': '#000', 'line-width': 10, 'line-opacity': 0 } });
-    map.addLayer({ id: 'cables-hl', type: 'line', source: 'cables', filter: ['==', ['get', 'id'], ''],
+    addLayer({ id: 'cables-hl', type: 'line', source: 'cables', filter: ['==', ['get', 'id'], ''],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': COLORS.hl, 'line-width': ['interpolate', ['linear'], ['zoom'], 1, 2.5, 8, 5] } });
 
-    map.addLayer({ id: 'landing', type: 'circle', source: 'landing', minzoom: 1.5,
+    addLayer({ id: 'landing', type: 'circle', source: 'landing', minzoom: 1.5,
       paint: {
         'circle-color': COLORS.landing,
         'circle-radius': ['interpolate', ['linear'], ['zoom'], 1.5, 1.5, 6, 3.5, 10, 5],
@@ -129,25 +128,25 @@
       } });
 
     // Data centers: blue squares, sized by network count.
-    map.addLayer({ id: 'facilities', type: 'symbol', source: 'facilities',
+    addLayer({ id: 'facilities', type: 'symbol', source: 'facilities',
       layout: window.PiriMarkers.layout('facility',['interpolate',['linear'],['zoom'],
         1,['interpolate',['linear'],['coalesce',['get','nets'],0],0,.40,100,.52,500,.72],
         8,['interpolate',['linear'],['coalesce',['get','nets'],0],0,.60,100,.85,500,1.15]]),
       paint:{'icon-opacity':.96} });
-    map.addLayer({ id: 'facilities-hl', type: 'circle', source: 'facilities', filter: ['in', ['get', 'id'], ['literal', []]],
+    addLayer({ id: 'facilities-hl', type: 'circle', source: 'facilities', filter: ['in', ['get', 'id'], ['literal', []]],
       paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-radius': 9, 'circle-stroke-color': COLORS.hl, 'circle-stroke-width': 2 } });
 
     // Lines from a selected IXP to each of its facilities.
-    map.addLayer({ id: 'ix-links', type: 'line', source: 'ix-links',
+    addLayer({ id: 'ix-links', type: 'line', source: 'ix-links',
       paint: { 'line-color': COLORS.ix, 'line-width': 1.5, 'line-opacity': 0.8, 'line-dasharray': [3, 2] } });
 
     // Internet exchanges: violet diamonds, sized by member networks.
-    map.addLayer({ id: 'ixps', type: 'symbol', source: 'ixps',
+    addLayer({ id: 'ixps', type: 'symbol', source: 'ixps',
       layout: window.PiriMarkers.layout('exchange',['interpolate',['linear'],['zoom'],
         1,['interpolate',['linear'],['coalesce',['get','nets'],0],0,.40,200,.60,1000,.86],
         8,['interpolate',['linear'],['coalesce',['get','nets'],0],0,.65,200,1.0,1000,1.35]]),
       paint:{'icon-opacity':.98} });
-    map.addLayer({ id: 'ixps-hl', type: 'circle', source: 'ixps', filter: ['==', ['get', 'id'], -1],
+    addLayer({ id: 'ixps-hl', type: 'circle', source: 'ixps', filter: ['==', ['get', 'id'], -1],
       paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-radius': 12, 'circle-stroke-color': COLORS.hl, 'circle-stroke-width': 2.5 } });
 
     wireInteractions();
@@ -156,6 +155,7 @@
     window.PiriWorld?.attach(map);
     performance.mark('piri-infrastructure-ready');
     map.once('idle',()=>{performance.mark('piri-first-idle');performance.measure('piri-map-ready-to-idle','piri-infrastructure-ready','piri-first-idle')});
+    $('delivery-mode').textContent=window.PiriTiles.active()?'Vector tiles · progressive loading':'GeoJSON compatibility mode';
     window.PiriMenu?.ready();
     window.PiriMenu?.counts();
   });
@@ -201,7 +201,9 @@
     return place ? `<br><span class="sub">${esc(place)}</span>` : '';
   }
 
+  let selectionToken=0;
   function clearSelection() {
+    selectionToken++;
     if (!map.getLayer('cables-hl')) return;
     map.setFilter('cables-hl', ['==', ['get', 'id'], '']);
     map.setFilter('fibre-hl', ['==', ['get', 'id'], '']);
@@ -211,11 +213,17 @@
     document.getElementById('detail').hidden = true;
   }
 
-  function select(kind, id, fly = true) {
+  async function select(kind, id, fly = true) {
     const f = byKey.get(`${kind}:${id}`);
     if (!f) return;
     clearSelection();
-    const p = f.properties;
+    const token=selectionToken;
+    let p=f.properties, detailFailed=false;
+    if(window.PiriTiles.active()){
+      const el=$('detail');el.textContent='Loading '+p.name+'…';el.hidden=false;window.PiriMenu?.showDetail();
+      try{p=await window.PiriTiles.detail(kind,f)}catch(e){detailFailed=true;console.warn('Detail unavailable',e)}
+      if(token!==selectionToken)return;
+    }
     let rows = [];
     let title = p.name;
     let kindLabel = '';
@@ -302,6 +310,7 @@
       <div class="kind">${kindLabel}</div><h2>${esc(title)}</h2>
       <dl>${rows.filter(([, v]) => v !== null && v !== undefined && v !== '')
         .map(([k, v]) => `<dt>${k}</dt><dd>${typeof v === 'number' ? v.toLocaleString() : v}</dd>`).join('')}</dl>`;
+    if(detailFailed){const note=document.createElement('p');note.textContent='Full record unavailable; showing catalog fields. Select again to retry.';el.append(note)}
     el.hidden = false;
     el.querySelector('.close').onclick = clearSelection;
     el.querySelectorAll('[data-cable]').forEach((a) => a.addEventListener('click', (ev) => {
