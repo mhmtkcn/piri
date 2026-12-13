@@ -15,6 +15,7 @@ What changed in each piri release, newest first. Dates are UTC. Data credits for
 - **Sturdier start-up.** If one infrastructure layer fails to load, the others still appear and the footer names the missing one. Ownership and other extra details are now merged once when the site is built, not in your browser, so the map starts sooner and the tiles, search, details and fallback all show the same data.
 - **Stable IDs for everything.** Every cable, landing station, data center, exchange and fibre route gets a permanent piri ID that doesn't change when a name or position does. Each record also keeps where its information came from and when it was retrieved. Possible duplicate data centers are flagged for review, never merged automatically.
 - **Checks on incoming data.** A new snapshot is refused if it has duplicate IDs, broken geometry or a sudden large loss of records, and the last good one stays in place.
+- **Public health file.** [`/health.json`](https://piri.akcin.net/health.json) lists the record counts, the build, the tile release and how fresh each data source is, with nothing about the server itself. Source dates appear after the next weekly data refresh; until then they read "unknown".
 - **Simpler credits.** The list of sources in the menu footer is replaced by a **Data credits** link. The map's own attribution box still names every source; it starts open and folds away after five seconds (the ⓘ button opens it again). The full list is on the credits page.
 
 ## v0.8.1 (2026-12-13)
