@@ -2,7 +2,7 @@
 (() => {
   'use strict';
 
-  const COLORS = { cable: '#2fd3c6', fibre: '#ff9f43', landing: '#f5c542', fac: '#6c8cff', ix: '#ff5c8a', hl: '#ffffff' };
+  const COLORS = { cable: '#2fd3c6', fibre: '#ff9f43', landing: '#f5c542', fac: '#3185e6', ix: '#b56aee', hl: '#ffffff' };
   const EMPTY = { type: 'FeatureCollection', features: [] };
   const LAYER_GROUPS = {
     cables: ['cables', 'cables-hit', 'cables-hl'],
@@ -31,6 +31,8 @@
   });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
   map.addControl(new maplibregl.ScaleControl(), 'bottom-right');
+  map.on('styleimagemissing', e => window.PiriMarkers.install(map,e.id));
+  map.on('style.load', () => window.PiriMarkers.install(map));
 
   const data = {};
   let searchIndex = [];
@@ -80,6 +82,7 @@
   map.on('load', async () => {
     try { await loaded; } catch (e) { console.error(e); alert('Could not load map data. Run scripts/fetch_data.py first.'); return; }
 
+    window.PiriMarkers.install(map);
     map.addSource('cables', { type: 'geojson', data: data.cables, tolerance: 0.65, attribution: '© <a href="https://www.submarinecablemap.com/">TeleGeography</a> (CC BY-NC-SA 3.0)' });
     map.addSource('landing', { type: 'geojson', data: data.landing });
     map.addSource('facilities', { type: 'geojson', data: data.facilities, attribution: '<a href="https://www.peeringdb.com/">PeeringDB</a>' });
@@ -122,16 +125,12 @@
         'circle-stroke-color': '#0b1020', 'circle-stroke-width': 0.5,
       } });
 
-    // Facilities sized by number of networks present.
-    map.addLayer({ id: 'facilities', type: 'circle', source: 'facilities',
-      paint: {
-        'circle-color': COLORS.fac,
-        'circle-opacity': 0.8,
-        'circle-radius': ['interpolate', ['linear'], ['zoom'],
-          1, ['interpolate', ['linear'], ['get', 'nets'], 0, 1, 100, 2.5, 500, 5],
-          8, ['interpolate', ['linear'], ['get', 'nets'], 0, 3, 100, 6, 500, 12]],
-        'circle-stroke-color': '#0b1020', 'circle-stroke-width': 0.5,
-      } });
+    // Data centers: blue squares, sized by network count.
+    map.addLayer({ id: 'facilities', type: 'symbol', source: 'facilities',
+      layout: window.PiriMarkers.layout('facility',['interpolate',['linear'],['zoom'],
+        1,['interpolate',['linear'],['coalesce',['get','nets'],0],0,.40,100,.52,500,.72],
+        8,['interpolate',['linear'],['coalesce',['get','nets'],0],0,.60,100,.85,500,1.15]]),
+      paint:{'icon-opacity':.96} });
     map.addLayer({ id: 'facilities-hl', type: 'circle', source: 'facilities', filter: ['in', ['get', 'id'], ['literal', []]],
       paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-radius': 9, 'circle-stroke-color': COLORS.hl, 'circle-stroke-width': 2 } });
 
@@ -139,16 +138,12 @@
     map.addLayer({ id: 'ix-links', type: 'line', source: 'ix-links',
       paint: { 'line-color': COLORS.ix, 'line-width': 1.5, 'line-opacity': 0.8, 'line-dasharray': [3, 2] } });
 
-    // IXPs sized by number of member networks.
-    map.addLayer({ id: 'ixps', type: 'circle', source: 'ixps',
-      paint: {
-        'circle-color': COLORS.ix,
-        'circle-opacity': 0.9,
-        'circle-radius': ['interpolate', ['linear'], ['zoom'],
-          1, ['interpolate', ['linear'], ['get', 'nets'], 0, 1.5, 200, 4, 1000, 8],
-          8, ['interpolate', ['linear'], ['get', 'nets'], 0, 4, 200, 9, 1000, 16]],
-        'circle-stroke-color': '#0b1020', 'circle-stroke-width': 1,
-      } });
+    // Internet exchanges: violet diamonds, sized by member networks.
+    map.addLayer({ id: 'ixps', type: 'symbol', source: 'ixps',
+      layout: window.PiriMarkers.layout('exchange',['interpolate',['linear'],['zoom'],
+        1,['interpolate',['linear'],['coalesce',['get','nets'],0],0,.40,200,.60,1000,.86],
+        8,['interpolate',['linear'],['coalesce',['get','nets'],0],0,.65,200,1.0,1000,1.35]]),
+      paint:{'icon-opacity':.98} });
     map.addLayer({ id: 'ixps-hl', type: 'circle', source: 'ixps', filter: ['==', ['get', 'id'], -1],
       paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-radius': 12, 'circle-stroke-color': COLORS.hl, 'circle-stroke-width': 2.5 } });
 
