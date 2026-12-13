@@ -32,6 +32,8 @@ def tile_path(rel):
     return x<2**z and y<2**z
 def candidates(root):
     names=set(REQUIRED+OPTIONAL)
+    for filename in ('cables.geojson','landing-points.geojson','facilities.geojson','ixps.geojson','fibre.geojson'):
+        names.add('data/canonical/'+filename)
     for name in tuple(names):
         if name.endswith(('.js','.css','.json','.geojson')) and name!='build.json':names.add(name+'.gz')
     for folder in ('data/earth','data/terrain'):
