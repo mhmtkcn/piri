@@ -12,9 +12,16 @@
     ixps: ['ix-links', 'ixps', 'ixps-hl'],
   };
 
+  const $ = id => document.getElementById(id);
+  let theme = 'night';
+  try { theme = localStorage.getItem('piri-theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'day' : 'night'); } catch {}
+  if (!['day','night'].includes(theme)) theme='night';
+  const themeURL = t => 'https://tiles.openfreemap.org/styles/'+(t==='day'?'positron':'dark');
+  function reflectTheme(){document.documentElement.dataset.theme=theme;for(const t of ['day','night'])$(t).setAttribute('aria-pressed',String(t===theme));}
+  reflectTheme();
   const map = new maplibregl.Map({
     container: 'map',
-    style: 'https://tiles.openfreemap.org/styles/dark',
+    style: themeURL(theme),
     center: [10, 30],
     zoom: 1.8,
     hash: true,
@@ -39,8 +46,10 @@
     fetchJSON('data/ixps.geojson'),
     fetchJSON('data/meta.json').catch(() => null),
     fetchJSON('data/fibre.geojson').catch(() => EMPTY),
-  ]).then(([cables, landing, facilities, ixps, meta, fibre]) => {
+    fetchJSON('data/facility-evidence.json').catch(() => null),
+  ]).then(([cables, landing, facilities, ixps, meta, fibre, evidence]) => {
     Object.assign(data, { cables, landing, facilities, ixps, meta, fibre });
+    addEvidence(evidence);
     buildIndex();
     setCounts();
   });
@@ -52,6 +61,7 @@
     map.addSource('landing', { type: 'geojson', data: data.landing });
     map.addSource('facilities', { type: 'geojson', data: data.facilities });
     map.addSource('ixps', { type: 'geojson', data: data.ixps });
+
     map.addSource('fibre', { type: 'geojson', data: data.fibre });
     map.addSource('ix-links', { type: 'geojson', data: EMPTY });
 
@@ -120,6 +130,8 @@
       paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-radius': 12, 'circle-stroke-color': COLORS.hl, 'circle-stroke-width': 2.5 } });
 
     wireInteractions();
+    setupFilters();
+    setupThemes();
   });
 
   /* ---------- interactions ---------- */
@@ -181,10 +193,15 @@
       kindLabel = 'Subsea cable';
       map.setFilter('cables-hl', ['==', ['get', 'id'], id]);
       rows = [
-        ['Length', p.length],
-        ['RFS', p.rfs],
+        ['Length', esc(p.length)],
+        ['RFS', esc(p.rfs)],
         ['Landings', p.landings],
-        ['Details', link(`https://www.submarinecablemap.com/submarine-cable/${encodeURIComponent(id)}`, 'TeleGeography')],
+        ['Status', esc(statusLabel(p.status || 'unknown'))],
+        ['Owners', esc(list(p.owners).join(', ') || 'Not reported')],
+        ['Suppliers', esc(list(p.suppliers).join(', ') || 'Not reported')],
+        ['Landing countries', esc(list(p.countries).join(', '))],
+        ['Notes', esc(p.notes)],
+        ['Website', p.url ? link(p.url, host(p.url)) : null],
       ];
       if (fly) map.fitBounds(bbox(f.geometry), { padding: 60, maxZoom: 6 });
     } else if (kind === 'ix') {
@@ -198,39 +215,43 @@
         .map((fac) => ({ type: 'Feature', properties: {},
           geometry: { type: 'LineString', coordinates: [from, fac.geometry.coordinates] } })) });
       rows = [
-        ['Name', p.long && p.long !== p.name ? p.long : null],
-        ['Location', [p.city, p.country].filter(Boolean).join(', ') + (p.approx ? ' (approximate)' : '')],
+        ['Name', p.long && p.long !== p.name ? esc(p.long) : null],
+        ['Location', esc([p.city, p.country].filter(Boolean).join(', ') + (p.approx ? ' (approximate)' : ''))],
         ['Networks', p.nets],
         ['Facilities', facs.length || null],
         ['Website', p.web ? link(p.web, host(p.web)) : null],
-        ['PeeringDB', link(`https://www.peeringdb.com/ix/${id}`, `ix/${id}`)],
+        
       ];
       if (fly) map.flyTo({ center: f.geometry.coordinates, zoom: Math.max(map.getZoom(), 9) });
     } else if (kind === 'fibre') {
       kindLabel = p.live === false ? 'Terrestrial fibre (planned or under construction)' : 'Terrestrial fibre';
       map.setFilter('fibre-hl', ['==', ['get', 'id'], id]);
       rows = [
-        ['Route', p.phase_name],
-        ['Owner', p.owner_name && p.owner_name !== p.name ? p.owner_name : null],
-        ['Country', p.country],
-        ['Live since', p.go_live],
-        ['Fibre cores', p.fibre_cores],
-        ['Type', [p.type, p.technology].filter(Boolean).join(', ')],
-        ['Source', p.source_url ? link(p.source_url, host(p.source_url)) : null],
-        ['Data', link('https://afterfibre.opentelecomdata.org/', 'AfTerFibre')],
+        ['Route', esc(p.phase_name)],
+        ['Owner', p.owner_name && p.owner_name !== p.name ? esc(p.owner_name) : null],
+        ['Country', esc(p.country)],
+        ['Live since', esc(p.go_live)],
+        ['Fibre cores', esc(p.fibre_cores)],
+        ['Type', esc([p.type, p.technology].filter(Boolean).join(', '))],
       ];
       if (fly) map.fitBounds(bbox(f.geometry), { padding: 60, maxZoom: 8 });
     } else if (kind === 'fac') {
       kindLabel = 'Data center';
       map.setFilter('facilities-hl', ['in', ['get', 'id'], ['literal', [id]]]);
       rows = [
-        ['Operator', p.org],
-        ['Location', [p.city, p.country].filter(Boolean).join(', ')],
+        ['Operator', esc(p.org)],
+        ['Location', esc([p.city, p.country].filter(Boolean).join(', '))],
         ['Networks', p.nets],
         ['IXPs', p.ixs],
         ['Carriers', p.carriers],
         ['Website', p.web ? link(p.web, host(p.web)) : null],
-        ['PeeringDB', link(`https://www.peeringdb.com/fac/${id}`, `fac/${id}`)],
+        ['Operating status', esc(statusLabel(p.status || 'unknown'))],
+        ['Facility type', esc(p.kind || 'unknown')],
+        ['Location precision', esc(p.precision || 'unknown')],
+        ['Evidence quality', esc(p.confidence || 'single')],
+        ['Review flags', esc(list(p.issues).join(', '))],
+        ['Reported MW', typeof p.mw==='number' ? p.mw : null],
+        ['Capacity basis', esc(p.mw_basis)],
       ];
       if (fly) map.flyTo({ center: f.geometry.coordinates, zoom: Math.max(map.getZoom(), 12) });
     } else if (kind === 'landing') {
@@ -265,7 +286,7 @@
       searchIndex.push({ kind, label, id: f.properties.id, name: f.properties.name,
         hay: `${f.properties.name} ${extra(f.properties)}`.toLowerCase(), weight: f.properties.nets || 0 });
     });
-    add('cable', 'Cable', data.cables, () => '');
+    add('cable', 'Cable', data.cables, p => [list(p.owners).join(' '),list(p.suppliers).join(' '),list(p.countries).join(' '),p.status||''].join(' '));
     add('fibre', 'Fibre', data.fibre, (p) => `${p.owner_name || ''} ${p.phase_name || ''} ${p.country || ''}`);
     add('ix', 'IXP', data.ixps, (p) => `${p.long || ''} ${p.city || ''} ${p.country || ''}`);
     add('fac', 'Data center', data.facilities, (p) => `${p.org || ''} ${p.city || ''} ${p.country || ''}`);
@@ -299,7 +320,7 @@
     if (term.length < 2) { results.hidden = true; return; }
     const words = term.split(/\s+/);
     const hits = searchIndex
-      .filter((r) => words.every((w) => r.hay.includes(w)))
+      .filter((r) => words.every((w) => r.hay.includes(w)) && (r.kind!=='cable'||!visibleCables||visibleCables.has(r.id)) && (r.kind!=='fac'||!visibleFacilities||visibleFacilities.has(r.id)))
       .map((r) => ({ r, score: (r.name.toLowerCase().startsWith(term) ? 1e6 : 0) + r.weight }))
       .sort((a, b) => b.score - a.score)
       .slice(0, 30);
@@ -325,7 +346,7 @@
 
   function pick(li) {
     const kind = li.dataset.kind;
-    const id = kind === 'fac' || kind === 'ix' ? Number(li.dataset.id) : li.dataset.id;
+    const id = (kind === 'ix' || kind === 'fac') && /^\d+$/.test(li.dataset.id) ? Number(li.dataset.id) : li.dataset.id;
     results.hidden = true;
     q.blur();
     select(kind, id);
@@ -333,6 +354,56 @@
 
   document.getElementById('toggle-panel').addEventListener('click', () =>
     document.getElementById('panel').classList.toggle('collapsed'));
+
+
+  let visibleCables=null, visibleFacilities=null;
+  function list(v){if(Array.isArray(v))return v.map(String);if(!v)return [];if(typeof v==='string'){try{const x=JSON.parse(v);if(Array.isArray(x))return x.map(String)}catch{}return v.split(',').map(x=>x.trim()).filter(Boolean)}return []}
+  function statusLabel(s){return ({in_service:'In service',operational:'Operating',planned:'Planned',construction:'Under construction',retired:'Retired',unknown:'Unknown'})[s]||'Unknown'}
+  function addEvidence(doc){
+    if(!doc||!Array.isArray(doc.records))return;
+    const base=new Map(data.facilities.features.map(f=>[String(f.properties.id),f]));
+    for(const r of doc.records){
+      if(!r||!r.id||!r.name)continue;
+      const m={status:r.status||'unknown',kind:r.kind||'unknown',precision:r.precision||'unknown',confidence:r.confidence||'single',issues:r.issues||[],mw:r.mw,mw_basis:r.mw_basis};
+      if(r.source==='peeringdb'&&base.has(String(r.id).split(':')[1])){Object.assign(base.get(String(r.id).split(':')[1]).properties,m);continue}
+      if(!Array.isArray(r.coordinates)||r.coordinates.length!==2||!r.coordinates.every(Number.isFinite)||Math.abs(r.coordinates[0])>180||Math.abs(r.coordinates[1])>90||['city','region'].includes(r.precision))continue;
+      data.facilities.features.push({type:'Feature',geometry:{type:'Point',coordinates:r.coordinates},properties:{id:String(r.id),name:String(r.name),org:r.operator||'',city:r.city||'',country:r.country||'',nets:0,ixs:0,carriers:0,...m}});
+    }
+    if(doc.records.some(r=>['osm','pnnl'].includes(r.source)))document.querySelector('.credits').append(' · © OpenStreetMap contributors');
+  }
+  const cableFields=['cable-status','cable-owner','cable-supplier','cable-country','cable-year'];
+  const facFields=['fac-operator','fac-country','fac-status','fac-kind','fac-confidence','fac-precision'];
+  function fill(id,values){const s=$(id);for(const v of [...new Set(values.filter(Boolean).map(String))].sort((a,b)=>a.localeCompare(b))){const o=document.createElement('option');o.value=v;o.textContent=v;s.append(o)}}
+  function statusMatch(wanted,actual){return !wanted||wanted===actual||(wanted==='future'&&['planned','construction'].includes(actual))}
+  function filterCables(){if(!map.getSource('cables'))return;
+    const [s,o,su,c,y]=cableFields.map(k=>$(k).value);
+    const features=data.cables.features.filter(f=>{const p=f.properties;return statusMatch(s,p.status||'unknown')&&(!o||list(p.owners).includes(o))&&(!su||list(p.suppliers).includes(su))&&(!c||list(p.countries).includes(c))&&(!y||String(p.rfs_year||String(p.rfs||'').match(/\b\d{4}\b/)?.[0]||'')===y)});
+    visibleCables=new Set(features.map(f=>f.properties.id));map.getSource('cables').setData({type:'FeatureCollection',features});
+    const links=new Set(features.flatMap(f=>String(f.properties.landing_ids||'').split(',').filter(Boolean)));
+    map.getSource('landing').setData({type:'FeatureCollection',features:[s,o,su,c,y].some(Boolean)?data.landing.features.filter(f=>links.has(String(f.properties.id))):data.landing.features});
+    $('n-cables').textContent=features.length.toLocaleString();$('cable-matches').textContent=features.length.toLocaleString()+' of '+data.cables.features.length.toLocaleString()+' cable systems';
+    $('cable-matches').title='Unknown status is never treated as operational.';clearSelection();if(q.value)q.dispatchEvent(new Event('input'));
+  }
+  function filterFacilities(){if(!map.getSource('facilities'))return;
+    const [o,c,s,k,conf,prec]=facFields.map(k=>$(k).value);
+    const features=data.facilities.features.filter(f=>{const p=f.properties;return(!o||p.org===o)&&(!c||p.country===c)&&statusMatch(s,p.status||'unknown')&&(!k||k===(p.kind||'unknown'))&&(!conf||conf===(p.confidence||'single'))&&(!prec||prec===(p.precision||'unknown'))&&(!$('fac-area').checked||map.getBounds().contains(f.geometry.coordinates))});
+    visibleFacilities=new Set(features.map(f=>f.properties.id));map.getSource('facilities').setData({type:'FeatureCollection',features});
+    $('n-facilities').textContent=features.length.toLocaleString();$('fac-matches').textContent=features.length.toLocaleString()+' of '+data.facilities.features.length.toLocaleString()+' mapped observations (not unique sites)';
+    if(q.value)q.dispatchEvent(new Event('input'));
+  }
+  function setupFilters(){
+    const cables=data.cables.features.map(f=>f.properties), facs=data.facilities.features.map(f=>f.properties);
+    fill('cable-owner',cables.flatMap(p=>list(p.owners)));fill('cable-supplier',cables.flatMap(p=>list(p.suppliers)));fill('cable-country',cables.flatMap(p=>list(p.countries)));fill('cable-year',cables.map(p=>p.rfs_year||String(p.rfs||'').match(/\b\d{4}\b/)?.[0]));
+    fill('fac-operator',facs.map(p=>p.org));fill('fac-country',facs.map(p=>p.country));fill('fac-kind',facs.map(p=>p.kind||'unknown'));fill('fac-precision',facs.map(p=>p.precision||'unknown'));
+    for(const k of cableFields)$(k).onchange=filterCables;for(const k of facFields)$(k).onchange=filterFacilities;$('fac-area').onchange=filterFacilities;
+    $('clear-cable').onclick=()=>{for(const k of cableFields)$(k).value='';filterCables()};
+    $('clear-fac').onclick=()=>{for(const k of facFields)$(k).value='';$('fac-area').checked=false;filterFacilities()};
+    document.querySelectorAll('[data-cable-preset]').forEach(b=>b.onclick=()=>{$('cable-status').value=b.dataset.cablePreset;filterCables()});
+    document.querySelectorAll('[data-fac-preset]').forEach(b=>b.onclick=()=>{for(const k of facFields)$(k).value='';$('fac-area').checked=false;const v=b.dataset.facPreset;$(v==='review'?'fac-confidence':'fac-status').value=v;filterFacilities()});
+    map.on('moveend',()=>{if($('fac-area').checked)filterFacilities()});filterCables();filterFacilities();
+  }
+  function setupThemes(){let busy=false;for(const t of ['day','night'])$(t).onclick=async()=>{if(busy||theme===t)return;busy=true;for(const x of ['day','night'])$(x).disabled=true;try{const next=await fetchJSON(themeURL(t)),prev=map.getStyle(),names=new Set(['cables','landing','facilities','ixps','fibre','ix-links']);map.setStyle({...next,sources:{...next.sources,...Object.fromEntries(Object.entries(prev.sources).filter(([k])=>names.has(k)))},layers:[...next.layers,...prev.layers.filter(l=>names.has(l.source))]},{diff:false});theme=t;reflectTheme();try{localStorage.setItem('piri-theme',t)}catch{}}catch(e){console.error('Theme switch failed',e)}finally{busy=false;for(const x of ['day','night'])$(x).disabled=false}};}
+  fetchJSON('build.json').then(b=>{$('version').textContent='v'+b.version+(b.commit?' · '+b.commit.slice(0,7):'');$('build-date').textContent='Built '+b.built_at.slice(0,10)+' UTC';$('build-date').title=b.built_at}).catch(()=>{});
 
   /* ---------- helpers ---------- */
 

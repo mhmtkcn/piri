@@ -1,3 +1,14 @@
 __pycache__/
 *.pyc
 .DS_Store
+
+web/data/
+.env
+.env.*
+__pycache__/
+*.pyc
+.DS_Store
+
+private-data/
+
+/data/facility-evidence.json
