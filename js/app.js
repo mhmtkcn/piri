@@ -171,13 +171,14 @@
       map.on('mouseenter', layer, () => { map.getCanvas().style.cursor = 'pointer'; });
       map.on('mouseleave', layer, () => { map.getCanvas().style.cursor = ''; hover.remove(); });
       map.on('mousemove', layer, (e) => {
+        if(window.PiriIntelligence?.focused()){hover.remove();return}
         const f = e.features[0];
         hover.setLngLat(e.lngLat).setHTML(`<strong>${esc(f.properties.name)}</strong>${sub(f)}`).addTo(map);
       });
     });
     map.on('click', (e) => {
       const hits = map.queryRenderedFeatures(e.point, { layers: CLICKABLE.filter((l) => map.getLayer(l) && map.getLayoutProperty(l,'visibility')!=='none') });
-      if (window.PiriWorld?.hasHit(e.point)) return;
+      if (window.PiriIntelligence?.hasHit(e.point)||window.PiriWorld?.hasHit(e.point)) return;
       if (!hits.length) { clearSelection(); window.PiriWorld?.inspectBuilding(e); return; }
       const f = hits[0];
       const kind = { ixps: 'ix', facilities: 'fac', landing: 'landing', 'cables-hit': 'cable', 'fibre-hit': 'fibre' }[f.layer.id];
@@ -351,6 +352,12 @@
     n('n-fibre', data.fibre.features.length);
     n('n-facilities', data.facilities.features.filter(f=>!window.PiriMarkers.isAdvanced(f.properties.kind)).length);
     n('n-advanced', data.facilities.features.filter(f=>window.PiriMarkers.isAdvanced(f.properties.kind)).length);
+    // Show the cloud/hyperscale/AI switch only once the data has explicitly typed facilities.
+    if(!data.facilities.features.some(f=>window.PiriMarkers.isAdvanced(f.properties.kind))){
+      document.querySelector('[data-layer="advanced"]')?.closest('label')?.setAttribute('hidden','');
+      const label=document.getElementById('n-facilities')?.previousSibling;
+      if(label&&label.nodeType===3)label.textContent=label.textContent.replace('Other data centers','Data centers');
+    }
     n('n-ixps', data.ixps.features.length);
     if (data.meta && data.meta.updated) {
       const m=data.meta, stamps=Object.values(m.last_success||{}), known=stamps.filter(t=>t&&Number.isFinite(Date.parse(t))), stale=m.stale||[];
@@ -379,7 +386,8 @@
       .slice(0, 30);
     results.innerHTML = hits.length
       ? hits.map(({ r }, i) => `<li data-i="${i}" data-kind="${r.kind}" data-id="${esc(String(r.id))}">${esc(r.name)}<small>${r.label}</small></li>`).join('')
-      : '<li><small>No matches</small></li>';
+      : '<li><small>No infrastructure matches</small></li>';
+    results.insertAdjacentHTML('beforeend', '<li data-kind="network-search" data-id="">Search networks &amp; companies<small>ASN / company</small></li>');
     results.hidden = false;
   }
   q.addEventListener('input', () => { clearTimeout(searchTimer); if(q.value.trim().length<2){results.hidden=true;return} searchTimer=setTimeout(runSearch,100); });
@@ -406,6 +414,7 @@
     clearTimeout(searchTimer);
     results.hidden = true;
     q.blur();
+    if(kind==='network-search'){window.PiriIntelligence?.searchFromMap(q.value);return}
     select(kind, id);
   }
 

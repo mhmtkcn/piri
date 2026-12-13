@@ -10,7 +10,7 @@ class MenuTests(unittest.TestCase):
     def test_unique_ids_and_sections(self):
         html=(ROOT/'index.html').read_text();p=IDs();p.feed(html)
         self.assertEqual(len(p.ids),len(set(p.ids)))
-        for name in ('views','infrastructure','hazards','satellites','traffic','status','cables','facilities'):
+        for name in ('views','infrastructure','hazards','satellites','networks','cables','facilities'):
             self.assertIn('section-'+name,p.ids)
         self.assertLess(html.index('id="q"'),html.index('id="section-views"'))
         self.assertLess(html.index('id="detail"'),html.index('id="section-cables"'))

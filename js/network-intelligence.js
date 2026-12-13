@@ -40,32 +40,90 @@ function countrySummary(data,code,name){
  const fibre=data.fibre.features.filter(f=>[norm(code),norm(name)].includes(norm(f.properties.country)));
  return {fac,ix,cable,fibre};
 }
-const api={model,countrySummary};
+// Geographic focus is derived only from mapped public catalog IDs.
+function focusFeatures(find,fac,ix,ownedFac=[],ownedIx=[]){
+ const records=new Map();
+ function put(kind,key,role){const f=find(kind,key);if(f?.geometry?.type!=='Point'||!f.geometry.coordinates.every(Number.isFinite))return;
+ records.set(kind+':'+key,{type:'Feature',geometry:f.geometry,properties:{role,kind,key:id(key),name:f.properties.name||id(key),place:[f.properties.city,f.properties.country].filter(Boolean).join(', ')}});
+ }
+ fac.forEach(k=>put('fac',k,'presence'));ix.forEach(k=>put('ix',k,'exchange'));ownedFac.forEach(k=>put('fac',k,'owned'));ownedIx.forEach(k=>put('ix',k,'owned'));
+ return {type:'FeatureCollection',features:[...records.values()]};
+}
+function footprintBounds(features){
+ if(!features.length)return null;
+ const p=features.map(f=>f.geometry.coordinates),xs=p.map(x=>((x[0]%360)+360)%360).sort((a,b)=>a-b),ys=p.map(x=>x[1]);
+ let gap=-1,start=0;
+ for(let i=0;i<xs.length;i++){const next=i+1<xs.length?xs[i+1]:xs[0]+360,d=next-xs[i];if(d>gap){gap=d;start=next%360}}
+ const span=360-gap,west=start>180?start-360:start;
+ return [[west,Math.min(...ys)],[west+span,Math.max(...ys)]];
+}
+function dimOpacity(value,factor=.17){return typeof value==='number'?value*factor:value==null?factor:['*',value,factor]}
+const api={model,countrySummary,focusFeatures,footprintBounds,dimOpacity};
 if(typeof module!=='undefined'&&module.exports){module.exports=api;return}
 const $=s=>document.getElementById(s),EMPTY={type:'FeatureCollection',features:[]};
-let ctx,db,pending,token=0,focus=EMPTY,lastList=[],listOffset=0,filterText='',listLabel='';
+let ctx,db,pending,token=0,focus=EMPTY,lastList=[],listOffset=0,filterText='',listLabel='',focusName='',focusActive=false,focusHover,queued=false,waiting=false;
+const originals=new Map(),contextSources=new Set(['cables','landing','facilities','ixps','fibre','ix-links','world-hazards','world-satellites','world-air','world-ship','compute-catalog']);
 function node(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
 function action(label,fn){const b=node('button',label);b.type='button';b.onclick=fn;return b}
 function note(text){$('ni-status').textContent=text}
-function clear(){token++;focus=EMPTY;ctx?.map.getSource('intelligence-focus')?.setData(focus);$('ni-profile').replaceChildren();$('ni-results').replaceChildren();$('ni-list').replaceChildren();$('ni-list-controls').hidden=true;lastList=[];note('')}
+function clear(){token++;focus=EMPTY;focusActive=false;focusName='';focusHover?.remove();ctx?.map.getSource('intelligence-focus')?.setData(focus);updateFocusBar();applyDimming();$('ni-profile').replaceChildren();$('ni-results').replaceChildren();$('ni-list').replaceChildren();$('ni-list-controls').hidden=true;lastList=[];note('')}
 function open(){ $('section-networks').open=true;window.PiriMenu?.showDetail();$('section-networks').scrollIntoView({block:'nearest'}); }
 async function load(){
  if(db)return db;
  if(!pending){note('Loading public network catalog…');pending=fetch('data/network-catalog.json',{cache:'no-cache',signal:AbortSignal.timeout(15000)}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(d=>{db=model(d);note('PeeringDB snapshot · '+d.observed_at.slice(0,10));return db}).finally(()=>pending=null)}
  return pending;
 }
-function install(){
- const map=ctx.map;if(!map.isStyleLoaded())return;
- if(!map.getSource('intelligence-focus'))map.addSource('intelligence-focus',{type:'geojson',data:focus});
- if(!map.getLayer('intelligence-ring'))map.addLayer({id:'intelligence-ring',type:'circle',source:'intelligence-focus',paint:{'circle-radius':['interpolate',['linear'],['zoom'],0,5,7,10,13,15],'circle-color':'rgba(0,0,0,0)','circle-stroke-color':['match',['get','role'],'owned','#facc15','exchange','#d8b4fe','#22d3ee'],'circle-stroke-width':2.3}});
+function updateFocusBar(){
+ const bar=$('ni-focus-bar');bar.hidden=!focusActive;
+ $('ni-focus-name').textContent=focusName;
+ $('ni-focus-count').textContent=focus.features.length.toLocaleString()+' mapped locations';
 }
-function highlight(fac,ix,ownedFac=[],ownedIx=[]){
- const records=new Map(),put=(kind,k,role)=>{const f=ctx.find(kind,k);if(f?.geometry?.type==='Point')records.set(kind+':'+k,{type:'Feature',geometry:f.geometry,properties:{role}})};
- fac.forEach(k=>put('fac',k,'presence'));ix.forEach(k=>put('ix',k,'exchange'));ownedFac.forEach(k=>put('fac',k,'owned'));ownedIx.forEach(k=>put('ix',k,'owned'));
- focus={type:'FeatureCollection',features:[...records.values()]};install();ctx.map.getSource('intelligence-focus')?.setData(focus);
+function applyDimming(){
+ if(!ctx)return;const map=ctx.map;if(!map.getStyle())return;
+ if(!focusActive){
+  for(const [id,props] of originals){if(!map.getLayer(id))continue;for(const [k,v] of Object.entries(props))map.setPaintProperty(id,k,v==null?null:v)}
+  originals.clear();return;
+ }
+ for(const l of map.getStyle().layers||[]){
+  if(!contextSources.has(l.source)||l.id.endsWith('-hit'))continue;
+  const props={line:['line-opacity'],circle:['circle-opacity','circle-stroke-opacity'],symbol:['icon-opacity','text-opacity'],fill:['fill-opacity']}[l.type];if(!props)continue;
+  if(!originals.has(l.id))originals.set(l.id,Object.fromEntries(props.map(k=>[k,map.getPaintProperty(l.id,k)])));
+  for(const k of props){const wanted=dimOpacity(originals.get(l.id)[k]);if(JSON.stringify(map.getPaintProperty(l.id,k))!==JSON.stringify(wanted))map.setPaintProperty(l.id,k,wanted)}
+ }
+}
+function scheduleDim(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;applyDimming()})}
+function install(){
+ const map=ctx.map;
+ if(!map.isStyleLoaded()){if(!waiting){waiting=true;map.once('idle',()=>{waiting=false;install()})}return}
+ if(!map.getSource('intelligence-focus'))map.addSource('intelligence-focus',{type:'geojson',data:focus});
+ const palette=['match',['get','role'],'owned','#fbbf24','exchange','#c084fc','#22d3ee'];
+ if(!map.getLayer('intelligence-halo'))map.addLayer({id:'intelligence-halo',type:'circle',source:'intelligence-focus',paint:{'circle-radius':['interpolate',['linear'],['zoom'],0,11,7,16,13,21],'circle-color':palette,'circle-opacity':.26,'circle-blur':.45}});
+ if(!map.getLayer('intelligence-ring'))map.addLayer({id:'intelligence-ring',type:'circle',source:'intelligence-focus',paint:{'circle-radius':['interpolate',['linear'],['zoom'],0,5,7,8,13,12],'circle-color':palette,'circle-stroke-color':'#ffffff','circle-stroke-width':1.5,'circle-opacity':1}});
+ scheduleDim();
+}
+function highlight(fac,ix,ownedFac=[],ownedIx=[],name='Selected footprint'){
+ focus=focusFeatures(ctx.find,fac,ix,ownedFac,ownedIx);focusName=name;focusActive=focus.features.length>0;
+ install();ctx.map.getSource('intelligence-focus')?.setData(focus);applyDimming();updateFocusBar();
  return focus.features.length;
 }
-function zoom(){if(!focus.features.length)return;const p=focus.features.map(f=>f.geometry.coordinates),xs=p.map(x=>x[0]),ys=p.map(x=>x[1]);ctx.map.fitBounds([[Math.min(...xs),Math.min(...ys)],[Math.max(...xs),Math.max(...ys)]],{padding:60,maxZoom:11,duration:350})}
+function zoom(){
+ const bounds=footprintBounds(focus.features);if(!bounds)return;
+ const expected=focusName;requestAnimationFrame(()=>{
+  if(!focusActive||focusName!==expected)return;
+  const panel=$('panel'),mobile=matchMedia('(max-width: 700px)').matches;
+  const bottom=mobile&&!panel.classList.contains('collapsed')?Math.ceil(panel.getBoundingClientRect().height)+25:55;
+  ctx.map.fitBounds(bounds,{padding:{top:75,bottom,left:55,right:55},maxZoom:11,duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:500});
+ });
+}
+function hits(point){if(!focusActive||!ctx?.map.getLayer('intelligence-ring'))return [];return ctx.map.queryRenderedFeatures(point,{layers:['intelligence-ring']})}
+function showHover(e){
+ const fs=hits(e.point);if(!fs.length){focusHover?.remove();return}
+ const target=node('div',null,'world-popup'),seen=new Set();target.append(node('strong',focusName));
+ for(const f of fs){const p=f.properties,k=p.kind+':'+p.key;if(seen.has(k))continue;seen.add(k);if(seen.size>8)break;target.append(node('small',p.name+(p.place?' · '+p.place:'')))}
+ focusHover=focusHover||new maplibregl.Popup({closeButton:false,closeOnClick:false,offset:10});
+ focusHover.setLngLat(e.lngLat).setDOMContent(target).addTo(ctx.map);
+}
+function clickFocus(e){const f=hits(e.point)[0];if(f){focusHover?.remove();ctx.select(f.properties.kind,f.properties.key)}}
 function stats(entries){const dl=node('dl',null,'ni-stats');for(const [k,v] of entries){dl.append(node('dt',k),node('dd',typeof v==='number'?v.toLocaleString():v))}return dl}
 function renderList(){
  const el=$('ni-list');el.replaceChildren();const term=norm(filterText);const matches=lastList.filter(r=>!term||norm(r.label).includes(term));const subset=matches.slice(listOffset,listOffset+40);
@@ -80,25 +138,28 @@ async function profile(kind,key){
  open();const t=++token;let d;try{d=await load()}catch(e){if(t===token)note('Network catalog not available yet. Retry after collection.');return}if(t!==token)return;
  const n=d.asns.get(key),p=d.footprint(kind,key);if(kind==='asn'&&!n)return note('ASN not listed in this snapshot.');
  const e=$('ni-profile');e.replaceChildren(node('h3',kind==='asn'?'AS'+n.asn+' · '+n.name:d.orgName(key)));
- const mapped=highlight(p.fac,p.ix,p.ownedFac,p.ownedIx);
+ const title=kind==='asn'?'AS'+n.asn+' · '+n.name:d.orgName(key);
+ const mapped=highlight(p.fac,p.ix,p.ownedFac,p.ownedIx,title);
+ zoom();
  const countries=uniq([...p.countries,...p.ownedFac.map(k=>d.doc.facilities[k]?.[3]),...p.ownedIx.map(k=>d.doc.exchanges[k]?.[3])].filter(Boolean));
- e.append(stats([['Registered networks',p.networks.length],['Reported facilities',p.fac.length],['Reported exchanges',p.ix.length],...(kind==='org'?[['Org-listed facilities',p.ownedFac.length],['Org-listed exchanges',p.ownedIx.length]]:[]),['Countries / territories',countries.length],['Mapped highlights',mapped]]),node('p','Cyan: facility presence · violet: exchange · gold: organization-listed infrastructure. No traffic path is implied.','world-note'));
+ e.append(stats([['Registered networks',p.networks.length],['Reported facilities',p.fac.length],['Reported exchanges',p.ix.length],...(kind==='org'?[['Org-listed facilities',p.ownedFac.length],['Org-listed exchanges',p.ownedIx.length]]:[]),['Countries / territories',countries.length],['Mapped highlights',mapped]]),node('p','Cyan: reported facility presence · violet: exchange · gold: organization-listed infrastructure. The rest of the infrastructure is dimmed. No traffic path is implied.','world-note'));
  if(kind==='asn'&&n.org!=='null')e.append(action('Organization profile: '+d.orgName(n.org),()=>profile('org',n.org)));
  const controls=node('div',null,'quick');
  controls.append(action('Zoom to footprint',zoom),action('Networks',()=>list(networkRows(p.networks),'Networks')),action('Facilities',()=>list(locationRows('fac',p.fac,d.doc.facilities),'Reported facilities')),action('Exchanges',()=>list(locationRows('ix',p.ix,d.doc.exchanges),'Reported exchanges')));
+ if(kind==='org')controls.append(action('Only organization-listed locations',()=>{highlight([],[],p.ownedFac,p.ownedIx,title+' · listed locations');zoom();list([...locationRows('fac',p.ownedFac,d.doc.facilities),...locationRows('ix',p.ownedIx,d.doc.exchanges)],'Organization-listed locations')}),action('All reported presence',()=>{highlight(p.fac,p.ix,p.ownedFac,p.ownedIx,title);zoom()}));
  if(kind==='org')controls.append(action('Org-listed facilities',()=>list(locationRows('fac',p.ownedFac,d.doc.facilities),'Organization-listed facilities')),action('Org-listed exchanges',()=>list(locationRows('ix',p.ownedIx,d.doc.exchanges),'Organization-listed exchanges')));
  e.append(controls);list(networkRows(p.networks),'Networks');note('PeeringDB snapshot · '+d.doc.observed_at.slice(0,10));
 }
 async function members(ixid){
  open();const t=++token;let d;try{d=await load()}catch{if(t===token)note('Network catalog not available yet.');return}if(t!==token)return;
- highlight([],[ixid]);const members=d.byIx.get(id(ixid))||[],e=$('ni-profile');e.replaceChildren(node('h3',d.doc.exchanges[id(ixid)]?.[0]||'Internet exchange'),stats([['Unique reported member ASNs',members.length]]),node('p','Listed operational connections, deduplicated by ASN. Not proof of bilateral peering.','world-note'));
+ highlight([],[ixid],[],[],d.doc.exchanges[id(ixid)]?.[0]||'Internet exchange');const members=d.byIx.get(id(ixid))||[],e=$('ni-profile');e.replaceChildren(node('h3',d.doc.exchanges[id(ixid)]?.[0]||'Internet exchange'),stats([['Unique reported member ASNs',members.length]]),node('p','Listed operational connections, deduplicated by ASN. Not proof of bilateral peering.','world-note'));
  list(networkRows(members),'IXP members');note('PeeringDB snapshot · '+d.doc.observed_at.slice(0,10));
 }
 const display=new Intl.DisplayNames(['en'],{type:'region'});
 function countryName(code){try{return display.of(code)||code}catch{return code}}
 async function country(code){
  if(!code)return;open();const t=++token,name=countryName(code),p=countrySummary(ctx.data,code,name),e=$('ni-profile');
- const mapped=highlight(p.fac.map(f=>id(f.properties.id)),p.ix.map(f=>id(f.properties.id)));
+ const mapped=highlight(p.fac.map(f=>id(f.properties.id)),p.ix.map(f=>id(f.properties.id)),[],[],name);
  e.replaceChildren(node('h3',name),stats([['Mapped data centers',p.fac.length],['Mapped IXPs',p.ix.length],['Cables with reported country match',p.cable.length],['Mapped terrestrial routes',p.fibre.length],['Mapped highlights',mapped]]),node('p','Cables are matched by their listed countries and landing stations; a zero is not proof there is none. Counts are mapped observations.','world-note'));
  const controls=node('div',null,'quick');const rows=(kind,fs)=>fs.map(f=>({label:f.properties.name,run:()=>ctx.select(kind,id(f.properties.id))}));
  controls.append(action('Zoom to country sites',zoom),action('Data centers',()=>list(rows('fac',p.fac),'Mapped facilities')),action('IXPs',()=>list(rows('ix',p.ix),'Mapped exchanges')),action('Cables',()=>list(rows('cable',p.cable),'Reported cable countries')));e.append(controls);list(rows('fac',p.fac),'Mapped facilities');
@@ -110,15 +171,16 @@ async function search(q){
  if(!r.length)note('No matching public ASN or organization.');else if(/^as\s*\d+$/i.test(q.trim())&&r.length===1)profile(r[0].kind,r[0].key);
 }
 function attach(c){
- ctx=c;install();ctx.map.on('style.load',install);
+ ctx=c;install();ctx.map.on('style.load',install);ctx.map.on('styledata',scheduleDim);ctx.map.on('mousemove',showHover);ctx.map.on('click',clickFocus);
+ $('ni-focus-clear').onclick=clear;$('ni-focus-fit').onclick=zoom;
  const sel=$('ni-country'),countries=uniq([...ctx.data.facilities.features,...ctx.data.ixps.features].map(f=>f.properties.country).filter(Boolean));
  for(const code of countries.sort((a,b)=>countryName(a).localeCompare(countryName(b))))sel.append(new Option(countryName(code),code));
  $('ni-country').onchange=()=>country(sel.value);$('ni-clear').onclick=()=>{clear();sel.value='';$('ni-query').value=''};
  $('ni-search').onclick=()=>search($('ni-query').value);$('ni-query').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search(e.target.value)}};
  $('ni-list-filter').oninput=e=>{filterText=e.target.value;listOffset=0;renderList()};
  $('ni-prev').onclick=()=>{listOffset=Math.max(0,listOffset-40);renderList()};$('ni-next').onclick=()=>{listOffset+=40;renderList()};
- $('ni-open').onclick=()=>{open();$('ni-query').focus()};
+ $('ni-open').onclick=()=>{open();const q=$('q').value.trim();if(q){$('ni-query').value=q;search(q)}else $('ni-query').focus()};
  $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&/^as\s*\d+$/i.test(e.target.value.trim())){e.preventDefault();e.stopImmediatePropagation();$('results').hidden=true;open();$('ni-query').value=e.target.value;search(e.target.value)}},true);
 }
-window.PiriIntelligence={attach,members,profile,clear};
+window.PiriIntelligence={attach,members,profile,clear,hasHit:p=>hits(p).length>0,focused:()=>focusActive,searchFromMap:q=>{open();$('ni-query').value=q;search(q)}};
 })();

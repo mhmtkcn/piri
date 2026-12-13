@@ -2,10 +2,19 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
-## Unreleased — map clarity
+## v0.9.0 (2026-12-13)
 
-- Infrastructure-first menu: independent cloud/AI/hyperscale toggle, Day/Night/Refresh at the top, and optional natural hazards and satellites below filters.
-- Removed aircraft and shipping layers and their collection and publication pipeline; removed global layer counts and bulk expand/collapse controls.
+- **A menu that puts infrastructure first.** Day, Night and a new **↻ Refresh** button sit at the top. Infrastructure layers and the cable and data center filters come next, then map views, satellites and natural hazards. The layer counter and the Collapse all / Expand all buttons are gone.
+- **Landing stations are turquoise anchors** instead of gold dots, so they're easier to tell apart from data centers and exchanges.
+- **Room for cloud, hyperscale and AI data centers.** Facilities explicitly recorded as cloud, hyperscale or AI get a gold hexagon and their own on/off switch. piri never guesses this from the operator's name or size. No facility in today's data carries such a type yet, so the switch stays hidden until one does.
+- **Aircraft and shipping density removed**, together with the weekly job that collected it and its ADSB.lol and World Bank credits. piri sticks to the internet's own infrastructure.
+
+## v0.8.1 (2026-12-13)
+
+- **See a network's footprint at a glance.** Pick an AS number or a company and the map zooms to every data center and exchange where it reports a presence, lights them up and dims everything else. A bar at the top of the map keeps the name, a **Fit** button and **Clear**, even with the menu folded away. Hover a highlighted site to see what it is; click it for details.
+- For a company you can switch between everything its networks report and only the sites the company itself lists.
+- Typing a company name in the main search now offers **Search networks & companies** under the infrastructure results.
+
 
 ## v0.8.0 (2026-12-13)
 

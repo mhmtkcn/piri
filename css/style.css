@@ -141,3 +141,12 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 .ni-list{display:grid;gap:3px;max-height:270px;overflow-y:auto;overscroll-behavior:contain}
 .ni-list:empty{display:none}.ni-list button{text-align:left;overflow-wrap:anywhere;line-height:1.4;padding:7px}
 #section-networks button:disabled{opacity:.45;cursor:not-allowed}
+
+/* Persistent footprint controls, even when the menu is minimized. */
+#ni-focus-bar{position:absolute;top:12px;left:calc(var(--panel-width) + var(--panel-gap)*3);z-index:4;display:flex;align-items:center;gap:7px;max-width:calc(100% - var(--panel-width) - 110px);padding:8px 10px;border:1px solid var(--accent);border-radius:10px;background:var(--bg);box-shadow:0 3px 12px #0003}
+#ni-focus-bar>div{min-width:0;display:grid;gap:2px}
+#ni-focus-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--text)}
+#ni-focus-count{color:var(--muted);font-size:11px}
+#ni-focus-bar button{flex:none;border:1px solid var(--line);border-radius:6px;background:var(--input);color:var(--text);padding:7px 10px;cursor:pointer}
+:root.menu-collapsed #ni-focus-bar{left:130px;max-width:calc(100% - 190px)}
+@media(max-width:700px){#ni-focus-bar,:root.menu-collapsed #ni-focus-bar{top:66px;left:10px;max-width:calc(100% - 66px)}}

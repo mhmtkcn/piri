@@ -32,14 +32,11 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.locator('#toggle-panel').getAttribute('aria-expanded'),'false');
   assert.equal((await page.locator('#map').boundingBox()).x,0);
   await page.locator('#toggle-panel').click();
-  await page.locator('#collapse-sections').click();
-  assert.equal(await page.locator('details.panel-section[open]').count(),0);
   await page.locator('#section-hazards > summary').click();
   assert.equal(await page.locator('#section-hazards').getAttribute('open'),'');
   await page.locator('[data-hazard="earthquake"]').check();
-  assert.equal(await page.locator('#hazard-active').textContent(),'1');
-  await page.locator('#expand-sections').click();
-  assert.equal(await page.locator('details.panel-section:not([open])').count(),0);
+  if(await page.locator('#section-cables').getAttribute('open')===null)await page.locator('#section-cables > summary').click();
+  assert.equal(await page.locator('#section-cables').getAttribute('open'),'');
   await page.locator('#section-cables > summary').click();
   await page.waitForFunction(()=>localStorage.getItem('piri-section-section-cables')==='closed');
   await page.reload();
