@@ -6,7 +6,7 @@ const colors=['match',['get','category'],'earthquake','#ef4444','severeStorms','
 const layers=['quake-seismic','hazard-point','hazard-line','hazard-area','starlink-point'];
 let map,mode='globe', snapshots={},config={},popup,busy=false,waiting=false,configLoaded=false,updateKey='',lastLoad={},errors={},pending=false;
 const wants=()=>({quakes:!!document.querySelector('[data-hazard="earthquake"]:checked'),events:!!document.querySelector('[data-hazard]:not([data-hazard="earthquake"]):checked'),satellites:$('satellites').checked});
-const get=async name=>{try{const r=await fetch('data/'+name+'.json',{cache:'no-cache'});if(!r.ok){errors[name]=r.status===404?'snapshot not installed':'HTTP '+r.status;return null}const doc=await r.json();delete errors[name];return doc}catch{errors[name]='network or invalid JSON response';return null}};
+const get=async name=>{try{const r=await fetch('data/'+name+'.json',{cache:'no-cache',signal:AbortSignal.timeout(12000)});if(!r.ok){errors[name]=r.status===404?'snapshot not installed':'HTTP '+r.status;return null}const doc=await r.json();delete errors[name];return doc}catch{errors[name]='network or invalid JSON response';return null}};
 function missing(k){return errors['world-'+k]||'snapshot not yet available'}
 function snapshotStatus(k,count,maxAge=2){const s=snapshots[k];if(!s)return missing(k);const old=hours(s.generated_at)>maxAge;return count.toLocaleString()+' visible · '+stamp(s.generated_at)+(old?' (stale snapshot)':'')+(errors['world-'+k]?' · refresh failed: '+errors['world-'+k]:'')}
 const hours=t=>Number.isFinite(Date.parse(t))?Math.max(0,(Date.now()-Date.parse(t))/3600000):Infinity;

@@ -8,6 +8,7 @@ flock -x 9
 bash scripts/vendor_world.sh
 python3 scripts/build.py
 python3 scripts/canonical.py
+python3 scripts/network_search.py
 if [ "${PIRI_ENABLE_TILES:-1}" = 1 ]; then
   if bash scripts/vendor_tiles.sh && BUILDER=$(bash scripts/install_tippecanoe.sh) && python3 scripts/build_tiles.py --tippecanoe "$BUILDER" && python3 scripts/verify_tiles.py; then
     echo 'Progressive vector tiles ready'

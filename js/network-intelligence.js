@@ -61,16 +61,22 @@ function dimOpacity(value,factor=.17){return typeof value==='number'?value*facto
 const api={model,countrySummary,focusFeatures,footprintBounds,dimOpacity};
 if(typeof module!=='undefined'&&module.exports){module.exports=api;return}
 const $=s=>document.getElementById(s),EMPTY={type:'FeatureCollection',features:[]};
-let ctx,db,pending,token=0,focus=EMPTY,lastList=[],listOffset=0,filterText='',listLabel='',focusName='',focusActive=false,focusHover,queued=false,waiting=false;
+let ctx,db,pending,searchRows,searchPending,token=0,focus=EMPTY,lastList=[],listOffset=0,filterText='',listLabel='',focusName='',focusActive=false,focusHover,queued=false,waiting=false;
 const originals=new Map(),contextSources=new Set(['cables','landing','facilities','ixps','fibre','ix-links','world-hazards','world-satellites','world-air','world-ship','compute-catalog']);
 function node(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
 function action(label,fn){const b=node('button',label);b.type='button';b.onclick=fn;return b}
 function note(text){$('ni-status').textContent=text}
 function clear(){token++;focus=EMPTY;focusActive=false;focusName='';focusHover?.remove();ctx?.map.getSource('intelligence-focus')?.setData(focus);updateFocusBar();applyDimming();$('ni-profile').replaceChildren();$('ni-results').replaceChildren();$('ni-list').replaceChildren();$('ni-list-controls').hidden=true;lastList=[];note('')}
 function open(){ $('section-networks').open=true;window.PiriMenu?.showDetail();$('section-networks').scrollIntoView({block:'nearest'}); }
+async function loadSearch(){
+ if(db)return null;
+ if(searchRows)return searchRows;
+ if(!searchPending)searchPending=fetch('data/network-search.json',{cache:'no-cache',signal:AbortSignal.timeout(10000)}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(d=>{if(d.schema!==1||!Array.isArray(d.rows))throw Error('Invalid network search catalog');searchRows=db?null:d.rows;note('PeeringDB snapshot · '+String(d.observed_at||'').slice(0,10));return searchRows}).finally(()=>searchPending=null);
+ return searchPending;
+}
 async function load(){
  if(db)return db;
- if(!pending){note('Loading public network catalog…');pending=fetch('data/network-catalog.json',{cache:'no-cache',signal:AbortSignal.timeout(15000)}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(d=>{db=model(d);note('PeeringDB snapshot · '+d.observed_at.slice(0,10));return db}).finally(()=>pending=null)}
+ if(!pending){note('Loading public network catalog…');pending=fetch('data/network-catalog.json',{cache:'no-cache',signal:AbortSignal.timeout(15000)}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(d=>{db=model(d);searchRows=null;note('PeeringDB snapshot · '+d.observed_at.slice(0,10));return db}).finally(()=>pending=null)}
  return pending;
 }
 function updateFocusBar(){
@@ -166,8 +172,8 @@ async function country(code){
  try{const d=await load();if(t!==token)return;const ns=d.byCountry.get(code)||[];e.append(stats([['ASNs with reported presence',ns.length]]),action('Browse country ASNs',()=>list(networkRows(ns),'ASNs with reported presence')))}catch{if(t===token)note('Physical counts available; network catalog not yet installed.')}
 }
 async function search(q){
- const t=++token;let d;try{d=await load()}catch{if(t===token)note('Network catalog not available yet. Retry after collection.');return}if(t!==token)return;
- const r=d.search(q);$('ni-results').replaceChildren(...r.map(x=>action(x.label,()=>{ $('ni-results').replaceChildren();profile(x.kind,x.key)})));
+ const t=++token;let r;try{if(db)r=db.search(q);else{try{const rows=await loadSearch();r=rows?window.PiriSearch.network(rows,q):db.search(q)}catch{r=(await load()).search(q)}}}catch{if(t===token)note('Network catalog not available yet. Retry after collection.');return}if(t!==token)return;
+$('ni-results').replaceChildren(...r.map(x=>action(x.label,()=>{ $('ni-results').replaceChildren();profile(x.kind,x.key)})));
  if(!r.length)note('No matching public ASN or organization.');else if(/^as\s*\d+$/i.test(q.trim())&&r.length===1)profile(r[0].kind,r[0].key);
 }
 function attach(c){

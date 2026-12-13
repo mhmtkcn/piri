@@ -23,7 +23,7 @@ OPTIONAL_STARTUP=(
 ON_DEMAND=(
     'data/canonical/cables.geojson','data/canonical/landing-points.geojson','data/canonical/facilities.geojson','data/canonical/ixps.geojson','data/canonical/fibre.geojson',
     'data/world-quakes.json','data/world-events.json','data/world-starlink.json',
-    'data/world-satellites.json','data/satellite-metadata.json','data/network-catalog.json',
+    'data/world-satellites.json','data/satellite-metadata.json','data/network-catalog.json','data/network-search.json',
 )
 # Initial conservative ceilings, not claims of measured browser transfer.
 # Reduce them after vector tiling, rather than silently expanding them.
