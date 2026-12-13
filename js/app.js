@@ -249,7 +249,7 @@
         ['Notes', esc(p.notes)],
         ['Project website', p.url && !/telegeography|submarinecablemap\.com/i.test(p.url) ? link(p.url, host(p.url)) : null],
       ];
-      if (fly) map.fitBounds(bbox(f.geometry), { padding: 60, maxZoom: 6 });
+      if (fly) map.fitBounds((f.properties._bounds||window.PiriRuntime.routeBounds(f.geometry)), { padding: 60, maxZoom: 6 });
     } else if (kind === 'ix') {
       kindLabel = 'Internet exchange';
       map.setFilter('ixps-hl', ['==', ['get', 'id'], id]);
@@ -280,7 +280,7 @@
         ['Fibre cores', esc(p.fibre_cores)],
         ['Type', esc([p.type, p.technology].filter(Boolean).join(', '))],
       ];
-      if (fly) map.fitBounds(bbox(f.geometry), { padding: 60, maxZoom: 8 });
+      if (fly) map.fitBounds((f.properties._bounds||window.PiriRuntime.routeBounds(f.geometry)), { padding: 60, maxZoom: 8 });
     } else if (kind === 'fac') {
       kindLabel = 'Data center';
       map.setFilter('facilities-hl', ['in', ['get', 'id'], ['literal', [id]]]);
@@ -473,7 +473,7 @@
   window.addEventListener('pagehide',()=>{cancelSearch();searchClient?.stop()});
   /* ---------- helpers ---------- */
 
-  function count(v) { return typeof v==='number'&&Number.isFinite(v)&&v>=0?v:null; }
+  const count=window.PiriRuntime.count;
   function esc(s) {
     return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
@@ -481,15 +481,5 @@
   function link(url, text) { return `<a href="${esc(safeUrl(url))}" target="_blank" rel="noopener">${esc(text)}</a>`; }
   function host(u) { try { return new URL(safeUrl(u)).hostname.replace(/^www\./, ''); } catch { return u; } }
 
-  function bbox(geom) {
-    let minX = 180, minY = 90, maxX = -180, maxY = -90;
-    const walk = (c) => {
-      if (typeof c[0] === 'number') {
-        minX = Math.min(minX, c[0]); maxX = Math.max(maxX, c[0]);
-        minY = Math.min(minY, c[1]); maxY = Math.max(maxY, c[1]);
-      } else c.forEach(walk);
-    };
-    walk(geom.coordinates);
-    return [[minX, minY], [maxX, maxY]];
-  }
+
 })();

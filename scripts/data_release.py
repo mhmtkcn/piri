@@ -81,21 +81,33 @@ def verify(bundle):
     return doc
 
 
+from country_codes import country_code, landing_country
+
+
 def geography(docs):
     rows=collections.defaultdict(collections.Counter)
     unknown=collections.Counter()
+    unrecognized=collections.defaultdict(collections.Counter)
     totals={}
     for kind,doc in docs.items():
         features=doc['features']
         totals[kind]=len(features)
         for f in features:
             p=f['properties']
-            # Cable countries are reported coverage, not a count of landing sites.
-            # Do not infer a country from a cable or landing-point name.
             raw=p.get('countries',[]) if kind=='cables' else [p.get('country')]
-            if not isinstance(raw,list):
-                raw=[]
-            codes={v.strip().upper() for v in raw if isinstance(v,str) and re.fullmatch('[A-Za-z]{2}',v.strip())}
+            if isinstance(raw,str):
+                try:raw=json.loads(raw)
+                except ValueError:raw=[raw]
+            if not isinstance(raw,list):raw=[]
+            codes={c for v in raw if (c:=country_code(v))}
+            if kind=='landing' and not p.get('country'):
+                code=landing_country(p.get('name'))
+                if code:codes.add(code)
+            for v in raw:
+                if isinstance(v,str) and v.strip() and country_code(v) is None:
+                    unrecognized[kind][v]+=1
+            if kind=='landing' and not codes and p.get('name'):
+                unrecognized[kind][str(p['name']).split(',')[-1].strip()]+=1
             if not codes:
                 unknown[kind]+=1
             for code in codes:
@@ -105,8 +117,9 @@ def geography(docs):
                         rows[code]['facility_reported_precise']+=1
                     if p.get('identity_status')=='review':
                         rows[code]['facility_identity_review']+=1
-    return {'schema':1,'semantics':'Mapped source observations; not exhaustive national inventory or market penetration. Country codes must be explicitly supplied. A cable may count in multiple countries.',
+    return {'schema':1,'semantics':'Mapped source observations; not exhaustive national inventory or market penetration. Explicit codes and reviewed country names are normalized; landing country suffixes are matched exactly. Unknowns remain unknown. A cable may count in multiple countries.',
             'totals':totals,'unknown_country':{k:unknown[k] for k in totals},
+            'unrecognized_labels':{k:dict(sorted(v.items())) for k,v in sorted(unrecognized.items())},
             'countries':{k:dict(v) for k,v in sorted(rows.items())}}
 
 

@@ -1,0 +1,9 @@
+# P1 stabilization
+
+- #27: Country coverage uses explicit codes and a reviewed map of source country/territory labels. Landing labels are matched by longest exact comma-separated country suffix, not city names or spatial inference. Unknown/unrecognized labels remain visible; totals are observations, not country completeness. No change to source geometry or legal boundaries.
+- #28: README and credits distinguish collection, delivery, last success, source terms and actual TLS negotiation. No new redistribution permission or production TLS claim.
+- #30: Route bounds use the union of longitude arcs covered by connected segments, then remove the largest uncovered gap. Split dateline routes fit the Pacific rather than almost the entire world, and a genuinely global route keeps its full span. Compact catalog stores explicit fit bounds; raw fallback computes them locally. Existing old compact catalogs without explicit bounds can only approximate a route until rebuilt. Actual render geometry and IDs are unchanged.
+- #31: The external health probe reads the current same-origin optional snapshots and validates timestamp, geometry, active satellite group and actual Starlink/non-Starlink counts. Optional failures produce warnings; --require-world makes them failures for deployments that require these layers. No additional upstream requests or polling cadence changes.
+- #32: Numeric detail fields use the shared finite nonnegative-number guard; malformed values and nonfinite numbers are tested.
+
+Host note: root-owned reviewed deployment module copies must include country_codes.py when data-release scripts are updated. After deployment, use the external health probe to independently confirm the live world catalog. CI fixtures do not establish live production status. No version bump or release tag until P0 live verification and all CI pass.
