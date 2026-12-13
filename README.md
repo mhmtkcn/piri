@@ -34,6 +34,7 @@ piri exists because these projects publish open data. Each source keeps its own 
 | Data | Source | Licence or terms |
 |---|---|---|
 | Data centers, internet exchanges | [PeeringDB](https://www.peeringdb.com/) | [PeeringDB AUP](https://www.peeringdb.com/aup) |
+| Networks (ASNs), organizations, IXP members, country profiles | [PeeringDB](https://www.peeringdb.com/) public records, no contacts or IPs (`data/network-catalog.json`) | [PeeringDB AUP](https://www.peeringdb.com/aup) |
 | Subsea cables, landing stations | © [TeleGeography](https://www.submarinecablemap.com/) | [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/), non-commercial |
 | African terrestrial fibre | © [AfTerFibre](https://afterfibre.opentelecomdata.org/) contributors | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Base map and 3D buildings | [OpenFreeMap](https://openfreemap.org/), © [OpenMapTiles](https://openmaptiles.org/), © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | ODbL 1.0 |
