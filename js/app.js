@@ -77,12 +77,12 @@
   map.on('load', async () => {
     try { await loaded; } catch (e) { console.error(e); alert('Could not load map data. Run scripts/fetch_data.py first.'); return; }
 
-    map.addSource('cables', { type: 'geojson', data: data.cables, tolerance: 0.65 });
+    map.addSource('cables', { type: 'geojson', data: data.cables, tolerance: 0.65, attribution: '© <a href="https://www.submarinecablemap.com/">TeleGeography</a> (CC BY-NC-SA 3.0)' });
     map.addSource('landing', { type: 'geojson', data: data.landing });
-    map.addSource('facilities', { type: 'geojson', data: data.facilities });
+    map.addSource('facilities', { type: 'geojson', data: data.facilities, attribution: '<a href="https://www.peeringdb.com/">PeeringDB</a>' });
     map.addSource('ixps', { type: 'geojson', data: data.ixps });
 
-    map.addSource('fibre', { type: 'geojson', data: data.fibre, tolerance: 0.65 });
+    map.addSource('fibre', { type: 'geojson', data: data.fibre, tolerance: 0.65, attribution: '© <a href="https://afterfibre.opentelecomdata.org/">AfTerFibre</a> contributors (CC BY 4.0)' });
     map.addSource('ix-links', { type: 'geojson', data: EMPTY });
 
     // Terrestrial fibre: solid when live, dashed when planned or under construction.
