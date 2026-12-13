@@ -3,3 +3,5 @@ test('filters hardware and operator without guessing',()=>{const fs=s.enrich([{p
 test('classifies known names and leaves unknowns',()=>{assert.equal(s.constellation({name:'O3B FM1'}),'ses');assert.equal(s.constellation({name:'UNKNOWN'}),'other')});
 
 test('navigation constellations are independently filterable',()=>{for(const [name,key] of [['GPS BIIR-2','gps'],['GALILEO 5','galileo'],['BEIDOU 3','beidou'],['GLONASS 1','glonass'],['INMARSAT 4-F1','inmarsat']])assert.equal(s.constellation({name}),key)});
+
+test('retains newer and broader satellite snapshots during failed refresh',()=>{const snap=(t,g)=>({generated_at:t,catalog_group:g,data:{features:[]}});const a=snap('2026-12-13T10:00:00Z','active');assert.equal(s.acceptsSnapshot(a,null,true),false);assert.equal(s.acceptsSnapshot(a,snap('2026-12-13T11:00:00Z','starlink'),true),false);assert.equal(s.acceptsSnapshot(a,snap('2026-12-13T09:00:00Z','active'),true),false);assert.equal(s.acceptsSnapshot(a,snap('2026-12-13T11:00:00Z','active'),true),true);assert.equal(s.acceptsSnapshot(null,snap('2026-12-13T11:00:00Z','legacy'),true),true)});
