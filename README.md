@@ -41,6 +41,7 @@ piri exists because these projects publish open data. Each source keeps its own 
 | Terrain | [Mapterhorn and its data contributors](https://mapterhorn.com/attribution/) | Per Mapterhorn attribution |
 | Earthquakes | [USGS](https://earthquake.usgs.gov/) | US public domain |
 | Natural events | [NASA EONET](https://eonet.gsfc.nasa.gov/) | NASA, no copyright |
+| Cable ownership evidence | Public disclosures by Google Cloud, Meta Engineering, Telxius, Seaborn Networks and Global Cloud Xchange (`data/cable-owners-curated.json`) | Reported observations, each with its reference |
 | Satellites (when enabled) | [CelesTrak](https://celestrak.org/) | Per CelesTrak terms |
 | Extra cable details (when enabled) | [Tristan Hotham, The Internet's Seabed](https://github.com/Tristan-Hotham/submarine-cables) | CC BY-NC-SA 4.0 |
 
