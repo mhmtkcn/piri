@@ -33,12 +33,12 @@ def parse(raw,stamp):
     if not out:raise ValueError('No valid current orbital estimates')
     return out
 def main():
-    a=argparse.ArgumentParser();a.add_argument('--group',choices=['active','starlink'],default='starlink');a.add_argument('--authorized-use',action='store_true');args=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument('--group',choices=['active','starlink'],default='active');a.add_argument('--authorized-use',action='store_true');args=a.parse_args()
     if not args.authorized_use:a.error('Confirm publication permission and provider policy')
     stamp=dt.datetime.now(dt.timezone.utc);p=OUT/'world-satellites.json'
     if p.exists():
         old=json.loads(p.read_text());age=(stamp-dt.datetime.fromisoformat(old['generated_at'])).total_seconds()
-        if age<7200:print('Recent snapshot retained; no upstream request');return
+        if age<7200:print('Recent '+str(old.get('catalog_group','legacy'))+' snapshot retained; requested '+args.group+'; no upstream request');return
     attempt=OUT/'space-attempt.json'
     if attempt.exists():
         last=json.loads(attempt.read_text())
@@ -53,8 +53,15 @@ def main():
         if len(raw)>20_000_000:raise ValueError('Feed too large')
         if r.headers.get('Content-Encoding')=='gzip':raw=gzip.decompress(raw)
     fs=parse(raw,stamp)
+    counts={}
+    for f in fs:
+        c=f['properties']['category'];counts[c]=counts.get(c,0)+1
+    if args.group=='active' and (counts.get('satellite',0)<100 or counts.get('starlink',0)<100):
+        raise ValueError('Active feed unexpectedly lacks broad coverage: '+str(counts))
+    if p.exists() and old.get('catalog_group')=='active' and args.group=='active' and len(fs)<len(old['data']['features'])*.7:
+        raise ValueError('Suspicious active catalogue coverage loss')
     tmp=p.with_suffix('.tmp')
-    tmp.write_text(json.dumps({'generated_at':stamp.isoformat(),'catalog_group':args.group,'data':{'type':'FeatureCollection','features':fs}},allow_nan=False,separators=(',',':')))
+    tmp.write_text(json.dumps({'generated_at':stamp.isoformat(),'catalog_group':args.group,'counts':counts,'data':{'type':'FeatureCollection','features':fs}},allow_nan=False,separators=(',',':')))
     tmp.replace(p)
     print(len(fs),'orbital subpoints',args.group)
 if __name__=='__main__':main()
