@@ -4,7 +4,7 @@
 const $=id=>document.getElementById(id),fc=features=>({type:'FeatureCollection',features}), empty=fc([]);
 const colors=['match',['get','category'],'earthquake','#ef4444','severeStorms','#eab308','wildfires','#f97316','floods','#38bdf8','volcanoes','#d946ef','#a78bfa'];
 const layers=['hazard-point','hazard-line','hazard-area','starlink-point'];
-let map,mode='globe', snapshots={},config={},popup,busy=false;
+let map,mode='globe', snapshots={},config={},popup,busy=false,waiting=false;
 const get=async name=>{try{const r=await fetch('data/'+name+'.json',{cache:'no-cache'});return r.ok?await r.json():null}catch{return null}};
 const hours=t=>Number.isFinite(Date.parse(t))?Math.max(0,(Date.now()-Date.parse(t))/3600000):Infinity;
 const stamp=t=>Number.isFinite(Date.parse(t))?new Date(t).toISOString().slice(0,16).replace('T',' ')+' UTC':'unavailable';
@@ -18,7 +18,10 @@ if(typeof map.setTerrain==='function')map.setTerrain(next==='terrain'&&map.getSo
 if(move)map.easeTo({pitch:['perspective','terrain'].includes(next)?55:0,duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:600});
 mode=next;buttons();$('view-note').textContent=(next==='earth'?'Historical Blue Marble imagery.':next==='perspective'?'Tilted vector view, not elevation.':'Same infrastructure layers in every view.')+(!config.imagery?' Earth imagery not installed.':'')+(!config.terrain?' Terrain tiles not installed.':'');
 }catch(e){$('view-note').textContent='View unavailable: '+e.message}}
-function install(){if(!map.isStyleLoaded())return;
+// Right after 'load' or a theme switch the app's large GeoJSON sources are still
+// loading, so isStyleLoaded() is false. Wait for 'idle' rather than skipping,
+// otherwise the globe projection and hazard layers are never (re)applied.
+function install(){if(!map.isStyleLoaded()){if(!waiting){waiting=true;map.once('idle',()=>{waiting=false;install()})}return}
 const first=map.getStyle().layers.find(l=>['cables','fibre','facilities','ixps','landing'].includes(l.source))?.id;
 if(config.imagery&&!map.getSource('world-earth')){map.addSource('world-earth',{type:'raster',tiles:[location.origin+config.imagery.tiles],tileSize:256,maxzoom:config.imagery.maxzoom||3,attribution:'NASA Earth Observatory / NASA GIBS'});map.addLayer({id:'world-earth',type:'raster',source:'world-earth',layout:{visibility:'none'}},first)}
 if(config.terrain&&!map.getSource('world-dem'))map.addSource('world-dem',{type:'raster-dem',tiles:[location.origin+config.terrain.tiles],tileSize:256,maxzoom:config.terrain.maxzoom||12,encoding:config.terrain.encoding==='mapbox'?'mapbox':'terrarium',attribution:String(config.terrain.attribution||'Local elevation data')});
