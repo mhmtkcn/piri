@@ -28,7 +28,9 @@ async function measure(page,url,c){
    canvas_pixels:(()=>{const el=document.querySelector('canvas.maplibregl-canvas');return el?el.width*el.height:null})()};
  });
  const elapsed=performance.now()-started;
- if(c.mobile&&!(await page.locator('#panel').isVisible()))await page.locator('#toggle-panel').click();
+ // Both desktop and mobile persist a closed menu after the cold benchmark.
+ if(!(await page.locator('#q').isVisible()))await page.locator('#toggle-panel').click();
+ await page.locator('#q').waitFor({state:'visible'});
  await page.locator('#q').fill('2Africa');
  await page.waitForFunction(()=>!document.getElementById('results').hidden&&document.getElementById('results').textContent.includes('2Africa'),{},{timeout:10000});
  const search=await page.evaluate(async()=>{

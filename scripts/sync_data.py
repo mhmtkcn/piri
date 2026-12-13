@@ -224,6 +224,8 @@ def publish(prepared,live,url,verify=verify_http):
         try:
             # Hardlink unchanged data and app assets; all changed files are replaced, not edited.
             shutil.copytree(live,candidate,dirs_exist_ok=True,copy_function=os.link)
+            # Preserve public directory traversal permissions; mkdtemp itself is 0700.
+            candidate.chmod(live.stat().st_mode & 0o777)
             if group=='core':
                 for rel in CORE_OPTIONAL-set(files):
                     (candidate/rel).unlink(missing_ok=True)

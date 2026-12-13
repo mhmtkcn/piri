@@ -26,6 +26,9 @@ const server=http.createServer((req,res)=>{
   await page.waitForFunction(()=>!!window.PiriMenu);
   await page.evaluate(()=>window.PiriMenu.attach({resize(){}}));
   assert.equal(await page.locator('#panel').isVisible(),true);
+  assert.equal(await page.locator('#panel > details').first().getAttribute('id'),'section-views');
+  assert.equal(await page.locator('#section-views').getAttribute('open'),'');
+  assert.equal(await page.locator('#world-views [data-view]').count(),6);
   assert.ok((await page.locator('#map').boundingBox()).x>300);
   await page.locator('#panel-hide').click();
   assert.equal(await page.locator('#panel').isVisible(),false);
@@ -55,6 +58,7 @@ const server=http.createServer((req,res)=>{
   assert.equal((await page.locator('#map').boundingBox()).width,390);
   assert.equal(await page.evaluate(()=>localStorage.getItem('piri-panel-mobile')),null);
   await page.locator('#toggle-panel').click();
+  assert.equal(await page.locator('#panel > details').first().getAttribute('id'),'section-views');
   const box=await page.locator('#panel').boundingBox();
   assert.ok(box&&box.x>=0&&box.x+box.width<=390&&box.height<=844*.55);
   await page.locator('#panel-hide').click();
