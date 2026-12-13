@@ -2,6 +2,13 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.0.0 (2026-12-13)
+
+- **First stable release.** Explore subsea cables and landing stations, data centers, internet exchanges, and African terrestrial fibre. Search by ASN, organization or country to see how networks connect.
+- **Satellite visibility.** Filter estimated satellite positions by constellation and inspect the catalog ID, operator and hardware of a selected satellite where available.
+- **Production checks.** The read-only acceptance workflow checks the deployed build, country coverage, tile delivery, source freshness and browser interactions, including a click on a non-Starlink satellite.
+- **Data freshness.** PeeringDB was manually verified for this release. Its automated freshness status remains unknown until a successful refresh records a timestamp.
+
 ## v0.15.0 (2026-12-13)
 
 - **Countries you can trust.** Every data center, exchange, landing station and fibre route now carries a standard country code, matched from the source's own country label against a reviewed list, never guessed from a city name or position. A cable's countries come from the landing stations it actually connects. The cable country filter and the country dashboard show full country names, and searching a country name finds its cables. The detail panel shows both the countries the source reports and the countries of linked landings.
