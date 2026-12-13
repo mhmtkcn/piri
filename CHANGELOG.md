@@ -4,12 +4,11 @@ What changed in each piri release, newest first. Dates are UTC. Data credits for
 
 ## v0.6.6 (2026-12-13)
 
-- Satellite catalog filters for hardware bus, operator, country, launch year, altitude and name/ID; weekly GCAT enrichment with exact catalog-ID matching and explicit unknowns.
-
-- Unified satellite overlay with constellation categories, snapshot coverage label and counts. Active catalogue collection by default with existing request cooldown; no extra upstream calls from visitors.
-
-- Blue square data centers, violet diamond exchanges, red seismic-wave earthquake markers, and gold circular landing stations. Matching legends and local contrast-outlined sprites.
-- Automated historical aircraft and maritime density imports, with compact one-degree grids and no individual positions or tracking identifiers. Actual data availability depends on successful collection and deployment.
+- **Markers you can tell apart.** Data centers are blue squares, internet exchanges violet diamonds, earthquakes red seismic-wave icons, and landing stations stay gold circles. They're outlined for contrast, drawn locally, and the legend matches.
+- **One satellite layer.** Pick a constellation (Starlink, OneWeb, Amazon Kuiper, Iridium, Globalstar and more), then filter by operator, hardware type, country, launch year, altitude or name. The whole active catalogue is now collected by default, still at most once every two hours.
+- **Satellite metadata from GCAT** (Jonathan McDowell, CC BY 4.0), refreshed weekly and matched only by exact catalogue number; anything unmatched stays "Unknown".
+- **Historical aircraft and shipping density**, imported automatically as one-degree grids, with no identities or individual positions. Aircraft come from the ADSB.lol archive (ODbL 1.0), shipping from the World Bank/IMF density data (CC BY 4.0).
+- Credits for GCAT, ADSB.lol and the World Bank in the credits page table, the README and `llms.txt`; share image redrawn with the new marker colours.
 
 ## v0.6.5 (2026-12-13)
 

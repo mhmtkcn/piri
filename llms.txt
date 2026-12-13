@@ -11,7 +11,9 @@
 - Optional layers, off by default: recent earthquakes (USGS) and storms, wildfires, floods, volcanoes and landslides (NASA EONET), refreshed every 30 minutes.
 - Views: globe, flat, tilted perspective, NASA Blue Marble imagery and terrain, each with a day or night base map, plus an optional 3D city view with building footprints and heights for 23 metropolitan areas.
 
-- Optional historical aircraft and shipping density: aggregated observations, not live tracks. Availability depends on successful ingestion.
+- Optional satellite layer: estimated positions for the active catalogue (CelesTrak, every two hours), filterable by constellation (Starlink, OneWeb, Amazon Kuiper, Iridium and more), operator, hardware type, country, launch year and altitude, with metadata from GCAT.
+- Optional historical aircraft and shipping density on a one-degree grid: aggregated observations, never individual vehicles or live tracks.
+- Map symbols: data centers are blue squares, internet exchanges violet diamonds, landing stations gold circles, earthquakes red seismic-wave icons.
 
 ## Limits
 
@@ -38,6 +40,8 @@
 - Earth imagery: NASA Blue Marble, NASA Earth Observatory / NASA GIBS. Terrain: Mapterhorn and its data contributors.
 - Earthquakes: USGS. Natural events: NASA EONET. Starlink position estimates: CelesTrak.
 - Cable ownership: operator disclosures, and Wikidata contributors (CC0).
+- Satellite positions: CelesTrak. Satellite operator and hardware: J. McDowell, GCAT (CC BY 4.0).
+- Aircraft density: ADSB.lol historical archive (ODbL 1.0). Shipping density: IMF World Seaborne Trade monitoring system via the World Bank (CC BY 4.0).
 - Full list: https://piri.akcin.net/web/credits.html
 
 ## More
