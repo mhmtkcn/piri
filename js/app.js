@@ -314,7 +314,9 @@
     n('n-facilities', data.facilities.features.length);
     n('n-ixps', data.ixps.features.length);
     if (data.meta && data.meta.updated) {
-      document.getElementById('updated').textContent = `Updated ${data.meta.updated.slice(0, 10)}.`;
+      const m=data.meta, stamps=Object.values(m.last_success||{}), known=stamps.filter(t=>t&&Number.isFinite(Date.parse(t))), stale=m.stale||[];
+      const oldest=known.sort()[0], unknown=stamps.some(t=>!t);
+      document.getElementById('updated').textContent = 'Weekly infrastructure snapshot · '+(oldest&&!unknown?'Oldest source: '+oldest.slice(0,10):'Last refresh attempt: '+m.updated.slice(0,10))+(stale.length?' · Some layers retained from earlier snapshots':'')+(unknown?' · Some source dates unknown':'')+'.';
     }
   }
 
