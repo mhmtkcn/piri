@@ -20,6 +20,7 @@ import time
 
 from check_tiles_live import check, request
 from public_assets import safe, REQUIRED
+from observation_delivery import retain_observations
 
 REV = re.compile(r'[a-f0-9]{20}')
 LAYERS = ('cables', 'landing', 'facilities', 'ixps', 'fibre')
@@ -140,6 +141,7 @@ def publish(stage, live, url, strict=True, verify=live_check):
             candidate.chmod(0o755)
             if had_live:
                 retain_tiles(live, candidate)
+                retain_observations(live, candidate)
                 exchange(candidate, live)
             else:
                 candidate.rename(live)
