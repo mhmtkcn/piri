@@ -63,6 +63,7 @@ class DataOnlyTests(unittest.TestCase):
             file(live,rel,observation(OLD));file(source,rel,observation(NEW,'active',100,100))
             out=top/'prepared';self.assertTrue(prepare('world',out,live,source=source))
             before=(live/'build.json').read_bytes()
+            live.chmod(0o755)
             def fail(candidate,url,changed,group):
                 self.assertEqual((candidate/rel).read_bytes(),(source/rel).read_bytes())
                 self.assertEqual((candidate/'build.json').read_bytes(),before)
@@ -73,6 +74,7 @@ class DataOnlyTests(unittest.TestCase):
             self.assertTrue(publish(out,live,'http://example.test',verify=lambda *a:None))
             self.assertEqual((live/rel).read_bytes(),(source/rel).read_bytes())
             self.assertEqual((live/'build.json').read_bytes(),before)
+            self.assertEqual(live.stat().st_mode & 0o777,0o755)
             self.assertFalse(publish(out,live,'http://example.test',verify=lambda *a:None))
     def test_tampered_plan_rejected(self):
         with tempfile.TemporaryDirectory() as d:
