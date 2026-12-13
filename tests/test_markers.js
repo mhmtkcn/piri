@@ -5,3 +5,5 @@ test('sprite install is idempotent and restores missing images',()=>{const image
 test('symbol layout is upright and permits overlap',()=>{const l=m.layout('facility',.5);assert.equal(l['icon-image'],'piri-dc-square');assert.equal(l['icon-pitch-alignment'],'viewport');assert.equal(l['icon-allow-overlap'],true)});
 
 test('advanced facility marker uses only explicit type and supports both tile and GeoJSON IDs',()=>{const features=['cloud_region','hyperscale','ai','unknown','colocation'].map((kind,id)=>({properties:{kind,id}}));const l=m.facilityLayout(features,.5);assert.deepEqual(l['icon-image'],['case',['in',['to-string',['get','id']],['literal',['0','1','2']]],m.styles.advanced.id,m.styles.facility.id]);assert.equal(m.facilityLayout(features.slice(3),.5)['icon-image'],m.styles.facility.id);assert.equal(m.contains('hexagon',.9,0,1),false);assert.equal(m.contains('hexagon',0,.9,1),true)});
+
+test('advanced classification is explicit and unknown stays in other data centers',()=>{for(const k of ['cloud_region','hyperscale','ai'])assert.equal(m.isAdvanced(k),true);for(const k of ['unknown','colocation',undefined])assert.equal(m.isAdvanced(k),false)});
