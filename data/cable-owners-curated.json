@@ -124,6 +124,88 @@
       "evidence_type": "operator private network disclosure",
       "reference": "https://managedservices.gcxworld.com/data-made-scalable/wavelengths/",
       "ownership_note": "GCX reports FLAG North Asian Loop; joint-system ownership may include other parties. Partial evidence only."
+    },
+    "firmina": {
+      "owners": [
+        "Google"
+      ],
+      "evidence_date": "2021-06-09",
+      "reference": "https://cloud.google.com/blog/products/infrastructure/announcing-the-firmina-subsea-cable",
+      "evidence_type": "Developer/investor disclosure",
+      "ownership_note": "Reported project developer or investor; legal ownership and consortium shares not independently confirmed."
+    },
+    "nuvem": {
+      "owners": [
+        "Google"
+      ],
+      "evidence_date": "2023-09-25",
+      "reference": "https://cloud.google.com/blog/products/infrastructure/introducing-the-nuvem-subsea-cable/",
+      "evidence_type": "Developer/investor disclosure",
+      "ownership_note": "Reported project developer or investor; legal ownership and consortium shares not independently confirmed."
+    },
+    "sol": {
+      "owners": [
+        "Google"
+      ],
+      "evidence_date": "2025-07-09",
+      "reference": "https://cloud.google.com/blog/products/infrastructure/announcing-sol-transatlantic-cable",
+      "evidence_type": "Developer/investor disclosure",
+      "ownership_note": "Reported project developer or investor; legal ownership and consortium shares not independently confirmed."
+    },
+    "alisios": {
+      "owners": [
+        "Google"
+      ],
+      "evidence_date": "2026-08-11",
+      "reference": "https://cloud.google.com/blog/products/infrastructure/introducing-americas-connect",
+      "evidence_type": "Developer/investor disclosure",
+      "ownership_note": "Reported project developer or investor; legal ownership and consortium shares not independently confirmed."
+    },
+    "canoa": {
+      "owners": [
+        "Google"
+      ],
+      "evidence_date": "2026-08-11",
+      "reference": "https://cloud.google.com/blog/products/infrastructure/introducing-americas-connect",
+      "evidence_type": "Developer/investor disclosure",
+      "ownership_note": "Reported project developer or investor; legal ownership and consortium shares not independently confirmed."
+    },
+    "olaluz": {
+      "owners": [
+        "Google"
+      ],
+      "evidence_date": "2026-08-11",
+      "reference": "https://cloud.google.com/blog/products/infrastructure/introducing-americas-connect",
+      "evidence_type": "Developer/investor disclosure",
+      "ownership_note": "Reported project developer or investor; legal ownership and consortium shares not independently confirmed."
+    },
+    "est-tet": {
+      "owners": [
+        "Telxius",
+        "Maroc Telecom"
+      ],
+      "evidence_date": null,
+      "reference": "https://telxius.com/en/other-cables/",
+      "evidence_type": "Operator ownership disclosure",
+      "ownership_note": "Reported owners; date of disclosure not stated."
+    },
+    "south-america-1-sam-1": {
+      "owners": [
+        "Telxius"
+      ],
+      "evidence_date": "2021-05-20",
+      "reference": "https://telxius.com/en/windstream-wholesale-adds-ultra-high-capacity-international-access-with-telxius/",
+      "evidence_type": "Operator ownership disclosure",
+      "ownership_note": "Reported at disclosure."
+    },
+    "globenet": {
+      "owners": [
+        "GlobeNet (V.tal group)"
+      ],
+      "evidence_date": null,
+      "reference": "https://vtal.com/wp-content/uploads/2025/12/Global-Data-Protection-Policy-V.tal-EN.pdf",
+      "evidence_type": "Operator group ownership disclosure",
+      "ownership_note": "GlobeNet describes its wholly owned cable system; V.tal is its controlling shareholder."
     }
   }
 }
