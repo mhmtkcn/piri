@@ -2,6 +2,10 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v0.8.1 (2026-12-13)
+
+- Network and company footprint focus: selection highlights every mapped reported facility and exchange, dims unrelated infrastructure, automatically fits the footprint, and supports hover and persistent fit/clear controls. Organization-listed sites can be viewed separately from reported network presence.
+
 ## v0.8.0 (2026-12-13)
 
 - **Look up a network.** Type an AS number (like `AS7195`) or a company name such as Cloudflare or Google, in the main search or the new **Networks & country intelligence** section. You see where the network reports a presence: data centers and exchanges, highlighted on the map, in lists you can filter and page through, with a link to its organization.
