@@ -8,7 +8,7 @@ import shutil
 
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 REQUIRED=(
-    'index.html','css/style.css','js/app.js','js/world.js','js/city.js','js/markers.js','js/satellite-filters.js',
+    'index.html','css/style.css','js/app.js','js/world.js','js/city.js','js/markers.js','js/satellite-filters.js','js/menu.js',
     'vendor/maplibre-gl/maplibre-gl.js','vendor/maplibre-gl/maplibre-gl.css',
     'vendor/maplibre-gl/LICENSE.txt','data/cables.geojson','data/facilities.geojson',
     'data/ixps.geojson','data/fibre.geojson','data/landing-points.geojson',
