@@ -3,6 +3,12 @@
 import argparse,csv,datetime as dt,gzip,io,json,math,os,pathlib,urllib.request
 from world_data import write
 ROOT=pathlib.Path(__file__).resolve().parents[1];OUT=ROOT/'data'
+def constellation(name):
+    n=name.upper()
+    for prefix,category in [('STARLINK','starlink'),('ONEWEB','oneweb'),('KUIPER','kuiper'),('AMAZON LEO','kuiper'),('IRIDIUM','iridium'),('GLOBALSTAR','globalstar')]:
+        if n.startswith(prefix):return category
+    return 'other'
+
 def parse(raw,stamp):
     from sgp4.api import Satrec,jday
     from sgp4 import omm
@@ -22,7 +28,7 @@ def parse(raw,stamp):
             x,y,z=pos;lon=(math.degrees(math.atan2(y,x)-theta)+180)%360-180;lat=math.degrees(math.atan2(z,math.hypot(x,y)));alt=math.sqrt(x*x+y*y+z*z)-6371
             if not all(map(math.isfinite,(lon,lat,alt))) or alt<0:continue
             seen.add(sid)
-            out.append({'type':'Feature','geometry':{'type':'Point','coordinates':[round(lon,3),round(lat,3)]},'properties':{'event_id':sid,'name':name,'category':'starlink' if name.upper().startswith('STARLINK') else 'satellite','altitude_km':round(alt),'observed_at':stamp.isoformat(),'epoch':row['EPOCH']}})
+            out.append({'type':'Feature','geometry':{'type':'Point','coordinates':[round(lon,3),round(lat,3)]},'properties':{'event_id':sid,'name':name,'category':'starlink' if name.upper().startswith('STARLINK') else 'satellite','constellation':constellation(name),'altitude_km':round(alt),'observed_at':stamp.isoformat(),'epoch':row['EPOCH']}})
         except (ValueError,KeyError,TypeError,OverflowError):continue
     if not out:raise ValueError('No valid current orbital estimates')
     return out
@@ -46,5 +52,9 @@ def main():
         raw=r.read(20_000_001)
         if len(raw)>20_000_000:raise ValueError('Feed too large')
         if r.headers.get('Content-Encoding')=='gzip':raw=gzip.decompress(raw)
-    fs=parse(raw,stamp);write('satellites',fs,stamp);print(len(fs),'orbital subpoints')
+    fs=parse(raw,stamp)
+    tmp=p.with_suffix('.tmp')
+    tmp.write_text(json.dumps({'generated_at':stamp.isoformat(),'catalog_group':args.group,'data':{'type':'FeatureCollection','features':fs}},allow_nan=False,separators=(',',':')))
+    tmp.replace(p)
+    print(len(fs),'orbital subpoints',args.group)
 if __name__=='__main__':main()

@@ -32,10 +32,11 @@ jobs:
           python scripts/world_data.py --hazards || rc=1
           # The collector itself enforces a persistent two-hour minimum.
           # Manual dispatch and the first merge can therefore seed immediately.
-          if [ "$PIRI_APPROVED_SATELLITES" = 1 ]; then python scripts/space_catalog.py --group active --authorized-use || rc=1
-          elif [ "$PIRI_APPROVED_STARLINK" = 1 ]; then python scripts/space_catalog.py --group starlink --authorized-use || rc=1
-          elif [ "$PIRI_APPROVED_STARLINK" != 0 ]; then python scripts/space_catalog.py --group starlink --authorized-use || rc=1
-          else echo "::notice::Starlink collection explicitly disabled"; fi
+          if [ "$PIRI_APPROVED_SATELLITES" != 0 ] && [ "$PIRI_APPROVED_STARLINK" != 0 ]; then
+            python scripts/space_catalog.py --group active --authorized-use || rc=1
+          elif [ "$PIRI_APPROVED_STARLINK" = 1 ]; then
+            python scripts/space_catalog.py --group starlink --authorized-use || rc=1
+          else echo "::notice::Satellite collection explicitly disabled"; fi
           git config user.name piri-bot
           git config user.email piri-bot@users.noreply.github.com
           for f in data/world-quakes.json data/world-events.json data/world-satellites.json data/space-attempt.json; do if [ -f "$f" ]; then git add "$f"; fi; done
