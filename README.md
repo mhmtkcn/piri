@@ -58,3 +58,135 @@ Set `PEERINGDB_API_KEY` to avoid PeeringDB's anonymous rate limits.
 ## Licence
 
 Code: MIT. MapLibre GL JS: BSD-3-Clause (`vendor/maplibre-gl/LICENSE.txt`). Data stays under its sources' terms: PeeringDB data under the [PeeringDB AUP](https://www.peeringdb.com/aup); submarine cable data © TeleGeography, [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/); African terrestrial fibre © [AfTerFibre](https://afterfibre.opentelecomdata.org/) contributors, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Map tiles © OpenMapTiles, © OpenStreetMap contributors.
+
+## V0.4 — current map and advanced atlas
+
+The root map preserves the existing data refresh and deployment flow. It adds day/night appearance, version/build metadata, feedback, cable owner/supplier/status filters and optional reconciled data center observations. The advanced atlas source is available at `web/index.html` for local evaluation only. Its external tile and imagery dependencies must be reconciled with the production CSP before deployment.
+
+Cable metadata enrichment is deliberately opt-in: set the repository Actions variable `PIRI_APPROVED_CABLE_METADATA=1` only after confirming rights for intended publication. Existing cable records without status remain unknown. Construction and retirement require dated evidence; use `scripts/subsea.py` for more detailed imports. No new bulk source data is included in this change.
+
+The root map optionally reads `data/facility-evidence.json`: generate and inspect `web/data/facilities.json` with `scripts/facilities.py`, then install only an authorized publication snapshot. Coordinate and source disagreements are candidate matches, not certified identities. Counts are observations, not unique sites. Do not publish mixed ODbL and restricted datasets unless licenses are compatible.
+
+# PİRİ — Global Internet Atlas
+
+An extensible, independent infrastructure atlas inspired by Ottoman cartographer Piri Reis. V1 uses MapLibre GL JS, a CARTO basemap, and a local snapshot of authorized infrastructure data. No source dataset is included.
+
+## Run locally
+
+Requires Python 3.10+ and a browser with WebGL. The basemap and MapLibre assets require internet access. Obtain PeeringDB approval for intended bulk storage/display; an organizational read-only API key is recommended. Sponsorship alone does not establish permission. Obtain licensed cable route and landing point GeoJSON from TeleGeography (or an authorized source). Do not publish the resulting snapshot to an unauthenticated server unless the licenses explicitly allow it.
+
+```sh
+export PEERINGDB_API_KEY='YOUR_READ_ONLY_KEY' # keep outside Git
+python3 scripts/sync.py --approved-pdb --approved-cables \
+  --cables /path/to/cables.geojson --landings /path/to/landings.geojson
+python3 -m http.server 8080 --bind 127.0.0.1 --directory web
+```
+
+Open http://127.0.0.1:8080. To use PeeringDB alone, omit the three cable arguments. API imports use documented depth-zero listing endpoints; API errors abort the entire replacement, retaining the previous snapshot. Full active listings are requested; validate counts against PeeringDB before treating the import as complete. No contact records, emails, phone numbers, or IX member IP addresses are imported. The selected public infrastructure fields are normalized; this is not a verbatim database mirror.
+
+## V1
+
+- Clustered data centers, IX points derived from linked facilities, cable routes and landing points; independent toggles.
+- Search network names, ASNs, organizations, facilities, exchanges, carriers, campuses, cables and landing points. Network presence is based on declared facilities, not inferred physical paths.
+- Facility / network / IX relationships and details; unmapped entries remain searchable.
+- All active records from 12 relevant endpoints, with selected infrastructure fields: org, fac, ix, net, ixfac, netfac, ixlan, netixlan, ixpfx, carrier, carrierfac, campus.
+- Snapshot schema separates tables and GeoJSON layers. Add future sources as independent adapters and layers. Next: vector tiles, country analytics, RPKI, terrestrial fiber, cloud regions, route observations, incremental sync, authentication, automated data validation.
+
+## Deployment and permissions
+
+Code can be hosted independently. **Do not deploy `web/data/` publicly without express authorization.** A production private deployment must serve all files behind authentication (including snapshot URLs); the development server binds to localhost. Keep source credentials outside the web root and repository. Third-party basemap assets are external and subject to their own terms; retain attribution.
+
+PeeringDB: https://www.peeringdb.com/apidocs/ · https://tools.peeringdb.com/aup · https://docs.peeringdb.com/howto/api_keys/
+
+TeleGeography: https://www.submarinecablemap.com/ · https://www2.telegeography.com/license-geocoded-map-data
+
+The source map and underlying data have distinct permissions. Cable paths are schematic; facility and exchange records are self-reported. Do not interpret network membership as a physical cable path or inter-network BGP session.
+
+## V2 — Extended atlas
+
+15 independent map controls (including selected network presence and the original facility, IX, cable and landing layers). The extended snapshot can be loaded independently of the main snapshot; all optional overlays are initially off to limit clutter. Each source has its own timestamp, interpretation and feature details. Failed imports retain the previous successful layer; failed runs exit nonzero. The snapshot is updated atomically. The application is an inventory and observation explorer, not a real-time network digital twin.
+
+| Layer | Adapter | Coverage / interpretation |
+|---|---|---|
+| BGP | RIPEstat ASN neighbours | One selected ASN, observed AS adjacency, mapped to declared facility presence; no fabricated paths |
+| RPKI | RIPEstat origin validation | One selected ASN/prefix; not global ROA coverage |
+| Atlas probes | RIPE Atlas REST | Paginated public probes; locations approximate |
+| Latency | RIPE Atlas latest results | One selected public ping measurement and valid RTTs |
+| DNS roots | Authorized GeoJSON | Root-server instance locations, not all authoritative DNS servers |
+| Cloud | Authorized GeoJSON | Cloud regions (metro-level), not exact buildings |
+| Outages | IODA events | Previous 24 hours, country events only, up to 1,000 records; mapping requires supplied country representative points |
+| Traffic | Cloudflare Radar HTTP timeseries | Selected country codes, independently normalized 7-day trends, not total traffic or directly comparable volumes |
+| Fiber | Authorized GeoJSON | Reported terrestrial paths; no inferred routes |
+| Satellites | CelesTrak GP/OMM + SGP4 | Selected communications groups, estimated geocentric sub-satellite point at snapshot time; not service availability |
+
+### Import examples
+
+```sh
+python3 -m pip install -r requirements.txt
+# Confirm terms for each source, including private/public display rights.
+python3 scripts/extend.py --authorized-use --probes
+python3 scripts/extend.py --authorized-use --measurement YOUR_PUBLIC_PING_MEASUREMENT_ID
+python3 scripts/extend.py --authorized-use --bgp 7195
+python3 scripts/extend.py --authorized-use --rpki YOUR_ASN YOUR_PREFIX
+python3 scripts/extend.py --authorized-use --roots /approved/roots.geojson --cloud /approved/cloud.geojson --fiber /approved/fiber.geojson
+python3 scripts/extend.py --authorized-use --country-points /approved/country-points.geojson --outages
+# Set CLOUDFLARE_API_TOKEN in your shell or secrets manager, never in the client.
+python3 scripts/extend.py --authorized-use --country-points /approved/country-points.geojson --traffic US BR CO MX CL TR
+python3 scripts/extend.py --authorized-use --satellites starlink oneweb
+```
+
+ASN and RPKI views require the base PeeringDB snapshot. They store one selected query each; a subsequent query replaces that layer. Root, cloud and fiber imports require actual licensed/geocoded GeoJSON files with `name`, `source`, and `observed_at` properties on each feature; use Point for roots/cloud and LineString or MultiLineString for fiber. Country points must be a FeatureCollection of Point features with ISO alpha-2 `iso2` and `name`. Never substitute city coordinates for a physical facility or represent estimated fiber paths as fact. Satellite data must be refreshed in accordance with CelesTrak's usage policy (do not poll more often than its update interval). All data and credentials stay out of Git. Add an authenticated service before exposing restricted data.
+
+### Sources and verification
+
+- https://stat.ripe.net/docs/data-api/api-endpoints/asn-neighbours and https://stat.ripe.net/docs/data-api/api-endpoints/rpki-validation
+- https://atlas.ripe.net/docs/apis/rest-api-manual/introduction/ and https://atlas.ripe.net/docs/apis/rest-api-manual/measurements/results-and-latest/
+- https://root-servers.org/ ; https://aws.amazon.com/about-aws/global-infrastructure/regions_az/ ; https://learn.microsoft.com/en-us/azure/reliability/regions-list ; https://cloud.google.com/about/locations
+- https://api.ioda.inetintel.cc.gatech.edu/v2/docs ; https://developers.cloudflare.com/api/radar/http/methods/timeseries/
+- https://celestrak.org/NORAD/documentation/gp-data-formats.php ; https://www.openstreetmap.org/copyright (if using OSM data)
+
+```sh
+python3 -m unittest discover -s tests -v
+python3 -m py_compile scripts/*.py
+node --check web/app.js
+```
+
+Tests use mocked external responses and do not establish live API compatibility. A production launch needs full ingestion, license confirmation, real-browser testing, data volume/performance benchmarking and deployment configuration. Use vector tiles and an indexed API for larger data collections.
+
+## V3 — The Heart of the Internet
+
+The original 15 layers remain available. A 16th layer, public hyperscale campus localities, is bundled independently of the optional snapshots. The 29 seed points cover Google, Meta, Microsoft and AWS; they represent approximate, rounded city/county centers, **not** individual buildings, exact site coordinates, capacity, or campus boundaries. Each entry links to the operator's own public announcement or location page. This is a starter catalog, not a comprehensive operator inventory. Add or update entries in `web/catalog/campuses.geojson` using the same fields and explicit precision metadata.
+
+- Earth mode: global Sentinel-2 imagery from EOxCloudless 2016–17 (CC BY 4.0, fair-use public endpoint; no live imagery or SLA). Attribution is shown on the map. Newer vintages require separate terms. See https://cloudless.eox.at/documentation/license and https://cloudless.eox.at/license-non-commercial.
+- Night mode: the original CARTO vector basemap, with its original attribution.
+- Optional elevation and tilted camera: Mapterhorn terrain, with source credits at https://mapterhorn.com/attribution/. Tile availability depends on third-party service; test and arrange production hosting as needed.
+- Orbit, region shortcuts, map URL hash, latitude/longitude readout.
+- Google Earth handoff: opens the current map center in Google Earth in a separate browser tab. Does not embed or redistribute Google imagery. Public campus KML can be imported into Google Earth manually; other source datasets are deliberately excluded from KML pending export rights.
+
+Run locally: `python -m http.server 8080 --directory web` and open http://localhost:8080. The catalog works without an API key or PeeringDB snapshot. All existing data ingestion commands remain unchanged. A public production instance requires appropriate source permissions, approved snapshots and validation of third-party tile endpoints and browser compatibility. No API secrets should be deployed in the static site.
+
+## V0.4.0: Subsea and facility intelligence
+
+Day and night map styles are selectable and persist locally. The footer displays the release, actual build UTC date and short Git SHA when built in CI. The feedback button opens a GitHub issue form (requires GitHub login); set a public email in `web/config.js` to enable an additional direct email option. The map keeps mandatory attribution and a separate credits page; ordinary cards do not display raw source fields.
+
+### Cable catalog
+
+After obtaining appropriate authorization for the intended use, run `python scripts/subsea.py --approved-cables --fetch` or pass authorized `--routes`, `--landings`, and `--metadata` files. `--status-overrides` accepts dated, sourced status evidence keyed by cable ID. Filter by owner, supplier, landing country, RFS year, or operating/planned/construction status. Planned does not necessarily mean under construction; dates alone do not establish operational service. Geometry and records may be incomplete.
+
+### Facility evidence
+
+`python scripts/facilities.py --approved-use --pdb web/data/atlas.json --osm private-data/osm.json --input operator=private-data/operators.csv`
+
+The importer supports native PeeringDB snapshots and Overpass JSON, and normalized CSV/JSON observations for Epoch AI, Wikidata, operator announcements, permit records, PNNL, and authorized directory exports. Normalized fields: `id,name,operator,address,city,country,latitude,longitude,status,kind,precision,observed_at,source_url,mw,mw_basis`. Use ISO country codes, explicit dates, and `unknown` for missing status/precision. Never use chip owner as facility operator, country centroids as buildings, or planned MW as operating capacity. PNNL-derived OSM records do not count as independent corroboration. Directory data may also be dependent; match candidates do not certify independence or prove physical identity. The algorithm flags name/address/location and status/operator conflicts for review, never silently merges or deletes records. Country/region centroids should not be imported as site coordinates; keep records unmapped or explicitly approximate. For OSM-derived deployments ensure applicable ODbL compliance; do not distribute a mixed derivative database until rights are compatible. No external datasets are committed. The frontend supports status, operator, country, type, evidence confidence, precision, visible-map-only and text filters, plus one-click presets. Without a reconciled snapshot, facilities fall back to available PeeringDB records with unknown operating status.
+
+### Source registry / acquisition
+
+- PeeringDB: https://www.peeringdb.com/ — interconnection and network presence, authorized snapshot.
+- OpenStreetMap: https://wiki.openstreetmap.org/wiki/Telecommunication — public mapping; ODbL, native Overpass JSON input. Use a permitted provider or local extract for bulk work.
+- Epoch AI: https://epoch.ai/data/data-centers-documentation — CC BY 4.0; AI campus and dated estimates, normalized input; hardware owner is not real-estate owner.
+- Wikidata: https://www.wikidata.org/ — CC0 structured data, normalized input.
+- PNNL IM3: https://www.osti.gov/biblio/2550666 — US, derived from OSM; normalized input.
+- Data Center Map, Baxtel, Cloudscene — licensed exports only; no scraping.
+- Public operator releases and permits — manually normalized observations with specific dated evidence.
+
+No direct API calls to these additional providers were validated in this build. Do not publish the private-data or generated data directories by default. Use a deployment-specific data-serving arrangement only after confirming redistribution terms, including any required credits.

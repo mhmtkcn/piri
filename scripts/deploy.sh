@@ -2,10 +2,12 @@
 # Copy the static site to /var/www/piri (served by Caddy as piri.akcin.net).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+python3 scripts/build.py
 sudo mkdir -p /var/www/piri
 sudo rsync -a --delete \
   --include='/index.html' --include='/favicon.ico' --include='/icon.svg' \
   --include='/apple-touch-icon.png' --include='/robots.txt' --include='/sitemap.xml' \
+  --include='/build.json' --include='/web/' --include='/web/credits.html' \
   --include='/css/***' --include='/js/***' --include='/data/***' --include='/vendor/***' \
   --exclude='*' ./ /var/www/piri/
 # Stamp asset URLs with a content hash so browsers fetch each release fresh.
