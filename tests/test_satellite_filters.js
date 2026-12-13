@@ -1,3 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),s=require('../js/satellite-filters.js');
 test('filters hardware and operator without guessing',()=>{const fs=s.enrich([{properties:{event_id:'1',name:'STARLINK-1',altitude_km:500}},{properties:{event_id:'2',name:'ONEWEB-2',altitude_km:1200}}],{'1':{operator:'SpaceX',model:'V2 Mini',catalog_name:'Starlink 1'}});assert.equal(fs[1].properties.model,'Unknown');assert.equal(s.match(fs[0].properties,{category:'starlink',operator:'SpaceX',model:'V2 Mini',altitude:'low'}),true);assert.equal(s.match(fs[1].properties,{category:'all',model:'V2 Mini'}),false);assert.equal(s.match(fs[0].properties,{category:'all',search:'1'}),true)});
 test('classifies known names and leaves unknowns',()=>{assert.equal(s.constellation({name:'O3B FM1'}),'ses');assert.equal(s.constellation({name:'UNKNOWN'}),'other')});
+
+test('navigation constellations are independently filterable',()=>{for(const [name,key] of [['GPS BIIR-2','gps'],['GALILEO 5','galileo'],['BEIDOU 3','beidou'],['GLONASS 1','glonass'],['INMARSAT 4-F1','inmarsat']])assert.equal(s.constellation({name}),key)});

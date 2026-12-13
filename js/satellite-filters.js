@@ -1,10 +1,10 @@
 /* Satellite metadata filters; pure functions reusable in tests. */
 (() => {
 'use strict';
-const names={starlink:'Starlink',oneweb:'OneWeb',kuiper:'Amazon Leo / Kuiper',iridium:'Iridium',globalstar:'Globalstar',orbcomm:'ORBCOMM',ses:'SES / O3b',intelsat:'Intelsat',eutelsat:'Eutelsat',telesat:'Telesat',qianfan:'Qianfan',hulianwang:'Hulianwang',planet:'Planet',spire:'Spire',other:'Other catalogued satellites'};
+const names={starlink:'Starlink',oneweb:'OneWeb',kuiper:'Amazon Leo / Kuiper',iridium:'Iridium',globalstar:'Globalstar',orbcomm:'ORBCOMM',ses:'SES / O3b',intelsat:'Intelsat',eutelsat:'Eutelsat',telesat:'Telesat',qianfan:'Qianfan',hulianwang:'Hulianwang',planet:'Planet',spire:'Spire',gps:'GPS',glonass:'GLONASS',galileo:'Galileo',beidou:'BeiDou',qzss:'QZSS',navic:'NavIC',goes:'GOES',noaa:'NOAA',sentinel:'Copernicus Sentinel',inmarsat:'Inmarsat',other:'Other catalogued satellites'};
 function constellation(p){
  const n=String(p.name||'').toUpperCase();
- for(const [re,c] of [[/^STARLINK/,'starlink'],[/^ONEWEB/,'oneweb'],[/^(KUIPER|AMAZON LEO)/,'kuiper'],[/^IRIDIUM/,'iridium'],[/^GLOBALSTAR/,'globalstar'],[/^ORBCOMM/,'orbcomm'],[/^(SES[ -]|O3B)/,'ses'],[/^INTELSAT/,'intelsat'],[/^EUTELSAT/,'eutelsat'],[/^TELESAT/,'telesat'],[/^QIANFAN/,'qianfan'],[/^HULIANWANG/,'hulianwang'],[/^(FLOCK|SKYSAT)/,'planet'],[/^LEMUR/,'spire']])if(re.test(n))return c;
+ for(const [re,c] of [[/^STARLINK/,'starlink'],[/^ONEWEB/,'oneweb'],[/^(KUIPER|AMAZON LEO)/,'kuiper'],[/^IRIDIUM/,'iridium'],[/^GLOBALSTAR/,'globalstar'],[/^ORBCOMM/,'orbcomm'],[/^(SES[ -]|O3B)/,'ses'],[/^INTELSAT/,'intelsat'],[/^EUTELSAT/,'eutelsat'],[/^TELESAT/,'telesat'],[/^QIANFAN/,'qianfan'],[/^HULIANWANG/,'hulianwang'],[/^(FLOCK|SKYSAT)/,'planet'],[/^LEMUR/,'spire'],[/^(GPS|NAVSTAR)/,'gps'],[/^(GLONASS|COSMOS.*GLONASS)/,'glonass'],[/^GALILEO/,'galileo'],[/^(BEIDOU|BDS|COMPASS)/,'beidou'],[/^(QZS|QZSS)/,'qzss'],[/^(IRNSS|NAVIC)/,'navic'],[/^GOES/,'goes'],[/^NOAA/,'noaa'],[/^SENTINEL/,'sentinel'],[/^INMARSAT/,'inmarsat']])if(re.test(n))return c;
  return p.category==='starlink'?'starlink':p.constellation&&p.constellation!=='other'?p.constellation:'other';
 }
 function enrich(features,metadata={}){
