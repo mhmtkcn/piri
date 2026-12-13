@@ -23,3 +23,5 @@ Unchanged source snapshots are not rewritten. Tile builds reuse unchanged render
 
 ## Scope
 No UI changes, new runtime dependencies or provider integrations. This is a staged migration, not an automatic production cutover.
+
+After staging the Caddy changes, run `python3 scripts/check_cache_policy.py --url https://your-staging-host/` or manually dispatch the delivery workflow with check_cache_policy enabled. The checker verifies real cache headers and identity PMTiles ranges rather than assuming that the configuration was installed.

@@ -56,3 +56,39 @@ class DataReleaseTests(unittest.TestCase):
             self.assertFalse((top/'release/data/secret.json').exists())
             install(top/'release',target)
             self.assertEqual((target/'data/meta.json').read_text(),'{}')
+
+
+    def test_snapshot_identity_and_path_allowlist(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            top=pathlib.Path(tmp);root=top/'root';fixture(root)
+            bundle=top/'release';build(root,bundle)
+            manifest=json.loads((bundle/'manifest.json').read_text())
+            manifest['snapshot_revision']='0'*64
+            (bundle/'manifest.json').write_bytes(encoded(manifest))
+            with self.assertRaisesRegex(ValueError,'snapshot identity'):
+                verify(bundle)
+
+    def test_selected_source_preserves_unselected_stale_flags(self):
+        from unittest.mock import patch
+        import fetch_data
+        with tempfile.TemporaryDirectory() as tmp:
+            root=pathlib.Path(tmp);fixture(root)
+            (root/'data/meta.json').write_text(json.dumps({'last_success':{'PeeringDB':'2026-01-01','TeleGeography':'2026-01-02','AfTerFibre':'2026-01-03'},'stale':['TeleGeography']}))
+            row=feature(1,'fac',country='US')
+            with patch.object(fetch_data,'OUT',root/'data'),patch.object(sys,'argv',['fetch_data.py','--source','PeeringDB']),patch.object(fetch_data,'peeringdb',return_value=([row],[row])),patch.object(fetch_data,'telegeography') as cable,patch.object(fetch_data,'afterfibre') as fibre:
+                fetch_data.main()
+                cable.assert_not_called();fibre.assert_not_called()
+            meta=json.loads((root/'data/meta.json').read_text())
+            self.assertEqual(meta['last_success']['TeleGeography'],'2026-01-02')
+            self.assertIn('TeleGeography',meta['stale'])
+            self.assertEqual(meta['attempted_sources'],['PeeringDB'])
+
+
+class CacheTests(unittest.TestCase):
+    def test_policy(self):
+        from check_cache_policy import cache_issues
+        self.assertEqual(cache_issues('immutable','public, max-age=31536000, immutable'),[])
+        self.assertTrue(cache_issues('immutable','public, max-age=60'))
+        self.assertTrue(cache_issues('mutable','public, max-age=31536000, immutable'))
+        self.assertEqual(cache_issues('mutable','no-cache'),[])
+        self.assertEqual(cache_issues('mutable','max-age=60, must-revalidate'),[])

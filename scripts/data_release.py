@@ -67,10 +67,13 @@ def verify(bundle):
     if doc.get('schema')!=SCHEMA or not isinstance(files,dict):
         raise ValueError('Unsupported release schema')
     paths=set(files)
-    if not REQUIRED|CANONICAL|REPORTS <= paths or paths-(REQUIRED|OPTIONAL|CANONICAL|REPORTS):
+    if not (REQUIRED|CANONICAL|REPORTS) <= paths or paths-(REQUIRED|OPTIONAL|CANONICAL|REPORTS):
         raise ValueError('Unexpected or missing release paths')
     if doc.get('revision')!=release_id(files):
         raise ValueError('Invalid release identity')
+    content={k:v for k,v in files.items() if k!='changes.json'}
+    if doc.get('snapshot_revision')!=release_id(content):
+        raise ValueError('Invalid snapshot identity')
     if not all(safe(bundle,p) for p in paths):
         raise ValueError('Missing or unsafe release payload')
     if inventory(bundle,paths)!=files:
