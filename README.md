@@ -4,6 +4,12 @@ An open map of the internet's physical layer: data centers, subsea cables, terre
 
 **Live:** https://piri.akcin.net
 
+> **Before production use.** Use this software at your own risk. We
+> recommend testing each release in a staging environment that mirrors
+> production. In particular, verify the data you rely on against the original
+> sources and review their terms of use. The [MIT License](LICENSE) covers the
+> software.
+
 ## What's on the map
 
 | Layer | Source | Notes |
