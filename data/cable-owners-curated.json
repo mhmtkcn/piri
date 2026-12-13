@@ -1,0 +1,129 @@
+{
+  "schema": 1,
+  "reviewed_at": "2026-12-12",
+  "meaning": "Dated independently reported ownership evidence, not a complete current legal ownership register.",
+  "records": {
+    "2africa": {
+      "owners": [
+        "Meta",
+        "Bayobab",
+        "center3",
+        "China Mobile International",
+        "Orange",
+        "Telecom Egypt",
+        "Vodafone",
+        "WIOCC"
+      ],
+      "evidence_date": "2025-11-17",
+      "evidence_type": "consortium disclosure",
+      "reference": "https://engineering.fb.com/2025/11/17/connectivity/core-2africa-system-completion-future-connectivity/",
+      "ownership_note": "Reported core consortium participants; not a legal title or share register."
+    },
+    "curie": {
+      "owners": [
+        "Google"
+      ],
+      "suppliers": [
+        "SubCom"
+      ],
+      "evidence_date": "2019-11-14",
+      "evidence_type": "operator ownership disclosure",
+      "reference": "https://cloud.google.com/blog/products/infrastructure/curie-subsea-cable-set-to-transmit-to-chile-with-a-pit-stop-to-panama"
+    },
+    "dunant": {
+      "owners": [
+        "Google"
+      ],
+      "evidence_date": "2019-06-28",
+      "evidence_type": "operator private cable disclosure",
+      "reference": "https://cloud.google.com/blog/products/infrastructure/introducing-equiano-a-subsea-cable-from-portugal-to-south-africa"
+    },
+    "equiano": {
+      "owners": [
+        "Google"
+      ],
+      "suppliers": [
+        "Alcatel Submarine Networks"
+      ],
+      "evidence_date": "2019-06-28",
+      "evidence_type": "operator private cable disclosure",
+      "reference": "https://cloud.google.com/blog/products/infrastructure/introducing-equiano-a-subsea-cable-from-portugal-to-south-africa"
+    },
+    "grace-hopper": {
+      "owners": [
+        "Google"
+      ],
+      "suppliers": [
+        "SubCom"
+      ],
+      "evidence_date": "2020-07-28",
+      "evidence_type": "operator private cable disclosure",
+      "reference": "https://cloud.google.com/blog/products/infrastructure/announcing-googles-grace-hopper-subsea-cable-system"
+    },
+    "brusa": {
+      "owners": [
+        "Telxius"
+      ],
+      "evidence_date": "2018-12-11",
+      "evidence_type": "operator ownership disclosure",
+      "reference": "https://telxius.com/en/telxius-operates-the-two-highest-capacity-submarine-cables-in-the-world/"
+    },
+    "marea": {
+      "owners": [
+        "Telxius",
+        "Microsoft",
+        "Meta"
+      ],
+      "evidence_date": "2019",
+      "evidence_type": "operator joint ownership disclosure (publication year 2019)",
+      "reference": "https://telxius.com/en/telia-carrier-and-telxius-announce-major-network-capacity-agreement/",
+      "ownership_note": "Facebook normalized to Meta. Reported ownership at disclosure; no current equity shares asserted."
+    },
+    "seabras-1": {
+      "owners": [
+        "Seaborn Networks",
+        "Partners Group"
+      ],
+      "evidence_date": "2017-09-08",
+      "evidence_type": "historical operator ownership disclosure",
+      "reference": "https://seabornnetworks.com/seaborn-networks-seabras-1-subsea-cable-system-between-the-usa-and-brazil-is-ready-for-operations/",
+      "ownership_note": "Historic reported ownership, not confirmation of current legal owners."
+    },
+    "hawk": {
+      "owners": [
+        "Global Cloud Xchange"
+      ],
+      "evidence_date": null,
+      "evidence_type": "operator private network disclosure",
+      "reference": "https://managedservices.gcxworld.com/data-made-scalable/wavelengths/",
+      "ownership_note": "GCX identifies Hawk as part of its private network. Legal title and ownership shares not independently checked."
+    },
+    "falcon": {
+      "owners": [
+        "Global Cloud Xchange"
+      ],
+      "evidence_date": null,
+      "evidence_type": "operator private network disclosure",
+      "reference": "https://managedservices.gcxworld.com/data-made-scalable/wavelengths/",
+      "ownership_note": "Reported private network ownership; segment-level shares not established."
+    },
+    "flag-atlantic-1-fa-1": {
+      "owners": [
+        "Global Cloud Xchange"
+      ],
+      "evidence_date": null,
+      "evidence_type": "operator private network disclosure",
+      "reference": "https://managedservices.gcxworld.com/data-made-scalable/wavelengths/",
+      "ownership_note": "Reported private network ownership; segment-level shares not established."
+    },
+    "flag-north-asia-loopreach-north-asia-loop": {
+      "owners": [
+        "Global Cloud Xchange"
+      ],
+      "evidence_date": null,
+      "evidence_type": "operator private network disclosure",
+      "reference": "https://managedservices.gcxworld.com/data-made-scalable/wavelengths/",
+      "ownership_note": "GCX reports FLAG North Asian Loop; joint-system ownership may include other parties. Partial evidence only."
+    }
+  }
+}
