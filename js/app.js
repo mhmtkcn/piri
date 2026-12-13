@@ -155,7 +155,10 @@
     window.PiriWorld?.attach(map);
     performance.mark('piri-infrastructure-ready');
     map.once('idle',()=>{performance.mark('piri-first-idle');performance.measure('piri-map-ready-to-idle','piri-infrastructure-ready','piri-first-idle')});
-    $('delivery-mode').textContent=window.PiriTiles.active()?'Vector tiles · progressive loading':'GeoJSON compatibility mode';
+    // Delivery mode is for maintainers and tests, not visitors: a data attribute and the version tooltip.
+    const delivery=window.PiriTiles.active()?'tiles':'geojson';
+    document.documentElement.dataset.delivery=delivery;
+    $('version').title=delivery==='tiles'?'Map data: vector tiles':'Map data: GeoJSON fallback';
     window.PiriMenu?.ready();
     window.PiriMenu?.counts();
   });
