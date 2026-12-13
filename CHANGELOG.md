@@ -2,6 +2,11 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v0.8.0 (2026-12-13)
+
+- ASN and organization search, documented network footprints, unique IXP membership lists and country intelligence dashboards. Country counts use mapped observations; cable-country coverage remains incomplete.
+- Weekly public PeeringDB relationship catalog with paced bulk API queries, validation, atomic snapshot publication and retry-safe Git pushes. No contact or IP data. Loaded only on demand, with paginated member lists and separate map highlights.
+
 ## v0.7.0 (2026-12-13)
 
 - **Groundwork for loading the map in pieces.** piri can now cut each infrastructure layer into vector tiles (PMTiles, built with tippecanoe), so your browser fetches only the area you're looking at. Search and filters use a small catalogue, and the full record for something loads only when you click it. If the tiles are missing or the server can't serve them properly, piri quietly falls back to the full data files, and the menu says which mode it's in.
