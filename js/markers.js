@@ -54,12 +54,13 @@ function layout(kind,size){
 }
 // Classify only explicitly reported types, never infer hyperscale from operator or network count.
 const advancedKinds=new Set(['cloud','cloud_region','hyperscale','ai','ai_campus','dedicated_ai']);
+const isAdvanced=kind=>advancedKinds.has(kind);
 function facilityLayout(features,size){
- const ids=[...new Set(features.filter(f=>advancedKinds.has(f.properties.kind)&&f.properties.id!=null).map(f=>String(f.properties.id)))];
+ const ids=[...new Set(features.filter(f=>isAdvanced(f.properties.kind)&&f.properties.id!=null).map(f=>String(f.properties.id)))];
  const l=layout('facility',size);
  if(ids.length)l['icon-image']=['case',['in',['to-string',['get','id']],['literal',ids]],styles.advanced.id,styles.facility.id];
  return l;
 }
-const api={styles,image,install,layout,contains,facilityLayout};
+const api={styles,image,install,layout,contains,facilityLayout,isAdvanced};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else window.PiriMarkers=api;
 })();
