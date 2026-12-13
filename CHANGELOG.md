@@ -1,6 +1,6 @@
 # Changelog
 
-What changed in each piri release, newest first. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
+What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
 ## v0.6.1 (2026-12-13)
 
@@ -10,33 +10,33 @@ What changed in each piri release, newest first. Data credits for every source a
 - **Globe on first load.** The globe view now appears without a click, and survives switching between day and night.
 - **Credits everywhere.** PeeringDB, TeleGeography and AfTerFibre are credited in the map's attribution as well as the footer. The credits page was rewritten to list what the live map actually shows, with sources that are only used when enabled kept separate.
 
-## v0.6.0 (2026-12-12)
+## v0.6.0 (2026-12-13)
 
 - Infrastructure first: every Earth event, satellite and traffic layer is off by default and loads only when you switch it on.
 - Filters change what's drawn without re-uploading geometry, and polling pauses in background tabs.
 - Deploy installs NASA Blue Marble imagery and Mapterhorn terrain to zoom 3, served from piri.akcin.net.
 - Optional satellite catalogue from CelesTrak, and import tools for historical aviation and shipping density.
 
-## v0.5.0 (2026-12-12)
+## v0.5.0 (2026-12-13)
 
 - Globe, flat and tilted perspective views on MapLibre GL JS 5.6, served from piri.akcin.net.
 - Earthquakes from USGS and storms, wildfires, floods and volcanoes from NASA EONET, refreshed every 30 minutes.
 - Optional Starlink position estimates and extra subsea cable details from Tristan Hotham's *The Internet's Seabed*.
 - The server redeploys every 30 minutes so new observations appear on the map.
 
-## v0.4.0 (2026-12-12)
+## v0.4.0 (2026-12-13)
 
 - Day and night base maps, remembered between visits.
 - Release, build date and commit shown in the footer; feedback button.
 - Subsea cable filters by owner, supplier and status; optional reconciled data center records.
 
-## v0.3 (2026-12-13)
+## Africa fibre update (2026-12-13, before version numbers)
 
 - Terrestrial fibre across Africa from AfTerFibre: 144 routes, live ones solid and planned ones dashed.
 - Click an internet exchange to draw lines to every data center it is in.
 - Post-quantum hardening: MapLibre served locally and a strict Content-Security-Policy, so every connection uses X25519MLKEM768.
 - Each data source refreshes independently; a failing one keeps its previous data.
 
-## v0.1 (2026-12-12)
+## First release (2026-12-12)
 
 - First release: subsea cables and landing stations from TeleGeography, data centers and internet exchanges from PeeringDB, with search and detail panels.
