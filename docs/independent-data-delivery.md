@@ -4,11 +4,11 @@ The application is built only when the application changes. Data source collecti
 
 | Data group | Suggested host sync | Work on change |
 |---|---|---|
-| Earth events, earthquakes, satellite estimates and metadata | Every 5 minutes | Validate and replace only changed observation files |
-| Network intelligence | Every 15 minutes | Validate catalog and regenerate compact network search index |
-| Core infrastructure (PeeringDB, cable routes, fibre, ownership and approved facility evidence) | Every 30 minutes | Normalize, validate, regenerate catalog/details, reuse unchanged rendered tile layers |
+| Earth events, earthquakes, satellite estimates and metadata | Every 2 hours | Validate and replace only changed observation files |
+| Network intelligence | Every 12 hours | Validate catalog and regenerate compact network search index |
+| Core infrastructure (PeeringDB, cable routes, fibre, ownership and approved facility evidence) | Every 24 hours | Normalize, validate, regenerate catalog/details, reuse unchanged rendered tile layers |
 
-These are delivery polling intervals, NOT new upstream collection frequencies. The satellite provider's existing two-hour cooldown is unchanged. Satellite estimates still expire after three hours; an expired or partial feed is not presented as a successful active catalog. Static imagery and terrain are unchanged and are provisioned separately by the existing deployment.
+These are deliberately conservative delivery polling intervals, NOT new upstream collection frequencies. Grouped metadata is checked alongside its associated snapshot without forcing a new provider request or rewriting unchanged files. Prefer a delivery trigger immediately after a successful satellite collection if one is available on the host: two-hour collection plus two-hour unsynchronized delivery can exceed the three-hour display expiry. A two-hour poll alone cannot guarantee continuously visible positions; keep the expiry rule rather than relabel old positions as current. The example cron phases are illustrative, not a guarantee of alignment with GitHub Actions. The satellite provider's existing two-hour cooldown is unchanged. Satellite estimates still expire after three hours; an expired or partial feed is not presented as a successful active catalog. Static imagery and terrain are unchanged and are provisioned separately by the existing deployment.
 
 ## Host rollout
 
@@ -20,9 +20,9 @@ Run the three groups manually as the existing deploy user:
     bash scripts/sync_data.sh core
 
 The shell fetches Git data without pulling or checking out new application code. It requires the same approved deployment sudo permission; cron uses noninteractive sudo and fails rather than prompting. Do not grant broad passwordless Python access to an untrusted or writable-by-others checkout. A root-owned trusted installation or an already-authorized deploy account is required. Configure the existing deploy user's crontab, replacing the path with the real checkout:
-    */5 * * * * cd /path/to/piri && bash scripts/sync_data.sh world >> /path/to/piri-world-sync.log 2>&1
-    7,22,37,52 * * * * cd /path/to/piri && bash scripts/sync_data.sh network >> /path/to/piri-network-sync.log 2>&1
-    17,47 * * * * cd /path/to/piri && bash scripts/sync_data.sh core >> /path/to/piri-core-sync.log 2>&1
+    5 */2 * * * cd /path/to/piri && bash scripts/sync_data.sh world >> /path/to/piri-world-sync.log 2>&1
+    20 0,12 * * * cd /path/to/piri && bash scripts/sync_data.sh network >> /path/to/piri-network-sync.log 2>&1
+    40 3 * * * cd /path/to/piri && bash scripts/sync_data.sh core >> /path/to/piri-core-sync.log 2>&1
 
 Use log rotation. Keep the existing full application deployment until verified, then run full deployment on application changes rather than a fixed data cadence. Do not activate the independent artifact workflow until the host consumes its artifacts; to consume one, use sync_data.py prepare core <empty-output> --source <verified-bundle> --tippecanoe <installed-builder> followed by the publish command. Local authorized facility evidence remains available when Git does not supply it; an explicit bundle governs its own optional inputs.
 
