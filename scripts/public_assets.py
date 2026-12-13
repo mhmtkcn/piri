@@ -19,7 +19,7 @@ OPTIONAL=(
     'llms.txt','build.json','vendor/maplibre-gl/VERSION','vendor/pmtiles/pmtiles.js','vendor/pmtiles/LICENSE','vendor/pmtiles/VERSION',
     'data/cable-enrichment.json','data/cable-ownership.json','data/cable-owners-wikidata.json','data/facility-evidence.json',
     'data/world-config.json','data/world-quakes.json','data/world-events.json',
-    'data/world-starlink.json','data/world-satellites.json','data/satellite-metadata.json','data/network-catalog.json',
+    'data/world-starlink.json','data/world-satellites.json','data/satellite-metadata.json','data/network-catalog.json','data/network-search.json',
 )
 TILES=re.compile(r'data/(earth/([0-4])/([0-9]+)/([0-9]+)\.jpeg|terrain/([0-4])/([0-9]+)/([0-9]+)\.webp)')
 def safe(root,rel):
