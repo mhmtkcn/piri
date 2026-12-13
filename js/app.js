@@ -370,6 +370,8 @@
     const term = q.value.trim().toLowerCase();
     active = -1;
     if (term.length < 2) { results.hidden = true; return; }
+    // AS numbers are looked up by the network section (js/network-intelligence.js), not here.
+    if (window.PiriIntelligence && /^as\s*\d+$/.test(term)) { results.hidden = true; return; }
     const words = term.split(/\s+/);
     const hits = searchIndex
       .filter((r) => words.every((w) => r.hay.includes(w)) && (r.kind!=='cable'||!visibleCables||visibleCables.has(r.id)) && (r.kind!=='fac'||!visibleFacilities||visibleFacilities.has(r.id)))
