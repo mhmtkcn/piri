@@ -2,9 +2,11 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
-## v0.6.3
+## v0.6.3 (2026-12-13)
 
 - Optional 3D city mode with 23 metropolitan shortcuts, using existing vector building footprints and rendered heights at zoom 15+.
+- Building footprints and heights are © OpenStreetMap contributors (ODbL), served through OpenFreeMap like the base map.
+- **Easier to find and to cite.** A clearer title and description, link previews with a share image drawn from piri's own data, structured data (WebApplication and Dataset), an About section readable without JavaScript, `llms.txt` for AI assistants, and the credits page in the sitemap.
 - No new external browser host; buildings use the existing basemap and display in both day and night modes. Approximate rendered height inspection is separate from infrastructure markers.
 
 ## v0.6.2 (2026-12-13)
