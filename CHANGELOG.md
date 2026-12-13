@@ -4,9 +4,12 @@ What changed in each piri release, newest first. Dates are UTC. Data credits for
 
 ## v0.6.7 (2026-12-13)
 
-- Map-first desktop and mobile navigation: minimizable menu, persistent independent sections, search at the top, layer and filter counts, and selected details above filters.
-- Responsive map resizing, compact sidebar without expensive backdrop blur, keyboard shortcuts and non-blocking load feedback.
-- Debounced search, smaller renderer-only feature properties, point-source zoom limits and independent optional-layer updates. Canonical data and detailed metadata remain intact.
+- **More room for the map.** Hide the menu with ‹ and the map fills the screen; bring it back with **☰ Explore**. On phones the menu is a compact drawer at the bottom.
+- **A tidier menu.** Search sits at the top, and the controls are grouped into sections (map view, infrastructure, Earth events, satellites, air and sea traffic, filters) that you can fold away. piri remembers which ones you left open, and each shows how many layers or filters are on. Whatever you click opens at the top of the menu.
+- **Keyboard shortcuts.** Press `/` to search; Escape closes search results or the menu.
+- **Faster.** Search waits until you pause typing, the map draws from leaner copies of the data, and optional layers update separately, so nothing redraws that hasn't changed. The full data is still used for the details panel and downloads.
+- No more pop-up alert if the data fails to load: the menu says so instead.
+- Automated browser tests (desktop and mobile Chromium) check the menu on every change.
 
 ## v0.6.6 (2026-12-13)
 
