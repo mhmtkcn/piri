@@ -29,6 +29,8 @@ jobs:
           if [ "$PIRI_APPROVED_CABLE_METADATA" = 1 ] && [ ! -f data/cable-enrichment.json ]; then
             python3 scripts/cable_enrichment.py --authorized-use
           fi
+      - name: Report infrastructure payload growth
+        run: python3 scripts/performance.py --check || echo '::warning::Startup payload exceeded budget; investigate vector tiling before further growth.'
       - name: Commit snapshot files
         run: |
           git config user.name piri-bot

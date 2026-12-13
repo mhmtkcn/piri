@@ -2,6 +2,14 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v0.6.4
+
+- World overlay diagnostics and retry, immediate scheduled-workflow bootstrap on merge, and satellite collector cadence enforcement independent of wall-clock minutes.
+- Explicit public deployment allowlist, no symlink publication, and documented realistic anti-scraping policy.
+
+- Build-time gzip sidecars for allowlisted static application and infrastructure assets, plus a startup payload budget enforced by CI.
+- Manual deployed delivery check for actual compression, cache headers and transfer size. Vector-tile migration and browser performance measurements remain separate work.
+
 ## v0.6.3 (2026-12-13)
 
 - Optional 3D city mode with 23 metropolitan shortcuts, using existing vector building footprints and rendered heights at zoom 15+.

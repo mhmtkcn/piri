@@ -3,6 +3,12 @@ on:
   schedule:
     - cron: '23,53 * * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/world.yml'
+      - 'scripts/world_data.py'
+      - 'scripts/space_catalog.py'
 permissions:
   contents: write
 concurrency:
@@ -24,12 +30,16 @@ jobs:
         run: |
           rc=0
           python scripts/world_data.py --hazards || rc=1
-          if [ "$(date -u +%M)" -lt 45 ] && [ "$(date -u +%M)" -ge 20 ] && [ $((10#$(date -u +%H) % 2)) -eq 0 ]; then
-            if [ "$PIRI_APPROVED_SATELLITES" = 1 ]; then python scripts/space_catalog.py --group active --authorized-use || rc=1
-            elif [ "$PIRI_APPROVED_STARLINK" = 1 ]; then python scripts/space_catalog.py --group starlink --authorized-use || rc=1; fi
-          fi
+          # The collector itself enforces a persistent two-hour minimum.
+          # Manual dispatch and the first merge can therefore seed immediately.
+          if [ "$PIRI_APPROVED_SATELLITES" = 1 ]; then python scripts/space_catalog.py --group active --authorized-use || rc=1
+          elif [ "$PIRI_APPROVED_STARLINK" = 1 ]; then python scripts/space_catalog.py --group starlink --authorized-use || rc=1
+          else echo "::notice::Satellite publication is not enabled"; fi
           git config user.name piri-bot
           git config user.email piri-bot@users.noreply.github.com
           for f in data/world-quakes.json data/world-events.json data/world-satellites.json; do if [ -f "$f" ]; then git add "$f"; fi; done
           if ! git diff --cached --quiet; then git commit -m "Refresh world observations"; git pull --rebase; git push; fi
+          for f in data/world-quakes.json data/world-events.json; do
+            if [ ! -s "$f" ]; then echo "::error::Required world snapshot not installed: $f"; rc=1; fi
+          done
           exit "$rc"
