@@ -238,7 +238,7 @@
       rows = [
         ['Length', esc(p.length)],
         ['RFS', esc(p.rfs)],
-        ['Landings', p.landings],
+        ['Landings', count(p.landings)],
         ['Landing locations', esc(list(p.landing_names).join('; ') || String(p.landing_ids||'').split(',').map(id=>byKey.get('landing:'+id)?.properties.name).filter(Boolean).join('; '))],
         ['Status', esc(statusLabel(p.status || 'unknown'))],
         ['Reported owners', esc(list(p.owners).join(', ') || 'Not reported')],
@@ -263,7 +263,7 @@
       rows = [
         ['Name', p.long && p.long !== p.name ? esc(p.long) : null],
         ['Location', esc([p.city, p.country].filter(Boolean).join(', ') + (p.approx ? ' (approximate)' : ''))],
-        ['Networks', p.nets],
+        ['Networks', count(p.nets)],
         ['Facilities', facs.length || null],
         ['Website', p.web ? link(p.web, host(p.web)) : null],
         
@@ -287,9 +287,9 @@
       rows = [
         ['Operator', esc(p.org)],
         ['Location', esc([p.city, p.country].filter(Boolean).join(', '))],
-        ['Networks', p.nets],
-        ['IXPs', p.ixs],
-        ['Carriers', p.carriers],
+        ['Networks', count(p.nets)],
+        ['IXPs', count(p.ixs)],
+        ['Carriers', count(p.carriers)],
         ['Website', p.web ? link(p.web, host(p.web)) : null],
         ['Operating status', esc(statusLabel(p.status || 'unknown'))],
         ['Facility type', esc(p.kind || 'unknown')],
@@ -473,6 +473,7 @@
   window.addEventListener('pagehide',()=>{cancelSearch();searchClient?.stop()});
   /* ---------- helpers ---------- */
 
+  function count(v) { return typeof v==='number'&&Number.isFinite(v)&&v>=0?v:null; }
   function esc(s) {
     return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
