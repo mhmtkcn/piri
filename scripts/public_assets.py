@@ -17,7 +17,7 @@ REQUIRED=(
 OPTIONAL=(
     'favicon.ico','icon.svg','apple-touch-icon.png','og.png','robots.txt','sitemap.xml',
     'llms.txt','build.json','vendor/maplibre-gl/VERSION',
-    'data/cable-enrichment.json','data/cable-ownership.json','data/facility-evidence.json',
+    'data/cable-enrichment.json','data/cable-ownership.json','data/cable-owners-wikidata.json','data/facility-evidence.json',
     'data/world-config.json','data/world-quakes.json','data/world-events.json',
     'data/world-starlink.json','data/world-satellites.json','data/world-air.json','data/world-ship.json',
 )

@@ -13,7 +13,7 @@ def parse(raw,stamp):
         try:
             sid=str(row['NORAD_CAT_ID']);name=row['OBJECT_NAME']
             if sid in seen:continue
-            row.setdefault('CLASSIFICATION_TYPE','U');row.setdefault('OBJECT_ID','');row.setdefault('EPHEMERIS_TYPE','0')
+            row['CLASSIFICATION_TYPE']=row.get('CLASSIFICATION_TYPE') or 'U';row['OBJECT_ID']=row.get('OBJECT_ID') or '0000-000A';row['EPHEMERIS_TYPE']=row.get('EPHEMERIS_TYPE') or '0'
             epoch=dt.datetime.fromisoformat(row['EPOCH'].replace('Z','+00:00'))
             if epoch.tzinfo is None:epoch=epoch.replace(tzinfo=dt.timezone.utc)
             if abs((stamp-epoch).total_seconds())>7*86400:continue
@@ -33,6 +33,13 @@ def main():
     if p.exists():
         old=json.loads(p.read_text());age=(stamp-dt.datetime.fromisoformat(old['generated_at'])).total_seconds()
         if age<7200:print('Recent snapshot retained; no upstream request');return
+    attempt=OUT/'space-attempt.json'
+    if attempt.exists():
+        last=json.loads(attempt.read_text())
+        if (stamp-dt.datetime.fromisoformat(last['attempted_at'])).total_seconds()<7200:
+            print('Provider request cooldown; no upstream request');return
+    OUT.mkdir(exist_ok=True)
+    tmp=attempt.with_suffix('.tmp');tmp.write_text(json.dumps({'attempted_at':stamp.isoformat(),'group':args.group}));tmp.replace(attempt)
     url=f'https://celestrak.org/NORAD/elements/gp.php?GROUP={args.group}&FORMAT=CSV'
     req=urllib.request.Request(url,headers={'User-Agent':'PIRI/0.6 (+https://piri.akcin.net)','Accept-Encoding':'gzip'})
     with urllib.request.urlopen(req,timeout=90) as r:

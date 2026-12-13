@@ -34,10 +34,11 @@ jobs:
           # Manual dispatch and the first merge can therefore seed immediately.
           if [ "$PIRI_APPROVED_SATELLITES" = 1 ]; then python scripts/space_catalog.py --group active --authorized-use || rc=1
           elif [ "$PIRI_APPROVED_STARLINK" = 1 ]; then python scripts/space_catalog.py --group starlink --authorized-use || rc=1
-          else echo "::notice::Satellite publication is not enabled"; fi
+          elif [ "$PIRI_APPROVED_STARLINK" != 0 ]; then python scripts/space_catalog.py --group starlink --authorized-use || rc=1
+          else echo "::notice::Starlink collection explicitly disabled"; fi
           git config user.name piri-bot
           git config user.email piri-bot@users.noreply.github.com
-          for f in data/world-quakes.json data/world-events.json data/world-satellites.json; do if [ -f "$f" ]; then git add "$f"; fi; done
+          for f in data/world-quakes.json data/world-events.json data/world-satellites.json data/space-attempt.json; do if [ -f "$f" ]; then git add "$f"; fi; done
           if ! git diff --cached --quiet; then git commit -m "Refresh world observations"; git pull --rebase; git push; fi
           for f in data/world-quakes.json data/world-events.json; do
             if [ ! -s "$f" ]; then echo "::error::Required world snapshot not installed: $f"; rc=1; fi

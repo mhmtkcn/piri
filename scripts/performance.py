@@ -18,7 +18,7 @@ REQUIRED=(
 )
 OPTIONAL_STARTUP=(
     'build.json','data/facility-evidence.json','data/cable-enrichment.json',
-    'data/cable-ownership.json','data/world-config.json',
+    'data/cable-ownership.json','data/cable-owners-wikidata.json','data/world-config.json',
 )
 ON_DEMAND=(
     'data/world-quakes.json','data/world-events.json','data/world-starlink.json',

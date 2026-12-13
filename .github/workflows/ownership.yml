@@ -1,0 +1,28 @@
+name: Refresh open cable ownership evidence
+on:
+  schedule:
+    - cron: '47 5 * * 1'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/wikidata_owners.py','.github/workflows/ownership.yml']
+permissions:
+  contents: write
+concurrency:
+  group: piri-open-ownership
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/wikidata_owners.py
+      - run: |
+          git config user.name piri-bot
+          git config user.email piri-bot@users.noreply.github.com
+          git add data/cable-owners-wikidata.json
+          if ! git diff --cached --quiet; then git commit -m "Refresh open cable ownership evidence"; git pull --rebase; git push; fi

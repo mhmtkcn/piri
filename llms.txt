@@ -1,10 +1,10 @@
 # piri
 
-> piri is a free, open, post-quantum-ready map of the internet's physical layer: subsea cables, cable landing stations, data centers, internet exchange points (IXPs) and terrestrial fibre in Africa, at https://piri.akcin.net/ . It is built entirely from open data that refreshes every week, with no accounts and no backend. Made by Mehmet Akcin (https://mehmet.akcin.net/). Current version: 0.6.4.
+> piri is a free, open, post-quantum-ready map of the internet's physical layer: subsea cables, cable landing stations, data centers, internet exchange points (IXPs) and terrestrial fibre in Africa, at https://piri.akcin.net/ . It is built entirely from open data that refreshes every week, with no accounts and no backend. Made by Mehmet Akcin (https://mehmet.akcin.net/). Current version: 0.6.5.
 
 ## What it shows
 
-- 715 subsea cable systems from TeleGeography: route, length, ready-for-service year, landing stations, and reported owners for cables with public ownership disclosures (12 so far, each with evidence type and date; these are not a legal ownership register).
+- 715 subsea cable systems from TeleGeography: route, length, ready-for-service year, landing stations, and reported owners for cables with public ownership disclosures (21 curated so far, each with evidence type and date; these are not a legal ownership register).
 - 1,930 cable landing stations.
 - 5,305 data centers and 1,167 internet exchanges from PeeringDB, sized by the number of networks present. Clicking an exchange draws lines to every data center it is in.
 - 144 terrestrial fibre networks across Africa from AfTerFibre, live routes solid and planned ones dashed.
