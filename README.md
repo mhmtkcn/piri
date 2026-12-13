@@ -13,7 +13,7 @@ An open map of the internet's physical layer: data centers, subsea cables, terre
 | Landing stations | TeleGeography | Click one to highlight every cable that lands there |
 | Data centers | [PeeringDB](https://www.peeringdb.com/) facilities | Sized by number of networks present |
 | Internet exchanges | PeeringDB IXPs | Placed at their most central facility, sized by member networks; click one to draw lines to its facilities |
-| Earth & space (optional, off by default) | USGS, NASA EONET, CelesTrak | Earthquakes, storms, wildfires, floods, volcanoes; satellite estimates once enabled |
+| Earth & space (optional, off by default) | USGS, NASA EONET, CelesTrak, GCAT, ADSB.lol, World Bank | Earthquakes, storms, wildfires, floods, volcanoes; satellites by constellation, operator and hardware; historical aircraft and shipping density |
 
 Views: globe (the default), flat, tilted perspective, NASA Blue Marble imagery and Mapterhorn terrain, each with a day or night base map. Search covers every cable, IXP, data center (by name, operator, city or country) and landing station.
 
@@ -43,7 +43,10 @@ piri exists because these projects publish open data. Each source keeps its own 
 | Natural events | [NASA EONET](https://eonet.gsfc.nasa.gov/) | NASA, no copyright |
 | Cable ownership evidence | Public disclosures by Google Cloud, Meta Engineering, Telxius, Seaborn Networks and Global Cloud Xchange (`data/cable-owners-curated.json`) | Reported observations, each with its reference |
 | Cable ownership (open catalogue) | [Wikidata](https://www.wikidata.org/) contributors (`data/cable-owners-wikidata.json`), used where no operator disclosure exists | CC0 |
-| Starlink positions (shown when switched on) | [CelesTrak](https://celestrak.org/), at most one request every two hours | Per CelesTrak terms |
+| Satellite positions (optional layer) | [CelesTrak](https://celestrak.org/) active catalogue, at most one request every two hours | Per CelesTrak terms |
+| Satellite operator, hardware, launch year | J. McDowell, [GCAT](https://planet4589.org/space/gcat/) (`data/satellite-metadata.json`) | CC BY 4.0, modified |
+| Aircraft traffic density (historical) | [ADSB.lol historical archive](https://github.com/adsblol/globe_history_2026), as anonymous one-degree counts (`data/world-air.json`) | ODbL 1.0 (derived grid under the same licence) |
+| Shipping traffic density (historical) | IMF World Seaborne Trade monitoring system via [World Bank Global Shipping Traffic Density](https://datacatalog.worldbank.org/search/dataset/0037580/global-shipping-traffic-density) (`data/world-ship.json`) | CC BY 4.0, modified |
 | Extra cable details (when enabled) | [Tristan Hotham, The Internet's Seabed](https://github.com/Tristan-Hotham/submarine-cables) | CC BY-NC-SA 4.0 |
 
 Because TeleGeography's data is CC BY-NC-SA, piri as a whole must stay non-commercial. Adding a source means adding it here, to `web/credits.html` and to the map's attribution in the same change.

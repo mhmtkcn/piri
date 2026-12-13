@@ -20,7 +20,7 @@ for f in load('cables.geojson'):
             if abs(a[0]-b[0]) < W*S/2: d.line([a, b], fill=rgb+(190,), width=S)
 for f in load('facilities.geojson'):
     x, y = xy(*f['geometry']['coordinates'][:2]); r = 1.6*S
-    d.ellipse([x-r, y-r, x+r, y+r], fill=(129,140,248,200))
+    d.ellipse([x-r, y-r, x+r, y+r], fill=(49,133,230,210))
 img = img.resize((W, H), Image.LANCZOS); d = ImageDraw.Draw(img, 'RGBA')
 d.rectangle([0, H-150, W, H], fill=(11,16,32,225))
 F = '/usr/share/fonts/truetype/dejavu/DejaVuSans'

@@ -34,12 +34,21 @@
 </tbody>
 </table>
 
-<h2>Optional or enabled by the operator</h2>
-<p>These appear only when you switch them on, or once the operator has confirmed the provider's terms and enabled them.</p>
+<h2>Optional layers (off until you switch them on)</h2>
+<table>
+<thead><tr><th>What</th><th>Source</th><th>Licence or terms</th><th>Refreshed</th></tr></thead>
+<tbody>
+<tr><td>Satellite positions</td><td>Estimates from <a href="https://celestrak.org/">CelesTrak</a> orbital data for the active catalogue, propagated with SGP4. Not live telemetry or service coverage.</td><td>Per CelesTrak terms; at most one request every two hours</td><td>Every two hours</td></tr>
+<tr><td>Satellite operator, hardware and launch year</td><td>J. McDowell, <a href="https://planet4589.org/space/gcat/">General Catalog of Artificial Space Objects (GCAT)</a>, matched by exact catalogue number. Reported catalogue information, not verified ownership.</td><td><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, modified</td><td>Weekly</td></tr>
+<tr><td>Aircraft traffic density</td><td><a href="https://github.com/adsblol/globe_history_2026">ADSB.lol historical archive</a>, turned into anonymous one-degree counts of sampled observations. No identities or tracks.</td><td><a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>; the derived grid is offered under the same licence</td><td>Weekly, one day at least two days old</td></tr>
+<tr><td>Shipping traffic density</td><td>IMF World Seaborne Trade monitoring system (Cerdeiro, Komaromi, Liu and Saeed, 2020), via <a href="https://datacatalog.worldbank.org/search/dataset/0037580/global-shipping-traffic-density">World Bank Global Shipping Traffic Density</a>, aggregated to one-degree cells</td><td><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, modified</td><td>Fixed: Jan 2015 to Feb 2021</td></tr>
+</tbody>
+</table>
+
+<h2>Enabled by the operator</h2>
+<p>These appear only once the operator has confirmed the provider's terms and enabled them.</p>
 <ul>
-<li>Starlink positions: estimates from <a href="https://celestrak.org/">CelesTrak</a> orbital data, propagated with SGP4, collected at most every two hours and shown only when you switch the layer on. Other active satellites appear only once the operator enables them. Not live telemetry or service coverage.</li>
 <li>Extra subsea cable details: <a href="https://github.com/Tristan-Hotham/submarine-cables">Tristan Hotham, <i>The Internet’s Seabed</i></a>, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, itself derived from TeleGeography.</li>
-<li>Aviation and shipping density: historical aggregates from <a href="https://www.adsb.lol/docs/open-data/historical">adsb.lol</a> (ODbL 1.0), <a href="https://datacatalog.worldbank.org/search/dataset/0037580/global-shipping-traffic-density">World Bank / IMF Global Shipping Traffic Density</a> (CC BY 4.0, 2015–2021) or NOAA AccessAIS (public domain). Never individual vehicles or live tracks.</li>
 <li>Reconciled facility records: <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL 1.0), <a href="https://epoch.ai/data/ai-data-centers">Epoch AI data centers</a> (CC BY 4.0) and <a href="https://www.wikidata.org/">Wikidata</a> (CC0).</li>
 </ul>
 
@@ -49,8 +58,5 @@
 <h2>How to read the map</h2>
 <p>Positions and records are only as good as their sources. Facility locations and cable routes are often approximate, and "planned" does not mean "under construction". Records matched across sources are candidate matches, not certified sites, so counts of observations are not counts of unique buildings. Hazard markers are past observations, not forecasts.</p>
 <p>Spotted a mistake? <a href="https://github.com/mhmtkcn/piri/issues/new?template=feedback.yml">Tell us</a>, or better, fix it at the source (PeeringDB, AfTerFibre, OpenStreetMap) so everyone benefits.</p>
-<h2>Curated cable ownership evidence</h2><p>Reported ownership observations from Google Cloud, Meta Engineering, Telxius, Seaborn Networks and Global Cloud Xchange. References are retained in <code>data/cable-owners-curated.json</code>. Historic or partial disclosures are not proof of current legal title.</p>
-<h2>Historical traffic density</h2><p>Aircraft: <a href="https://github.com/adsblol/globe_history_2026">ADSB.lol historical archive</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>; modified into anonymous one-degree sampled observation counts. Maritime: IMF World Seaborne Trade monitoring system (Cerdeiro, Komaromi, Liu and Saeed, 2020), <a href="https://datacatalog.worldbank.org/search/dataset/0037580/global-shipping-traffic-density">World Bank Global Shipping Traffic Density</a>, CC BY 4.0; modified into one-degree aggregate cells. No live vehicle positions.</p>
-<h2>Satellite hardware and ownership metadata</h2><p>Data from J. McDowell, <a href="https://planet4589.org/space/gcat/">General Catalog of Artificial Space Objects (GCAT)</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Modified by joining catalog IDs and normalizing documented Starlink bus labels. Owner organizations and hardware types are reported catalog information, not verified legal ownership.</p>
 </body>
 </html>
