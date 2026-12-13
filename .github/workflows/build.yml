@@ -19,6 +19,8 @@ jobs:
       - run: for f in web/*.js js/*.js; do node --check "$f"; done
       - run: node --test tests/test_city.js
       - run: python scripts/build.py
+      - name: Enforce startup payload budget
+        run: python scripts/performance.py --check
       - uses: actions/upload-artifact@v4
         with:
           name: piri-web
