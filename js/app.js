@@ -426,7 +426,7 @@
 
   const LIST_KINDS=[['cable','Cables','cables'],['landing','Landing stations','landing'],['fac','Data centers','facilities'],['ix','Internet exchanges','ixps'],['fibre','Fibre routes','fibre']];
   const LIST_PAGE=25;
-  let listKind='cable',listPage=0,listTimer=null,listResult=null,announceReady=false;
+  let listKind='cable',listChoice='cable',listPage=0,listTimer=null,listResult=null,announceReady=false;
   const routeBox=new Map();
   function boxOf(f){if(!routeBox.has(f)){let b=null;try{b=f.properties._bounds||window.PiriRuntime.routeBounds(f.geometry)}catch{}routeBox.set(f,b)}return routeBox.get(f)}
   function lonOverlap(w1,e1,w2,e2){if(e1-w1>=360||e2-w2>=360)return true;const m=x=>((x%360)+360)%360,a=m(w1),b=m(w2);return m(b-a)<=e1-w1||m(a-b)<=e2-w2}
@@ -460,8 +460,9 @@
   }
   function renderListView(){
     if(!listResult)return;
-    if(!listResult[listKind].length)listKind=(LIST_KINDS.find(([k])=>listResult[k].length)||LIST_KINDS[0])[0];
-    $('list-tabs').replaceChildren(...LIST_KINDS.filter(([kind])=>listResult[kind].length||kind===listKind).map(([kind,label])=>{const b=document.createElement('button');b.type='button';b.textContent=label+' '+listResult[kind].length.toLocaleString();b.setAttribute('aria-pressed',String(kind===listKind));b.onclick=()=>{listKind=kind;listPage=0;renderListView()};return b}));
+    // Show the type the user chose whenever it has something; otherwise the first type that does.
+    listKind=listResult[listChoice].length?listChoice:(LIST_KINDS.find(([k])=>listResult[k].length)||LIST_KINDS[0])[0];
+    $('list-tabs').replaceChildren(...LIST_KINDS.filter(([kind])=>listResult[kind].length||kind===listKind).map(([kind,label])=>{const b=document.createElement('button');b.type='button';b.textContent=label+' '+listResult[kind].length.toLocaleString();b.setAttribute('aria-pressed',String(kind===listKind));b.onclick=()=>{listChoice=listKind=kind;listPage=0;renderListView()};return b}));
     const rows=[...listResult[listKind]].sort(['fac','ix'].includes(listKind)?(a,b)=>(Number(b.properties.nets)||0)-(Number(a.properties.nets)||0)||String(a.properties.name).localeCompare(String(b.properties.name)):(a,b)=>String(a.properties.name).localeCompare(String(b.properties.name)));
     const pages=Math.max(1,Math.ceil(rows.length/LIST_PAGE));listPage=Math.min(listPage,pages-1);
     const shown=rows.slice(listPage*LIST_PAGE,listPage*LIST_PAGE+LIST_PAGE);
