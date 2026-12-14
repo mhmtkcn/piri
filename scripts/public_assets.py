@@ -12,7 +12,7 @@ REQUIRED=(
     'vendor/maplibre-gl/maplibre-gl.js','vendor/maplibre-gl/maplibre-gl.css',
     'vendor/maplibre-gl/LICENSE.txt','data/cables.geojson','data/facilities.geojson',
     'data/ixps.geojson','data/fibre.geojson','data/landing-points.geojson',
-    'data/meta.json','data/cable-owners-curated.json','web/credits.html',
+    'data/meta.json','data/cable-owners-curated.json','web/credits.html','web/page.css',
 )
 OPTIONAL=(
     'favicon.ico','icon.svg','apple-touch-icon.png','og.png','robots.txt','sitemap.xml',

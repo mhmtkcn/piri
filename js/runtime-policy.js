@@ -25,8 +25,13 @@ function routeBounds(geom){
  if(gap<=1e-9)return [[-180,minY],[180,maxY]];
  const west=mod(start+180)-180;return [[west,minY],[west+360-gap,maxY]];
 }
+// Map and legend colours come from the CSS tokens in css/style.css (:root).
+// PALETTE is only the fallback when no stylesheet is available (tests, failed CSS);
+// tests/test_palette.js keeps it identical to the CSS.
+const PALETTE={cable:'#2fd3c6',landing:'#14b8a6',fac:'#3185e6',advanced:'#e5a538',ix:'#b56aee',fibre:'#ff9f43',quake:'#ef4444',storm:'#eab308',fire:'#f97316',flood:'#38bdf8',volcano:'#d946ef',event:'#a78bfa'};
+function color(name){let v='';try{v=getComputedStyle(document.documentElement).getPropertyValue('--'+name).trim()}catch{}return v||PALETTE[name]}
 function count(v){return typeof v==='number'&&Number.isFinite(v)&&v>=0?v:null}
-const api={policy,contains,routeBounds,count};
+const api={policy,contains,routeBounds,count,color,PALETTE};
 if(typeof module!=='undefined'&&module.exports){module.exports=api;return}
 window.PiriRuntime={...api,settings:policy({mobile:matchMedia('(max-width: 700px)').matches,memory:navigator.deviceMemory||0,ratio:devicePixelRatio||1,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches})};
 })();

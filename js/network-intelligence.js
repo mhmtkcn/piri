@@ -113,7 +113,7 @@ function install(){
  // Waiting for 'idle' could miss the moment when a shared link opens a footprint at start-up.
  try{if(!map.getSource('intelligence-focus'))map.addSource('intelligence-focus',{type:'geojson',data:focus})}
  catch{if(!waiting){waiting=true;map.once('styledata',()=>{waiting=false;install()})}return}
- const palette=['match',['get','role'],'owned','#fbbf24','exchange','#b56aee','#3b8ef0'];
+ const C=window.PiriRuntime.color,palette=['match',['get','role'],'owned',C('advanced'),'exchange',C('ix'),C('fac')];
  if(!map.getLayer('intelligence-halo'))map.addLayer({id:'intelligence-halo',type:'circle',source:'intelligence-focus',paint:{'circle-radius':['interpolate',['linear'],['zoom'],0,11,7,16,13,21],'circle-color':palette,'circle-opacity':.26,'circle-blur':.45}});
  // Highlights keep each type's shape (square, diamond, hexagon), so colour is never the only cue.
  if(!map.getLayer('intelligence-ring'))map.addLayer({id:'intelligence-ring',type:'symbol',source:'intelligence-focus',layout:{'icon-image':['case',['==',['get','role'],'owned'],'piri-advanced-hexagon',['==',['get','kind'],'ix'],'piri-ix-diamond','piri-dc-square'],'icon-size':['interpolate',['linear'],['zoom'],0,.55,7,.8,13,1.1],'icon-allow-overlap':true,'icon-ignore-placement':true,'icon-pitch-alignment':'viewport','icon-rotation-alignment':'viewport'},paint:{'icon-opacity':1}});

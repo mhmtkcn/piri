@@ -2,12 +2,14 @@
 (() => {
 'use strict';
 const styles={
- facility:{id:'piri-dc-square',color:'#3185e6',shape:'square'},
- advanced:{id:'piri-advanced-hexagon',color:'#e5a538',shape:'hexagon'},
- landing:{id:'piri-landing-anchor',color:'#14b8a6',shape:'circle'},
- exchange:{id:'piri-ix-diamond',color:'#b56aee',shape:'diamond'},
- earthquake:{id:'piri-quake-seismic',color:'#ef4444',shape:'seismic'}
+ facility:{id:'piri-dc-square',token:'fac',shape:'square'},
+ advanced:{id:'piri-advanced-hexagon',token:'advanced',shape:'hexagon'},
+ landing:{id:'piri-landing-anchor',token:'landing',shape:'circle'},
+ exchange:{id:'piri-ix-diamond',token:'ix',shape:'diamond'},
+ earthquake:{id:'piri-quake-seismic',token:'quake',shape:'seismic'}
 };
+const runtime=typeof module!=='undefined'&&module.exports?require('./runtime-policy.js'):window.PiriRuntime;
+const colorOf=kind=>runtime.color(styles[kind].token);
 function contains(shape,x,y,r){
  if(shape==='square')return Math.max(Math.abs(x),Math.abs(y))<=r*.78;
  if(shape==='diamond')return Math.abs(x)+Math.abs(y)<=r;
@@ -28,7 +30,7 @@ function glyph(kind,x,y){
 }
 function image(kind){
  const style=styles[kind],width=48,height=48,data=new Uint8Array(width*height*4);
- const rgb=style.color.slice(1).match(/../g).map(s=>parseInt(s,16));
+ const rgb=colorOf(kind).slice(1).match(/../g).map(s=>parseInt(s,16));
  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
   let n=0,r=0,g=0,b=0;
   for(const oy of [.25,.75])for(const ox of [.25,.75]){
@@ -61,6 +63,6 @@ function facilityLayout(features,size){
  if(ids.length)l['icon-image']=['case',['in',['to-string',['get','id']],['literal',ids]],styles.advanced.id,styles.facility.id];
  return l;
 }
-const api={styles,image,install,layout,contains,facilityLayout,isAdvanced};
+const api={styles,image,install,layout,contains,facilityLayout,isAdvanced,colorOf};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else window.PiriMarkers=api;
 })();

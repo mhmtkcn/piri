@@ -1,0 +1,72 @@
+/* Text pages (data credits, page not found): the map's tokens, set for reading.
+   Night by default, like the map; Day when the device prefers light. */
+:root {
+  color-scheme: dark;
+  --bg: #0b1020;
+  --surface: #10172d;
+  --line: #24304f;
+  --text: #e6ebf5;
+  --muted: #9aa6c2;
+  --accent: #2fd3c6;
+  --on-accent: #062320;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: #eef4f8;
+    --surface: #fafdff;
+    --line: #c6d6e3;
+    --text: #142b3d;
+    --muted: #50667a;
+    --accent: #087c72;
+    --on-accent: #fff;
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0 auto;
+  max-width: 72rem;
+  padding: 1.5rem clamp(1rem, 4vw, 2.5rem) 4rem;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+::selection { background: var(--accent); color: var(--on-accent); }
+
+h1 { font-size: 2rem; line-height: 1.2; letter-spacing: -0.01em; margin: 2rem 0 1rem; text-wrap: balance; }
+h2 { font-size: 1.25rem; line-height: 1.3; margin: 2.5rem 0 .75rem; text-wrap: balance; }
+p, ul { max-width: 62ch; margin: 0 0 1rem; text-wrap: pretty; }
+li { margin-bottom: .4rem; }
+code { font-size: .9em; padding: .1em .35em; border-radius: 4px; background: var(--surface); border: 1px solid var(--line); }
+
+a { color: var(--accent); text-underline-offset: .18em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+
+/* The first paragraph is the way back to the map. */
+body > p:first-child { margin-bottom: 0; font-size: .95rem; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: .5rem 0 1.5rem;
+  font-size: .95rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+th, td { text-wrap: pretty; text-align: left; vertical-align: top; padding: .7rem .9rem; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; color: var(--muted); background: var(--bg); }
+tr:last-child td { border-bottom: 0; }
+
+/* Wide tables scroll inside their own box on narrow screens; the page never does. */
+.table-wrap { overflow-x: auto; margin: .5rem 0 1.5rem; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.table-wrap table { margin: 0; border: 0; border-radius: 0; min-width: 40rem; }
+@media (max-width: 640px) {
+  h1 { font-size: 1.6rem; margin-top: 1.5rem; }
+  th, td { padding: .6rem .75rem; }
+}
