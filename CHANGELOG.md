@@ -2,6 +2,16 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.0.6 (2026-12-14)
+
+- **A clearer Day map.** On the light map, cables now have a thin dark outline, so pale cable colours stand out against both land and sea. Terrestrial fibre is a deeper orange, the default cable colour is a deeper teal, and a selected cable or site is drawn in dark ink instead of white, which disappeared over land. Night mode looks the same as before. The legend swatches change with the map.
+- **Drawn icons.** Day, Night, Refresh, the menu button, minimize, the section arrows, Close and the external-link arrow are now small drawn icons. They look the same on every system. Before, they were text characters that changed size and weight between macOS, Windows and Android. Globe, Flat and Perspective are plain text buttons, like the other map views.
+- **Quieter for screen readers.** Menu sections are read by their title alone (before, "›" was read first), the Perspective button no longer reads out its symbol, and the Explore button's name now starts with "Explore", so voice control can find it.
+- **Detail card title first.** The type ("Subsea cable", "Data center") now sits under the name as a normal line, instead of a small uppercase label above it.
+- **Text follows your browser's text size.** Type is set in rem, so a larger default font size in the browser makes piri's text larger too. Search result labels are now 12 px (they were 11).
+- **Links show the same focus ring as buttons** when you move through the page with the keyboard.
+- **New browser test** for control names, the Day and Night map colours, the 12 px minimum, text scaling and link focus.
+
 ## v1.0.5 (2026-12-14)
 
 - **Better on phones.** Checked on an emulated iPhone with touch. A shared or selected item now opens with its card at the top of the bottom sheet (before, only its title showed under the menu header). The menu header scrolls away with the content instead of taking most of the sheet. Selections are framed in the part of the map above the sheet, not behind it. The map scale and attribution sit above the open sheet instead of on top of it, and the card's close button is a full 44 px target. Swiping the sheet scrolls it without moving the map, and the search box stays visible above the keyboard.
