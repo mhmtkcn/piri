@@ -2,6 +2,10 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.0.7 (2026-12-14)
+
+- **Changelog link.** The menu footer now links to this changelog on GitHub, next to the version and build date. Search engines see it too, as the app's release notes.
+
 ## v1.0.6 (2026-12-14)
 
 - **A clearer Day map.** On the light map, cables now have a thin dark outline, so pale cable colours stand out against both land and sea. Terrestrial fibre is a deeper orange, the default cable colour is a deeper teal, and a selected cable or site is drawn in dark ink instead of white, which disappeared over land. Night mode looks the same as before. The legend swatches change with the map.
