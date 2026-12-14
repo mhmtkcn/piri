@@ -3,10 +3,11 @@
   'use strict';
 
   const C = window.PiriRuntime.color;
-  const COLORS = { cable: C('cable'), fibre: C('fibre'), landing: C('landing'), fac: C('fac'), ix: C('ix'), hl: '#ffffff' };
+  // Read when a layer is built, so the colours follow the Day or Night theme set below.
+  const COLORS = { get cable(){return C('cable')}, get fibre(){return C('fibre')}, get landing(){return C('landing')}, get fac(){return C('fac')}, get ix(){return C('ix')}, get hl(){return C('map-hl')||'#ffffff'}, get casing(){return C('map-casing')||'rgba(0,0,0,0)'} };
   const EMPTY = { type: 'FeatureCollection', features: [] };
   const LAYER_GROUPS = {
-    cables: ['cables', 'cables-hit', 'cables-hl'],
+    cables: ['cables-casing', 'cables', 'cables-hit', 'cables-hl'],
     fibre: ['fibre', 'fibre-planned', 'fibre-hit', 'fibre-hl'],
     landing: ['landing'],
     facilities: ['facilities', 'facilities-hl'],
@@ -31,6 +32,15 @@
   try { theme = localStorage.getItem('piri-theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'day' : 'night'); } catch {}
   if (!['day','night'].includes(theme)) theme='night';
   const themeURL = t => 'https://tiles.openfreemap.org/styles/'+(t==='day'?'positron':'dark');
+  // Repaint the infrastructure layers after a theme switch; they keep their paint when the basemap changes.
+  function applyMapTheme(){
+    const set=(id,prop,v)=>{if(map.getLayer(id))map.setPaintProperty(id,prop,v)};
+    for(const id of ['fibre','fibre-planned'])set(id,'line-color',COLORS.fibre);
+    for(const id of ['cables','cables-country-hl'])set(id,'line-color',['coalesce',['get','color'],COLORS.cable]);
+    for(const id of ['cables-hl','fibre-hl'])set(id,'line-color',COLORS.hl);
+    for(const id of ['facilities-hl','ixps-hl'])set(id,'circle-stroke-color',COLORS.hl);
+    set('cables-casing','line-color',COLORS.casing);
+  }
   function reflectTheme(){document.documentElement.dataset.theme=theme;for(const t of ['day','night'])$(t).setAttribute('aria-pressed',String(t===theme));}
   reflectTheme();
   const map = new maplibregl.Map({
@@ -113,6 +123,11 @@
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': COLORS.hl, 'line-width': ['interpolate', ['linear'], ['zoom'], 2, 2, 8, 4] } });
 
+    // A thin outline under every cable, shown on the light Day map so pale source colours
+    // still stand out against land and water (WCAG 1.4.11); transparent at night.
+    addLayer({ id: 'cables-casing', type: 'line', source: 'cables',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': COLORS.casing, 'line-width': ['interpolate', ['linear'], ['zoom'], 1, 2.4, 6, 3.8, 10, 4.8], 'line-opacity': 0.5 } });
     // Cables: drawn in their TeleGeography color, faded, with a wide invisible hit layer.
     addLayer({ id: 'cables', type: 'line', source: 'cables',
       layout: { 'line-cap': 'round', 'line-join': 'round' },
@@ -382,8 +397,8 @@
     }
 
     const el = document.getElementById('detail');
-    el.innerHTML = `<div class="detail-head"><div><div class="kind">${kindLabel}</div><h2>${esc(title)}</h2></div><button class="close" aria-label="Close details" title="Close (Esc)">×</button></div>
-      <div class="detail-actions"><button type="button" data-act="zoom">Zoom to</button><button type="button" data-act="copy">Copy link</button>${source?`<a href="${esc(source[1])}" target="_blank" rel="noopener" title="Open the source record">${esc(source[0])} ↗</a>`:''}</div>
+    el.innerHTML = `<div class="detail-head"><div><h2>${esc(title)}</h2><p class="kind">${kindLabel}</p></div><button class="close" aria-label="Close details" title="Close (Esc)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 7L7 17M7 7l10 10"/></svg></button></div>
+      <div class="detail-actions"><button type="button" data-act="zoom">Zoom to</button><button type="button" data-act="copy">Copy link</button>${source?`<a href="${esc(source[1])}" target="_blank" rel="noopener" title="Open the source record">${esc(source[0])} <svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 16L16 8M9.5 8H16v6.5"/></svg></a>`:''}</div>
       <dl>${rows.filter(([, v]) => v !== null && v !== undefined && v !== '')
         .map(([k, v]) => `<dt>${k}</dt><dd>${typeof v === 'number' ? v.toLocaleString() : v}</dd>`).join('')}</dl>${extra}`;
     if(detailFailed){const note=document.createElement('p');note.textContent='The full record didn\'t load, so this shows the basic fields. Select it again to retry.';el.append(note)}
@@ -634,7 +649,7 @@
     const features=data.cables.features.filter(f=>{const p=f.properties;return statusMatch(s,p.status||'unknown')&&(!o||list(p.owners).includes(o))&&(!su||list(p.suppliers).includes(su))&&(!c||cableCountries(p).includes(c))&&(!y||String(p.rfs_year||String(p.rfs||'').match(/\b\d{4}\b/)?.[0]||'')===y)});
     visibleCables=features.length===data.cables.features.length?null:new Set(features.map(f=>f.properties.id));
     const active=[s,o,su,c,y].some(Boolean), filter=active&&visibleCables?['in',['get','id'],['literal',[...visibleCables]]]:null;
-    for(const id of ['cables','cables-hit'])map.setFilter(id,filter);
+    for(const id of ['cables-casing','cables','cables-hit'])map.setFilter(id,filter);
     const links=new Set(features.flatMap(f=>String(f.properties.landing_ids||'').split(',').filter(Boolean)));
     visibleLandings=active?links:null;
     map.setFilter('landing',active?['in',['to-string',['get','id']],['literal',[...links]]]:null);
@@ -676,7 +691,7 @@
     document.querySelectorAll('[data-fac-preset]').forEach(b=>b.onclick=()=>{for(const k of facFields)$(k).value='';$('fac-area').checked=false;const v=b.dataset.facPreset;$(v==='review'?'fac-confidence':'fac-status').value=v;filterFacilities()});
     map.on('moveend',()=>{if($('fac-area').checked)filterFacilities()});filterCables();filterFacilities();
   }
-  function setupThemes(){let busy=false;for(const t of ['day','night'])$(t).onclick=async()=>{if(busy||theme===t)return;busy=true;for(const x of ['day','night'])$(x).disabled=true;try{const next=await fetchJSON(themeURL(t)),prev=map.getStyle(),names=new Set(['cables','landing','facilities','ixps','fibre','ix-links','intelligence-focus']);map.setStyle({...next,sources:{...next.sources,...Object.fromEntries(Object.entries(prev.sources).filter(([k])=>names.has(k)))},layers:[...next.layers,...prev.layers.filter(l=>names.has(l.source))]},{diff:false});theme=t;reflectTheme();try{localStorage.setItem('piri-theme',t)}catch{}}catch(e){console.error('Theme switch failed',e)}finally{busy=false;for(const x of ['day','night'])$(x).disabled=false}};}
+  function setupThemes(){let busy=false;for(const t of ['day','night'])$(t).onclick=async()=>{if(busy||theme===t)return;busy=true;for(const x of ['day','night'])$(x).disabled=true;try{const next=await fetchJSON(themeURL(t)),prev=map.getStyle(),names=new Set(['cables','landing','facilities','ixps','fibre','ix-links','intelligence-focus']);map.setStyle({...next,sources:{...next.sources,...Object.fromEntries(Object.entries(prev.sources).filter(([k])=>names.has(k)))},layers:[...next.layers,...prev.layers.filter(l=>names.has(l.source))]},{diff:false});theme=t;reflectTheme();const repaint=()=>{try{applyMapTheme()}catch(e){console.error(e)}};if(map.isStyleLoaded())repaint();map.once('style.load',repaint);map.once('idle',repaint);try{localStorage.setItem('piri-theme',t)}catch{}}catch(e){console.error('Theme switch failed',e)}finally{busy=false;for(const x of ['day','night'])$(x).disabled=false}};}
   fetchJSON('build.json').then(b=>{$('version').textContent='v'+b.version+(b.commit?' · '+b.commit.slice(0,7):'');$('build-date').textContent='Built '+b.built_at.slice(0,10)+' UTC';$('build-date').title=b.built_at}).catch(()=>{});
 
   window.addEventListener('pagehide',()=>{cancelSearch();searchClient?.stop()});
