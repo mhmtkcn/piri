@@ -4,7 +4,7 @@ What changed in each piri release, newest first. Dates are UTC. Data credits for
 
 ## v1.0.5 (2026-12-14)
 
-- **Better on phones.** Checked on an emulated iPhone with touch. A shared or selected item now opens with its card at the top of the bottom sheet (before, only its title showed under the menu header). The menu header scrolls away with the content instead of taking most of the sheet. The map scale and attribution sit above the open sheet instead of on top of it, and the card's close button is a full 44 px target. Swiping the sheet scrolls it without moving the map, and the search box stays visible above the keyboard.
+- **Better on phones.** Checked on an emulated iPhone with touch. A shared or selected item now opens with its card at the top of the bottom sheet (before, only its title showed under the menu header). The menu header scrolls away with the content instead of taking most of the sheet. Selections are framed in the part of the map above the sheet, not behind it. The map scale and attribution sit above the open sheet instead of on top of it, and the card's close button is a full 44 px target. Swiping the sheet scrolls it without moving the map, and the search box stays visible above the keyboard.
 - **Steady menu.** When the "Infrastructure ready" note disappears, whatever you scrolled to stays where it is.
 - **Readable in Night mode.** The "Skip to search" link (1.9:1) and the map attribution text (1.1:1) now meet WCAG AA contrast. The map scale uses 12 px text.
 - **Credits and 404 pages match the site.** Both use piri's colours and type, follow your device's light or dark setting, keep lines to a comfortable length, and the credits tables scroll inside their own box on phones.
