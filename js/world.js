@@ -22,7 +22,7 @@ const city=next==='city';const buildings=window.PiriCity?.apply(map,city,documen
 if(move)map.easeTo({pitch:['perspective','terrain','city'].includes(next)?55:0,...(center?{center,zoom:15.6,bearing:20}:{}),duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:650});
 $('city-note').hidden=!city;$('metro').disabled=!window.PiriCity;
 if(city)$('city-note').textContent=buildings?'Zoom to neighborhood level (15+) to see 3D buildings where mapped. Click a building for its approximate rendered height.':'Building geometry is unavailable in this basemap.';
-mode=next;buttons();$('view-note').textContent=(next==='earth'?'Historical Blue Marble imagery.':next==='perspective'?'Tilted vector view, not elevation.':next==='city'?'3D metropolitan view · existing infrastructure remains visible.':'Same infrastructure layers in every view.')+(!config.imagery?' Earth imagery not installed.':'')+(!config.terrain?' Terrain tiles not installed.':'');
+mode=next;buttons();$('view-note').textContent=(next==='earth'?'Historical Blue Marble imagery.':next==='perspective'?'A tilted view of the map. It does not show elevation.':next==='city'?'3D metropolitan view · existing infrastructure remains visible.':'Same infrastructure layers in every view.')+(!config.imagery?' Earth imagery not installed.':'')+(!config.terrain?' Terrain tiles not installed.':'');
 }catch(e){$('view-note').textContent='View unavailable: '+e.message}}
 function install(){if(!map.isStyleLoaded()){if(!waiting){waiting=true;map.once('idle',()=>{waiting=false;install()})}return}
 const first=map.getStyle().layers.find(l=>['cables','fibre','facilities','ixps','landing'].includes(l.source))?.id;
@@ -74,7 +74,7 @@ const orbit=selected.satellites&&fresh?catalogCache.filter(f=>window.PiriSatelli
 if(selected.satellites){
  $('sat-matches').textContent=orbit.length.toLocaleString()+' visible of '+catalogCache.length.toLocaleString()+' catalogued estimates';
  const matched=catalogCache.filter(f=>f.properties.metadata_known).length;
- coverage.textContent=sat?(sat.catalog_group==='active'?'Active catalogue snapshot.':'Partial catalogue: the full active feed has not been published yet. Only categories with actual positions are listed.')+' GCAT metadata matched: '+matched.toLocaleString()+'/'+catalogCache.length.toLocaleString()+'. '+(meta?'Reported owner and bus, not independently verified; unknown models remain unknown.':'Metadata not installed yet.'):'Awaiting satellite catalogue snapshot.';
+ coverage.textContent=sat?(sat.catalog_group==='active'?'Active catalogue snapshot.':'Partial catalogue: the full active feed has not been published yet. Only categories with actual positions are listed.')+' GCAT metadata matched: '+matched.toLocaleString()+'/'+catalogCache.length.toLocaleString()+'. '+(meta?'Operator and satellite bus as reported, not independently checked.':'Metadata not installed yet.'):'Awaiting satellite catalogue snapshot.';
 }
 const updates=[
  ['world-hazards',JSON.stringify([Array.from(types),age,mag,snapshots.quakes?.generated_at,snapshots.events?.generated_at,visible.map(f=>f.properties.event_id+f.properties.observed_at)]),()=>fc(visible)],

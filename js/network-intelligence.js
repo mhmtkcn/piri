@@ -150,7 +150,7 @@ function list(rows,label){lastList=rows;listLabel=label;listOffset=0;filterText=
 function networkRows(ns){return ns.map(n=>({label:'AS'+n.asn+' · '+n.name,run:()=>profile('asn',id(n.asn))}))}
 function locationRows(kind,keys,records){return keys.map(k=>({label:(records[k]?.[0]||k)+' · '+[records[k]?.[2],records[k]?.[3]].filter(Boolean).join(', '),run:()=>ctx.select(kind,k)}))}
 async function profile(kind,key){
- open();const t=++token;let d;try{d=await load()}catch(e){if(t===token)note('Network catalog not available yet. Retry after collection.');return}if(t!==token)return;
+ open();const t=++token;let d;try{d=await load()}catch(e){if(t===token)note('The network catalog isn\'t available yet. Try again later.');return}if(t!==token)return;
  const n=d.asns.get(key),p=d.footprint(kind,key);if(kind==='asn'&&!n)return note('ASN not listed in this snapshot.');
  const e=$('ni-profile');e.replaceChildren(node('h3',kind==='asn'?'AS'+n.asn+' · '+n.name:d.orgName(key)));
  const title=kind==='asn'?'AS'+n.asn+' · '+n.name:d.orgName(key);
@@ -158,7 +158,7 @@ async function profile(kind,key){
  const mapped=highlight(p.fac,p.ix,p.ownedFac,p.ownedIx,title);
  zoom();
  const countries=uniq([...p.countries,...p.ownedFac.map(k=>d.doc.facilities[k]?.[3]),...p.ownedIx.map(k=>d.doc.exchanges[k]?.[3])].filter(Boolean));
- e.append(stats([['Registered networks',p.networks.length],['Reported facilities',p.fac.length],['Reported exchanges',p.ix.length],...(kind==='org'?[['Org-listed facilities',p.ownedFac.length],['Org-listed exchanges',p.ownedIx.length]]:[]),['Countries / territories',countries.length],['Mapped highlights',mapped]]),node('p','Blue: data centers where it reports presence · violet: exchanges · gold: organization-listed sites. Everything else is dimmed. No traffic path is implied.','world-note'));
+ e.append(stats([['Registered networks',p.networks.length],['Reported facilities',p.fac.length],['Reported exchanges',p.ix.length],...(kind==='org'?[['Org-listed facilities',p.ownedFac.length],['Org-listed exchanges',p.ownedIx.length]]:[]),['Countries / territories',countries.length],['Mapped highlights',mapped]]),node('p','Blue: data centers where it reports a presence · violet: exchanges · gold: sites the organization lists itself. Everything else is dimmed. The map does not show traffic paths.','world-note'));
  if(kind==='asn'&&n.org!=='null')e.append(action('Organization profile: '+d.orgName(n.org),()=>profile('org',n.org)));
  const controls=node('div',null,'quick');
  controls.append(action('Zoom to footprint',zoom),action('Networks',()=>list(networkRows(p.networks),'Networks')),action('Facilities',()=>list(locationRows('fac',p.fac,d.doc.facilities),'Reported facilities')),action('Exchanges',()=>list(locationRows('ix',p.ix,d.doc.exchanges),'Reported exchanges')));
@@ -167,9 +167,9 @@ async function profile(kind,key){
  e.append(controls);list(networkRows(p.networks),'Networks');note('PeeringDB snapshot · '+d.doc.observed_at.slice(0,10));
 }
 async function members(ixid){
- open();const t=++token;let d;try{d=await load()}catch{if(t===token)note('Network catalog not available yet.');return}if(t!==token)return;
+ open();const t=++token;let d;try{d=await load()}catch{if(t===token)note('The network catalog isn\'t available yet.');return}if(t!==token)return;
  window.PiriLink?.set({asn:null,org:null,country:null});ctx.focusCables?.([]);
- highlight([],[ixid],[],[],d.doc.exchanges[id(ixid)]?.[0]||'Internet exchange');const members=d.byIx.get(id(ixid))||[],e=$('ni-profile');e.replaceChildren(node('h3',d.doc.exchanges[id(ixid)]?.[0]||'Internet exchange'),stats([['Unique reported member ASNs',members.length]]),node('p','Listed operational connections, deduplicated by ASN. Not proof of bilateral peering.','world-note'));
+ highlight([],[ixid],[],[],d.doc.exchanges[id(ixid)]?.[0]||'Internet exchange');const members=d.byIx.get(id(ixid))||[],e=$('ni-profile');e.replaceChildren(node('h3',d.doc.exchanges[id(ixid)]?.[0]||'Internet exchange'),stats([['Unique reported member ASNs',members.length]]),node('p','Networks listed as connected here, counted once per ASN. Two networks at the same exchange do not necessarily peer with each other.','world-note'));
  list(networkRows(members),'IXP members');note('PeeringDB snapshot · '+d.doc.observed_at.slice(0,10));
 }
 const display=new Intl.DisplayNames(['en'],{type:'region'});
@@ -178,13 +178,13 @@ async function country(code){
  if(!code)return;open();const t=++token,name=countryName(code),p=countrySummary(ctx.data,code,name),e=$('ni-profile');
  const mapped=highlight(p.fac.map(f=>id(f.properties.id)),p.ix.map(f=>id(f.properties.id)),[],[],name);
  window.PiriLink?.set({country:code,asn:null,org:null});$('ni-country').value=code;ctx.focusCables?.(p.cable.map(f=>f.properties.id));zoom();
- e.replaceChildren(node('h3',name),stats([['Mapped data centers',p.fac.length],['Mapped IXPs',p.ix.length],['Cables with reported country match',p.cable.length],['Mapped terrestrial routes',p.fibre.length],['Mapped highlights',mapped]]),node('p','Cables are matched by their listed countries and landing stations; a zero is not proof there is none. Counts are mapped observations.','world-note'));
+ e.replaceChildren(node('h3',name),stats([['Mapped data centers',p.fac.length],['Mapped IXPs',p.ix.length],['Cables with reported country match',p.cable.length],['Mapped terrestrial routes',p.fibre.length],['Mapped highlights',mapped]]),node('p','A cable counts if it lists this country or has a landing station here. Counts cover mapped records only, so a zero does not prove there are none.','world-note'));
  const controls=node('div',null,'quick');const rows=(kind,fs)=>fs.map(f=>({label:f.properties.name,run:()=>ctx.select(kind,id(f.properties.id))}));
  controls.append(action('Zoom to country sites',zoom),action('Data centers',()=>list(rows('fac',p.fac),'Mapped facilities')),action('IXPs',()=>list(rows('ix',p.ix),'Mapped exchanges')),action('Cables',()=>list(rows('cable',p.cable),'Reported cable countries')));e.append(controls);list(rows('fac',p.fac),'Mapped facilities');
- try{const d=await load();if(t!==token)return;const ns=d.byCountry.get(code)||[];e.append(stats([['ASNs with reported presence',ns.length]]),action('Browse country ASNs',()=>list(networkRows(ns),'ASNs with reported presence')))}catch{if(t===token)note('Physical counts available; network catalog not yet installed.')}
+ try{const d=await load();if(t!==token)return;const ns=d.byCountry.get(code)||[];e.append(stats([['ASNs with reported presence',ns.length]]),action('Browse country ASNs',()=>list(networkRows(ns),'ASNs with reported presence')))}catch{if(t===token)note('Showing mapped counts. The network catalog isn\'t available yet.')}
 }
 async function search(q){
- const t=++token;let r;try{if(db)r=db.search(q);else{try{const rows=await loadSearch();r=rows?window.PiriSearch.network(rows,q):db.search(q)}catch{r=(await load()).search(q)}}}catch{if(t===token)note('Network catalog not available yet. Retry after collection.');return}if(t!==token)return;
+ const t=++token;let r;try{if(db)r=db.search(q);else{try{const rows=await loadSearch();r=rows?window.PiriSearch.network(rows,q):db.search(q)}catch{r=(await load()).search(q)}}}catch{if(t===token)note('The network catalog isn\'t available yet. Try again later.');return}if(t!==token)return;
 $('ni-results').replaceChildren(...r.map(x=>action(x.label,()=>{ $('ni-results').replaceChildren();profile(x.kind,x.key)})));
  if(!r.length)note('No matching public ASN or organization.');else if(/^as\s*\d+$/i.test(q.trim())&&r.length===1)profile(r[0].kind,r[0].key);
 }

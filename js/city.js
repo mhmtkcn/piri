@@ -41,7 +41,7 @@ function inspect(map,e){
  const el=document.createElement('div');el.className='world-popup';
  const title=document.createElement('strong');title.textContent='Mapped building';el.append(title);
  const note=document.createElement('small');note.textContent=Number.isFinite(height)&&height>0?'Rendered height: approximately '+Math.round(height)+' m':'Height not available';el.append(note);
- const caution=document.createElement('small');caution.textContent='Map-derived height may be estimated. Does not establish building identity or use.';el.append(caution);
+ const caution=document.createElement('small');caution.textContent='Height comes from the base map and may be estimated. It does not identify the building or what it is used for.';el.append(caution);
  popup?.remove();popup=new maplibregl.Popup().setLngLat(e.lngLat).setDOMContent(el).addTo(map);return true;
 }
 const api={source,layer,apply,inspect,metros,MIN_ZOOM};

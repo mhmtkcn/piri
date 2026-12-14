@@ -1,6 +1,6 @@
 # piri
 
-> piri is a free, open, post-quantum-ready map of the internet's physical layer: subsea cables, cable landing stations, data centers, internet exchange points (IXPs) and terrestrial fibre in Africa, at https://piri.akcin.net/ . It is built entirely from open data that refreshes every week, with no accounts and no backend. Made by Mehmet Akcin (https://mehmet.akcin.net/). Current version: 1.0.1.
+> piri is a free, open map of the internet's physical layer: subsea cables, cable landing stations, data centers, internet exchange points (IXPs) and terrestrial fibre in Africa, at https://piri.akcin.net/ . It is built entirely from open data that refreshes every week, with no accounts and no backend. The site is set up for hybrid post-quantum TLS; whether a visit uses it depends on the browser. Made by Mehmet Akcin (https://mehmet.akcin.net/). Current version: 1.0.1.
 
 ## What it shows
 
@@ -13,6 +13,7 @@
 
 - Optional satellite layer: estimated positions for the active catalogue (CelesTrak, every two hours), filterable by constellation (Starlink, OneWeb, Amazon Kuiper, Iridium and more), operator, hardware type, country, launch year and altitude, with metadata from GCAT.
 - Delivery: the core layers load as PMTiles vector tiles from piri.akcin.net, with full GeoJSON as a fallback; the raw GeoJSON stays in the GitHub repository.
+- Links: anything you select, a network footprint or a country view has its own address, for example https://piri.akcin.net/?sel=cable:2africa or ?asn=7195 or ?country=BR.
 - Map symbols: other data centers are blue squares, explicitly classified cloud, hyperscale and AI facilities are gold hexagons, internet exchanges violet diamonds, landing stations turquoise anchors, earthquakes red seismic-wave icons.
 
 ## Limits
@@ -50,4 +51,4 @@
 - [Changelog](https://github.com/mhmtkcn/piri/blob/main/CHANGELOG.md)
 - [The story behind piri](https://mehmet.akcin.net/blog/piri-internet-infrastructure-map/): why it was built, how it relates to Infrapedia, and why it is named after Piri Reis.
 
-Network and country intelligence: search public PeeringDB ASNs and organization names, browse IXP membership, mapped facility presence and organization-listed infrastructure, and country counts. Snapshot availability varies; no traffic paths or commercial agreements are inferred.
+Networks and countries: search public PeeringDB ASNs and organization names, browse IXP membership, mapped facility presence and organization-listed infrastructure, and country counts. Snapshot availability varies; no traffic paths or commercial agreements are inferred.

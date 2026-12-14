@@ -375,7 +375,7 @@
       <div class="detail-actions"><button type="button" data-act="zoom">Zoom to</button><button type="button" data-act="copy">Copy link</button>${source?`<a href="${esc(source[1])}" target="_blank" rel="noopener" title="Open the source record">${esc(source[0])} ↗</a>`:''}</div>
       <dl>${rows.filter(([, v]) => v !== null && v !== undefined && v !== '')
         .map(([k, v]) => `<dt>${k}</dt><dd>${typeof v === 'number' ? v.toLocaleString() : v}</dd>`).join('')}</dl>${extra}`;
-    if(detailFailed){const note=document.createElement('p');note.textContent='Full record unavailable; showing catalog fields. Select again to retry.';el.append(note)}
+    if(detailFailed){const note=document.createElement('p');note.textContent='The full record didn\'t load, so this shows the basic fields. Select it again to retry.';el.append(note)}
     if(kind==='ix'&&window.PiriIntelligence){const b=document.createElement('button');b.type='button';b.className='ni-entry';b.textContent='Browse reported IXP members';b.onclick=()=>window.PiriIntelligence.members(id);el.append(b)}
     el.hidden = false;
     el.querySelector('.close').onclick = clearSelection;
@@ -402,7 +402,7 @@
       const n=nearby(kind,at);if(!n.total)continue;
       html+=`<h3 class="near-title">${label} <small>within ${NEAR_KM} km · ${n.total.toLocaleString()}</small></h3><ul class="near">${n.items.map(([d,f])=>`<li><a href="#" data-go="${kind}:${esc(String(f.properties.id))}">${esc(f.properties.name)}</a><small>${d<1?'<1':Math.round(d)} km</small></li>`).join('')}</ul>`;
     }
-    return html?`<section class="nearby" aria-label="Nearby infrastructure">${html}<p class="world-note">Straight-line distance between mapped points; not a confirmed connection.</p></section>`:'';
+    return html?`<section class="nearby" aria-label="Nearby infrastructure">${html}<p class="world-note">Distances are straight lines between mapped points. Being close does not mean two sites are connected.</p></section>`:'';
   }
   function itemLinks(kind,features,fold=8){
     const links=features.map(f=>`<a href="#" data-go="${kind}:${esc(String(f.properties.id))}">${esc(f.properties.name)}</a>`);

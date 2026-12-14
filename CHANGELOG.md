@@ -10,7 +10,7 @@ What changed in each piri release, newest first. Dates are UTC. Data credits for
   - A cable's landing stations are links, grouped by country.
   - A landing station lists the data centers and exchanges within 50 km, with distances. A data center lists the nearest landing stations and exchanges. These are straight-line distances between mapped points, not confirmed connections.
   - Fields are stacked so values no longer wrap into narrow columns, long lists fold behind **Show all**, and a status the source doesn't report is left out instead of showing as "Unknown".
-- **A calmer world view.** At world zoom the cables lead: data centers and exchanges start faint and smaller and come into full view as you zoom in. The opening globe is sized to your screen.
+- **A calmer world view.** At world zoom, data centers and exchanges are fainter and smaller, so the cables are easier to see. They come into full view as you zoom in. The opening globe is sized to your screen.
 - **Infrastructure first.** The menu now goes: infrastructure layers, networks and countries, cable filters, data center filters, then map views, satellites and hazards.
 - **Networks while you type.** Typing an AS number shows the network straight away; typing a name offers up to three matching networks or organizations above the infrastructure results.
 - **Network and country views.**
@@ -18,6 +18,7 @@ What changed in each piri release, newest first. Dates are UTC. Data credits for
   - A selected cable, landing or site stays bright while everything else is dimmed.
   - A country view lights up its cables and zooms to the country without pressing Fit.
 - **Small fixes.** Escape closes an open card before it closes the menu. The search box shows the `/` shortcut. Lists say "1 result" instead of "1 results".
+- **Plainer wording.** The menu sections are now "Networks & countries" and "Natural hazards". The About text, status messages and map notes use plain language in place of terms like "subpoints" and "retry after collection". `llms.txt` describes post-quantum TLS the same careful way the site does, instead of calling piri post-quantum ready.
 
 ## v1.0.0 (2026-12-13)
 
