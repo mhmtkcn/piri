@@ -90,7 +90,58 @@ const server=http.createServer((req,res)=>{
   assert.ok(Number((await page.locator('#ni-profile dd').nth(2).textContent()).replace(/\D/g,''))>0,'Brazil lists cables');
   assert.equal(await page.locator('#ni-focus-copy').count(),1);
 
+  // A shared network link draws its footprint at start-up (v1.0.1 regression).
+  const net=await browser.newPage({viewport:{width:1280,height:800}});
+  await net.route('https://tiles.openfreemap.org/styles/**',r=>r.fulfill({json:{version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#172638'}}]}}));
+  await net.route('https://**/*',r=>r.request().url().startsWith('https://tiles.openfreemap.org/styles/')?r.fallback():r.abort());
+  net.on('pageerror',e=>errors.push(e.message));
+  await net.goto(url+'?asn='+network[0]);
+  await net.waitForFunction(()=>!document.getElementById('ni-focus-bar').hidden&&document.getElementById('ni-focus-bar').dataset.layers==='ready',{},{timeout:45000});
+  await net.close();
+
+  // v1.0.3: the map has a text equivalent that follows the view, layers and filters.
+  await page.locator('#ni-focus-clear').click();
+  await page.evaluate(()=>{location.hash='#3/-15/-45'});
+  await page.waitForFunction(()=>/^In this view: .*cable/.test(document.getElementById('list-summary').textContent),{},{timeout:15000});
+  assert.equal(await page.locator('#map').getAttribute('aria-describedby'),'list-summary');
+  await page.locator('#section-list > summary').click();
+  await page.waitForFunction(()=>document.querySelectorAll('#list-items [data-go^="cable:"]').length>0,{},{timeout:10000});
+  const cablesInView=Number((await page.locator('#list-tabs button').first().textContent()).replace(/\D/g,''));
+  assert.ok(cablesInView>0&&cablesInView<715,'Only cables in view are listed');
+  await page.locator('#list-tabs button',{hasText:'Data centers'}).click();
+  await page.locator('#list-items [data-go^="fac:"]').first().click();
+  await page.waitForFunction(()=>document.querySelector('#detail .kind')?.textContent==='Data center',{},{timeout:15000});
+  // Turning a layer off empties its tab.
+  await page.locator('#layers input[data-layer="ixps"]').uncheck();
+  await page.waitForFunction(()=>[...document.querySelectorAll('#list-tabs button')].some(b=>/^Internet exchanges 0$/.test(b.textContent)),{},{timeout:10000});
+  await page.locator('#layers input[data-layer="ixps"]').check();
+
+  // Filter changes are announced in one polite status region.
+  await page.locator('#section-cables > summary').click();
+  await page.locator('[data-cable-preset="all"]').click().catch(()=>{});
+  await page.selectOption('#cable-owner',{index:1});
+  await page.waitForFunction(()=>/cable systems shown\.$/.test(document.getElementById('announce').textContent),{},{timeout:5000});
+  await page.locator('#clear-cable').click();
+
+  // Search is an accessible combobox; the keyboard highlight is announced.
+  await page.locator('#q').fill('Seabras');
+  await page.waitForFunction(()=>!document.getElementById('results').hidden,{},{timeout:10000});
+  assert.equal(await page.locator('#q').getAttribute('aria-expanded'),'true');
+  assert.equal(await page.locator('#results').getAttribute('role'),'listbox');
+  await page.locator('#q').press('ArrowDown');
+  const activeId=await page.locator('#q').getAttribute('aria-activedescendant');
+  assert.ok(activeId&&await page.locator('#'+activeId).getAttribute('aria-selected')==='true');
+  await page.locator('#q').press('Escape');
+  assert.equal(await page.locator('#q').getAttribute('aria-expanded'),'false');
+
+  // Skip link opens the menu and focuses search.
+  await page.locator('#panel-hide').click();
+  await page.locator('.skip-link').focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'q');
+  assert.equal(await page.locator('#panel').isVisible(),true);
+
   assert.deepEqual(errors,[]);
-  console.log('v1.0.1 UX checks passed');
+  console.log('v1.0.1 and v1.0.3 UX checks passed');
  }finally{await browser?.close();server.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
