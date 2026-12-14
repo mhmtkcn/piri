@@ -28,6 +28,7 @@ for(const s of sections){
  s.addEventListener('toggle',()=>storage.set('piri-section-'+s.id,s.open?'open':'closed'));
 }
 hide.onclick=()=>setOpen(false,true);toggle.onclick=()=>setOpen(true,true);
+document.querySelector('.skip-link')?.addEventListener('click',e=>{e.preventDefault();setOpen(true);$('q').focus()});
 $('map-refresh').onclick=()=>location.reload();
 panel.addEventListener('change',counts);
 panel.addEventListener('click',()=>queueMicrotask(counts));
