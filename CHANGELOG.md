@@ -2,6 +2,23 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.0.1 (2026-12-14)
+
+- **Share what you find.** Selecting a cable, landing station, data center, exchange or fibre route now puts it in the address (for example `?sel=cable:2africa`). So do a network footprint (`?asn=7195`, `?org=…`) and a country view (`?country=BR`). Open the link and piri shows the same thing, from the sender's map position when the link includes one. Every detail card and the network/country bar have a **Copy link** button.
+- **Detail cards that connect the map.**
+  - Each card opens with **Zoom to**, **Copy link** and a link to the source record (TeleGeography or PeeringDB).
+  - A cable's landing stations are links, grouped by country.
+  - A landing station lists the data centers and exchanges within 50 km, with distances. A data center lists the nearest landing stations and exchanges. These are straight-line distances between mapped points, not confirmed connections.
+  - Fields are stacked so values no longer wrap into narrow columns, long lists fold behind **Show all**, and a status the source doesn't report is left out instead of showing as "Unknown".
+- **A calmer world view.** At world zoom the cables lead: data centers and exchanges start faint and smaller and come into full view as you zoom in. The opening globe is sized to your screen.
+- **Infrastructure first.** The menu now goes: infrastructure layers, networks and countries, cable filters, data center filters, then map views, satellites and hazards.
+- **Networks while you type.** Typing an AS number shows the network straight away; typing a name offers up to three matching networks or organizations above the infrastructure results.
+- **Network and country views.**
+  - Highlights use the same colours as the legend: blue for data centers, violet for exchanges, gold for organization-listed sites.
+  - A selected cable, landing or site stays bright while everything else is dimmed.
+  - A country view lights up its cables and zooms to the country without pressing Fit.
+- **Small fixes.** Escape closes an open card before it closes the menu. The search box shows the `/` shortcut. Lists say "1 result" instead of "1 results".
+
 ## v1.0.0 (2026-12-13)
 
 - **First stable release.** Explore subsea cables and landing stations, data centers, internet exchanges, and African terrestrial fibre. Search by ASN, organization or country to see how networks connect.
