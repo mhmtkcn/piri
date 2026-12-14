@@ -2,7 +2,8 @@
 (() => {
 'use strict';
 const $=id=>document.getElementById(id),fc=features=>({type:'FeatureCollection',features}), empty=fc([]);
-const colors=['match',['get','category'],'earthquake','#ef4444','severeStorms','#eab308','wildfires','#f97316','floods','#38bdf8','volcanoes','#d946ef','#a78bfa'];
+const C=n=>window.PiriRuntime.color(n);
+const colors=['match',['get','category'],'earthquake',C('quake'),'severeStorms',C('storm'),'wildfires',C('fire'),'floods',C('flood'),'volcanoes',C('volcano'),C('event')];
 const layers=['quake-seismic','hazard-point','hazard-line','hazard-area','starlink-point'];
 let map,mode='globe', snapshots={},config={},popup,busy=false,waiting=false,configLoaded=false,updateKey='',lastLoad={},errors={},pending=false;
 const wants=()=>({quakes:!!document.querySelector('[data-hazard="earthquake"]:checked'),events:!!document.querySelector('[data-hazard]:not([data-hazard="earthquake"]):checked'),satellites:$('satellites').checked});

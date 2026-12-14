@@ -2,6 +2,16 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.0.5 (2026-12-14)
+
+- **Better on phones.** Checked on an emulated iPhone with touch. A shared or selected item now opens with its card at the top of the bottom sheet (before, only its title showed under the menu header). The menu header scrolls away with the content instead of taking most of the sheet. The map scale and attribution sit above the open sheet instead of on top of it, and the card's close button is a full 44 px target. Swiping the sheet scrolls it without moving the map, and the search box stays visible above the keyboard.
+- **Steady menu.** When the "Infrastructure ready" note disappears, whatever you scrolled to stays where it is.
+- **Readable in Night mode.** The "Skip to search" link (1.9:1) and the map attribution text (1.1:1) now meet WCAG AA contrast. The map scale uses 12 px text.
+- **Credits and 404 pages match the site.** Both use piri's colours and type, follow your device's light or dark setting, keep lines to a comfortable length, and the credits tables scroll inside their own box on phones.
+- **One set of colours.** The map, the markers and the legend swatches all read their colours from the same CSS tokens, and a test fails if the two ever drift apart.
+- **Shorter search description** (156 characters), so search results show it whole.
+- **New browser test** for the phone layout, gestures and contrast, run on every pull request.
+
 ## v1.0.4 (2026-12-14)
 
 - **Accurate "On the map now" counts.** Cables and fibre routes are listed only when the map actually draws part of them in the current view. Before, a long cable counted whenever its bounding box covered the view, so a London view listed 34 cables when only about a dozen pass through. The list now recounts once the map has finished drawing.

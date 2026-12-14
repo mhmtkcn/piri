@@ -111,9 +111,9 @@ const server=http.createServer((req,res)=>{
   await page.locator('#list-tabs button',{hasText:'Data centers'}).click();
   await page.locator('#list-items [data-go^="fac:"]').first().click();
   await page.waitForFunction(()=>document.querySelector('#detail .kind')?.textContent==='Data center',{},{timeout:15000});
-  // Turning a layer off empties its tab.
+  // Turning a layer off removes its tab (v1.0.4: types with nothing in view are hidden).
   await page.locator('#layers input[data-layer="ixps"]').uncheck();
-  await page.waitForFunction(()=>[...document.querySelectorAll('#list-tabs button')].some(b=>/^Internet exchanges 0$/.test(b.textContent)),{},{timeout:10000});
+  await page.waitForFunction(()=>![...document.querySelectorAll('#list-tabs button')].some(b=>/^Internet exchanges/.test(b.textContent)),{},{timeout:10000});
   await page.locator('#layers input[data-layer="ixps"]').check();
 
   // Filter changes are announced in one polite status region.

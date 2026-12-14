@@ -2,7 +2,8 @@
 (() => {
   'use strict';
 
-  const COLORS = { cable: '#2fd3c6', fibre: '#ff9f43', landing: '#14b8a6', fac: '#3185e6', ix: '#b56aee', hl: '#ffffff' };
+  const C = window.PiriRuntime.color;
+  const COLORS = { cable: C('cable'), fibre: C('fibre'), landing: C('landing'), fac: C('fac'), ix: C('ix'), hl: '#ffffff' };
   const EMPTY = { type: 'FeatureCollection', features: [] };
   const LAYER_GROUPS = {
     cables: ['cables', 'cables-hit', 'cables-hl'],
@@ -382,6 +383,7 @@
     if(detailFailed){const note=document.createElement('p');note.textContent='The full record didn\'t load, so this shows the basic fields. Select it again to retry.';el.append(note)}
     if(kind==='ix'&&window.PiriIntelligence){const b=document.createElement('button');b.type='button';b.className='ni-entry';b.textContent='Browse reported IXP members';b.onclick=()=>window.PiriIntelligence.members(id);el.append(b)}
     el.hidden = false;
+    requestAnimationFrame(()=>window.PiriMenu?.revealDetail?.());
     el.querySelector('.close').onclick = clearSelection;
     el.querySelector('[data-act="zoom"]').onclick = () => flyToSelection?.();
     el.querySelector('[data-act="copy"]').onclick = (ev) => copyLink(ev.currentTarget);

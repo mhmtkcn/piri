@@ -40,5 +40,9 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!editing&&!panel.classList.contains('collapsed'))setOpen(false,true);
 });
 restore();counts();
-window.PiriMenu={attach(m){map=m;resize()},showDetail(){setOpen(true);panel.scrollTop=0},ready(){const el=$('map-ready');el.textContent='Infrastructure ready';el.classList.add('ready');setTimeout(()=>{if(el.classList.contains('ready'))el.hidden=true},3500)},error(){setOpen(true,false,false);const el=$('map-ready');el.hidden=false;el.textContent='Infrastructure could not load. Refresh the page to retry.'},counts};
+window.PiriMenu={attach(m){map=m;resize()},showDetail(){setOpen(true);this.revealDetail()},
+ // On phones the menu is a short bottom sheet: bring the card itself to its top.
+ revealDetail(){const d=$('detail');panel.scrollTop=d&&!d.hidden&&matchMedia('(max-width:700px)').matches?Math.max(0,d.getBoundingClientRect().top-panel.getBoundingClientRect().top+panel.scrollTop-8):0},ready(){const el=$('map-ready');el.textContent='Infrastructure ready';el.classList.add('ready');setTimeout(()=>{if(!el.classList.contains('ready'))return;
+  // Hiding the note shortens the menu; keep whatever is on screen where it is.
+  const h=panel.scrollHeight;el.hidden=true;if(panel.scrollTop>0)panel.scrollTop-=h-panel.scrollHeight},3500)},error(){setOpen(true,false,false);const el=$('map-ready');el.hidden=false;el.textContent='Infrastructure could not load. Refresh the page to retry.'},counts};
 })();
