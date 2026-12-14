@@ -9,3 +9,9 @@ test('focus includes all mapped IDs once and prioritizes organization-listed rol
 test('dimming preserves expression and numeric paint bases',()=>{assert.equal(dimOpacity(.8,.25),.2);assert.deepEqual(dimOpacity(['get','opacity'],.2),['*',['get','opacity'],.2]);assert.equal(dimOpacity(undefined,.2),.2)});
 
 test('normalized country fields handle compound source labels and exact linked landing evidence',()=>{const fc=features=>({features:features.map(properties=>({properties}))});const p=countrySummary({facilities:fc([]),ixps:fc([]),landing:fc([{id:'a',name:'Muanda, Congo, Dem. Rep.',country_code:'CD'}]),cables:fc([{name:'A',landing_country_codes:['CD'],landing_ids:'a'},{name:'B',landing_country_codes:[]}]),fibre:fc([{country:'DRC',country_code:'CD'}])},'CD','Congo - Kinshasa');assert.deepEqual(p.cable.map(f=>f.properties.name),['A']);assert.equal(p.fibre.length,1)});
+
+test('dimming keeps zoom expressions top-level',()=>{
+  assert.deepEqual(dimOpacity(['interpolate',['linear'],['zoom'],1.5,.1,3.6,.9],.5),['interpolate',['linear'],['zoom'],1.5,.05,3.6,.45]);
+  assert.deepEqual(dimOpacity(['step',['zoom'],.2,4,.8],.5),['step',['zoom'],.1,4,.4]);
+  assert.deepEqual(dimOpacity(['interpolate',['linear'],['get','n'],0,.2,9,1],.5),['*',['interpolate',['linear'],['get','n'],0,.2,9,1],.5]);
+});

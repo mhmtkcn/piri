@@ -156,3 +156,27 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 #section-views #world-views .quick button{min-width:0;white-space:normal;line-height:1.15;padding:7px 4px;min-height:34px}
 #section-views #view-note:empty,#section-views #city-note:empty{display:none}
 @media(max-width:700px){#section-views #world-views .quick button{min-height:44px}}
+
+/* v1.0.1 detail card: title row, actions, stacked fields, links between layers */
+#detail .detail-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+#detail .detail-head .close{float:none;line-height:1;padding:2px 4px}
+#detail .detail-actions{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px;align-items:center}
+#detail .detail-actions button,#detail .detail-actions a{border:1px solid var(--line);border-radius:7px;background:var(--input);color:var(--text);padding:6px 10px;font-size:12px;cursor:pointer;text-decoration:none}
+#detail .detail-actions a{color:var(--accent)}
+#detail dl{display:block;margin:10px 0 0}
+#detail dt{font-size:11px;letter-spacing:.3px;margin-top:9px}
+#detail dt:first-child{margin-top:0}
+#detail dd{font-size:13.5px;line-height:1.45;margin-top:1px}
+#detail dd a,#detail .near a{color:var(--accent)}
+#detail .landing-group{display:block;margin:2px 0}
+#detail .folded{display:block;max-height:7.2em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+#detail .link-button{background:none;border:0;padding:4px 0 0;color:var(--accent);cursor:pointer;font-size:12.5px;font-weight:600}
+#detail .nearby{border-top:1px solid var(--line);margin-top:12px;padding-top:4px}
+#detail .near-title{font-size:12.5px;margin:10px 0 4px}
+#detail .near-title small{color:var(--muted);font-weight:400}
+#detail .near{list-style:none;margin:0;padding:0;font-size:13px}
+#detail .near li{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+#detail .near small{color:var(--muted);white-space:nowrap}
+.copy-fallback{width:100%;margin-top:6px;font-size:12px;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--input);color:var(--text)}
+#ni-focus-bar #ni-focus-copy{white-space:nowrap}
+@media (pointer:coarse){#detail .detail-actions button,#detail .detail-actions a{padding:9px 12px}}

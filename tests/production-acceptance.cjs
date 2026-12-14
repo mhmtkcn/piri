@@ -20,7 +20,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await page.goto('https://piri.akcin.net/',{waitUntil:'domcontentloaded',timeout:45000});
   await page.waitForFunction(()=>document.documentElement.dataset.delivery&&performance.getEntriesByName('piri-first-idle').length,{},{timeout:60000});
   console.log('Live delivery:',await page.locator('html').getAttribute('data-delivery'));
-  assert.equal(await page.locator('#panel > details').first().getAttribute('id'),'section-views');
+  assert.equal(await page.locator('#panel > details').first().getAttribute('id'),'section-infrastructure');
   assert.equal(await page.locator('html').getAttribute('data-delivery'),'tiles');
   await page.locator('#q').fill('2Africa');
   await page.waitForFunction(()=>!document.getElementById('results').hidden&&document.getElementById('results').textContent.includes('2Africa'),{},{timeout:15000});

@@ -13,6 +13,19 @@
   };
 
   const $ = id => document.getElementById(id);
+  // Size the opening globe to about 90% of the map's shorter side (globe diameter is 512*2^z/pi px).
+  function openingZoom(){
+    const el=document.getElementById('map'),side=Math.min(el?.clientWidth||innerWidth,el?.clientHeight||innerHeight);
+    return Math.max(1.2,Math.min(2.6,Math.log2(0.9*side*Math.PI/512)));
+  }
+  // Shareable state lives in the query string; MapLibre keeps the camera in the hash.
+  const link$={
+    get:k=>new URLSearchParams(location.search).get(k),
+    set(changes){const u=new URL(location.href);for(const [k,v] of Object.entries(changes)){if(v==null||v==='')u.searchParams.delete(k);else u.searchParams.set(k,String(v))}history.replaceState(history.state,'',u.pathname+u.search+u.hash)},
+  };
+  window.PiriLink=link$;
+  // Read once at start-up: filter setup clears the selection (and its link) before restore runs.
+  const initialLink=new URLSearchParams(location.search),initialHash=location.hash.replace('#','');
   let theme = 'night';
   try { theme = localStorage.getItem('piri-theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'day' : 'night'); } catch {}
   if (!['day','night'].includes(theme)) theme='night';
@@ -23,7 +36,7 @@
     container: 'map',
     style: themeURL(theme),
     center: [10, 30],
-    zoom: 1.8,
+    zoom: openingZoom(),
     hash: true,
     attributionControl: { compact: true, customAttribution: '<a href="web/credits.html">Data credits</a>' },
     maxTileCacheSize: window.PiriRuntime.settings.tileCache,
@@ -109,6 +122,9 @@
       } });
     addLayer({ id: 'cables-hit', type: 'line', source: 'cables',
       paint: { 'line-color': '#000', 'line-width': 10, 'line-opacity': 0 } });
+    addLayer({ id: 'cables-country-hl', type: 'line', source: 'cables', filter: ['==', ['get', 'id'], ''],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': ['coalesce', ['get', 'color'], COLORS.cable], 'line-width': ['interpolate', ['linear'], ['zoom'], 1, 2, 8, 4], 'line-opacity': 1 } });
     addLayer({ id: 'cables-hl', type: 'line', source: 'cables', filter: ['==', ['get', 'id'], ''],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': COLORS.hl, 'line-width': ['interpolate', ['linear'], ['zoom'], 1, 2.5, 8, 5] } });
@@ -122,7 +138,7 @@
       layout: window.PiriMarkers.facilityLayout(data.facilities.features,['interpolate',['linear'],['zoom'],
         1,['interpolate',['linear'],['coalesce',['get','nets'],0],0,.40,100,.52,500,.72],
         8,['interpolate',['linear'],['coalesce',['get','nets'],0],0,.60,100,.85,500,1.15]]),
-      paint:{'icon-opacity':.96} });
+      paint:{'icon-opacity':['interpolate',['linear'],['zoom'],1.5,.12,2.6,.35,3.6,.96]} });
     addLayer({ id: 'facilities-hl', type: 'circle', source: 'facilities', filter: ['in', ['get', 'id'], ['literal', []]],
       paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-radius': 9, 'circle-stroke-color': COLORS.hl, 'circle-stroke-width': 2 } });
 
@@ -133,9 +149,9 @@
     // Internet exchanges: violet diamonds, sized by member networks.
     addLayer({ id: 'ixps', type: 'symbol', source: 'ixps',
       layout: window.PiriMarkers.layout('exchange',['interpolate',['linear'],['zoom'],
-        1,['interpolate',['linear'],['coalesce',['get','nets'],0],0,.40,200,.60,1000,.86],
+        1,['interpolate',['linear'],['coalesce',['get','nets'],0],0,.30,200,.44,1000,.62],
         8,['interpolate',['linear'],['coalesce',['get','nets'],0],0,.65,200,1.0,1000,1.35]]),
-      paint:{'icon-opacity':.98} });
+      paint:{'icon-opacity':['interpolate',['linear'],['zoom'],1.5,.3,2.6,.55,3.6,.98]} });
     addLayer({ id: 'ixps-hl', type: 'circle', source: 'ixps', filter: ['==', ['get', 'id'], -1],
       paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-radius': 12, 'circle-stroke-color': COLORS.hl, 'circle-stroke-width': 2.5 } });
 
@@ -143,7 +159,7 @@
     setupFilters();
     setupThemes();
     window.PiriWorld?.attach(map);
-    window.PiriIntelligence?.attach({map,data,find:(kind,id)=>byKey.get(kind+':'+id),select:(kind,id)=>{const f=byKey.get(kind+':'+id);if(f)select(kind,f.properties.id);else{const n=document.getElementById('ni-status');if(n)n.textContent='This reported site has no map coordinates in the current snapshot.'}}});
+    window.PiriIntelligence?.attach({map,data,focusCables:ids=>map.getLayer('cables-country-hl')&&map.setFilter('cables-country-hl',ids.length?['in',['get','id'],['literal',ids]]:['==',['get','id'],'']),find:(kind,id)=>byKey.get(kind+':'+id),select:(kind,id)=>{const f=byKey.get(kind+':'+id);if(f)select(kind,f.properties.id);else{const n=document.getElementById('ni-status');if(n)n.textContent='This reported site has no map coordinates in the current snapshot.'}}});
     performance.mark('piri-infrastructure-ready');
     map.once('idle',()=>{performance.mark('piri-first-idle');performance.measure('piri-map-ready-to-idle','piri-infrastructure-ready','piri-first-idle')});
     // Delivery mode is for maintainers and tests, not visitors: a data attribute and the version tooltip.
@@ -160,7 +176,37 @@
     }
     window.PiriMenu?.ready();
     window.PiriMenu?.counts();
+    restoreFromLink();
   });
+
+  window.addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||e.defaultPrevented||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
+    if(!$('detail').hidden){clearSelection();e.preventDefault()}
+  },true);
+
+  /* ---------- shareable links ---------- */
+
+  // ?sel=cable:2africa  ?asn=7195  ?org=123  ?country=BR  (+ the camera in the hash)
+  function restoreFromLink(){
+    const kept=!!initialHash,get=k=>initialLink.get(k);
+    const asn=get('asn'),org=get('org'),country=get('country');
+    if(asn&&/^\d+$/.test(asn))window.PiriIntelligence?.profile('asn',asn);
+    else if(org&&/^\d+$/.test(org))window.PiriIntelligence?.profile('org',org);
+    else if(country&&/^[A-Z]{2}$/.test(country))window.PiriIntelligence?.country(country);
+    const sel=/^(cable|landing|fac|ix|fibre):(.+)$/.exec(get('sel')||'');
+    if(sel){const f=byKey.get(sel[1]+':'+sel[2]);if(f)select(sel[1],f.properties.id,!kept)}
+  }
+  async function copyLink(button){
+    const url=location.href,label=button.textContent;
+    try{await navigator.clipboard.writeText(url);button.textContent='Link copied'}
+    catch{
+      // Clipboard can be blocked (e.g. insecure context); show the link to copy by hand.
+      const input=document.createElement('input');input.value=url;input.readOnly=true;input.className='copy-fallback';input.setAttribute('aria-label','Link to this view');
+      button.after(input);input.select();button.textContent='Copy the link';
+    }
+    setTimeout(()=>{button.textContent=label},1800);
+  }
+  window.PiriCopyLink=copyLink;
 
   /* ---------- interactions ---------- */
 
@@ -215,12 +261,15 @@
     map.setFilter('ixps-hl', ['==', ['get', 'id'], -1]);
     map.setFilter('facilities-hl', ['in', ['get', 'id'], ['literal', []]]);
     document.getElementById('detail').hidden = true;
+    link$.set({sel:null});
   }
 
+  let flyToSelection=null;
   async function select(kind, id, fly = true) {
     const f = byKey.get(`${kind}:${id}`);
     if (!f) return;
     clearSelection();
+    link$.set({sel:kind+':'+id});
     const token=selectionToken;
     let p=f.properties, detailFailed=false;
     if(window.PiriTiles.active()){
@@ -231,45 +280,50 @@
     let rows = [];
     let title = p.name;
     let kindLabel = '';
+    let source = null;
+    let extra = '';
+    const point=()=>f.geometry.coordinates;
 
     if (kind === 'cable') {
       kindLabel = 'Subsea cable';
       map.setFilter('cables-hl', ['==', ['get', 'id'], id]);
+      const landings=String(p.landing_ids||'').split(',').filter(Boolean).map(lid=>byKey.get('landing:'+lid)).filter(Boolean);
       rows = [
         ['Length', esc(p.length)],
-        ['RFS', esc(p.rfs)],
-        ['Landings', count(p.landings)],
-        ['Landing locations', esc(list(p.landing_names).join('; ') || String(p.landing_ids||'').split(',').map(id=>byKey.get('landing:'+id)?.properties.name).filter(Boolean).join('; '))],
-        ['Status', esc(statusLabel(p.status || 'unknown'))],
+        ['Ready for service', esc(p.rfs)],
+        ['Status', p.status&&p.status!=='unknown'?esc(statusLabel(p.status)):null],
         ['Reported owners', esc(list(p.owners).join(', ') || 'Not reported')],
         ['Ownership evidence', esc([p.ownership_kind,p.ownership_date].filter(Boolean).join(' · '))],
         ['Ownership note', esc(p.ownership_note)],
-        ['Suppliers', esc(list(p.suppliers).join(', ') || 'Not reported')],
-        ['Reported countries', esc(list(p.countries).join(', '))],
+        ['Suppliers', list(p.suppliers).length?esc(list(p.suppliers).join(', ')):null],
         ['Countries of linked landings', esc(list(p.linked_landing_country_codes).map(countryLabel).join(', '))],
+        ['Reported countries', esc(list(p.countries).join(', '))],
+        [`Landing stations (${landings.length||count(p.landings)||0})`, landings.length?landingLinks(landings):esc(list(p.landing_names).join('; '))],
         ['Notes', esc(p.notes)],
         ['Project website', p.url && !/telegeography|submarinecablemap\.com/i.test(p.url) ? link(p.url, host(p.url)) : null],
       ];
-      if (fly) map.fitBounds((f.properties._bounds||window.PiriRuntime.routeBounds(f.geometry)), { padding: 60, maxZoom: 6 });
+      flyToSelection=()=>map.fitBounds((f.properties._bounds||window.PiriRuntime.routeBounds(f.geometry)), { padding: 60, maxZoom: 6 });
+      source=['TeleGeography','https://www.submarinecablemap.com/submarine-cable/'+encodeURIComponent(id)];
     } else if (kind === 'ix') {
       kindLabel = 'Internet exchange';
       map.setFilter('ixps-hl', ['==', ['get', 'id'], id]);
       const facs = (p.facs || '').split(',').filter(Boolean).map(Number);
       map.setFilter('facilities-hl', ['in', ['get', 'id'], ['literal', facs]]);
-      const from = f.geometry.coordinates;
+      const from = point();
       map.getSource('ix-links').setData({ type: 'FeatureCollection', features: facs
         .map((fid) => byKey.get(`fac:${fid}`)).filter(Boolean)
         .map((fac) => ({ type: 'Feature', properties: {},
           geometry: { type: 'LineString', coordinates: [from, fac.geometry.coordinates] } })) });
+      const facLinks=facs.map(fid=>byKey.get('fac:'+fid)).filter(Boolean);
       rows = [
         ['Name', p.long && p.long !== p.name ? esc(p.long) : null],
         ['Location', esc([p.city, p.country].filter(Boolean).join(', ') + (p.approx ? ' (approximate)' : ''))],
         ['Networks', count(p.nets)],
-        ['Facilities', facs.length || null],
+        [`Data centers (${facs.length})`, facLinks.length?itemLinks('fac',facLinks):null],
         ['Website', p.web ? link(p.web, host(p.web)) : null],
-        
       ];
-      if (fly) map.flyTo({ center: f.geometry.coordinates, zoom: Math.max(map.getZoom(), 9) });
+      flyToSelection=()=>map.flyTo({ center: point(), zoom: Math.max(map.getZoom(), 9) });
+      if(/^\d+$/.test(String(id)))source=['PeeringDB','https://www.peeringdb.com/ix/'+id];
     } else if (kind === 'fibre') {
       kindLabel = p.live === false ? 'Terrestrial fibre (planned or under construction)' : 'Terrestrial fibre';
       map.setFilter('fibre-hl', ['==', ['get', 'id'], id]);
@@ -281,48 +335,87 @@
         ['Fibre cores', esc(p.fibre_cores)],
         ['Type', esc([p.type, p.technology].filter(Boolean).join(', '))],
       ];
-      if (fly) map.fitBounds((f.properties._bounds||window.PiriRuntime.routeBounds(f.geometry)), { padding: 60, maxZoom: 8 });
+      flyToSelection=()=>map.fitBounds((f.properties._bounds||window.PiriRuntime.routeBounds(f.geometry)), { padding: 60, maxZoom: 8 });
+      source=['AfTerFibre','https://afterfibre.opentelecomdata.org/'];
     } else if (kind === 'fac') {
       kindLabel = 'Data center';
       map.setFilter('facilities-hl', ['in', ['get', 'id'], ['literal', [id]]]);
+      const known=v=>v&&v!=='unknown'?v:null;
       rows = [
         ['Operator', esc(p.org)],
         ['Location', esc([p.city, p.country].filter(Boolean).join(', '))],
         ['Networks', count(p.nets)],
         ['IXPs', count(p.ixs)],
         ['Carriers', count(p.carriers)],
-        ['Website', p.web ? link(p.web, host(p.web)) : null],
-        ['Operating status', esc(statusLabel(p.status || 'unknown'))],
-        ['Facility type', esc(p.kind || 'unknown')],
-        ['Location precision', esc(p.precision || 'unknown')],
-        ['Evidence quality', esc(p.confidence || 'single')],
+        ['Operating status', known(p.status)?esc(statusLabel(p.status)):null],
+        ['Facility type', esc(known(p.kind))],
+        ['Location precision', esc(known(p.precision))],
+        ['Evidence quality', p.confidence&&p.confidence!=='single'?esc(p.confidence):null],
         ['Review flags', esc(list(p.issues).join(', '))],
         ['Reported MW', typeof p.mw==='number' ? p.mw : null],
         ['Capacity basis', esc(p.mw_basis)],
+        ['Website', p.web ? link(p.web, host(p.web)) : null],
       ];
-      if (fly) map.flyTo({ center: f.geometry.coordinates, zoom: Math.max(map.getZoom(), 12) });
+      extra=nearbyBlock(point(),{landing:'Nearest landing stations',ix:'Exchanges nearby'});
+      flyToSelection=()=>map.flyTo({ center: point(), zoom: Math.max(map.getZoom(), 12) });
+      if(/^\d+$/.test(String(id)))source=['PeeringDB','https://www.peeringdb.com/fac/'+id];
     } else if (kind === 'landing') {
       kindLabel = 'Cable landing station';
       const cables = cablesByLanding.get(id) || [];
       map.setFilter('cables-hl', ['in', ['get', 'id'], ['literal', cables.map((c) => c.properties.id)]]);
-      rows = [['Cables', cables.length ? cables.map((c) =>
-        `<a href="#" data-cable="${esc(c.properties.id)}">${esc(c.properties.name)}</a>`).join(', ') : null]];
-      if (fly) map.flyTo({ center: f.geometry.coordinates, zoom: Math.max(map.getZoom(), 5) });
+      rows = [[`Cables (${cables.length})`, cables.length ? itemLinks('cable',cables) : null]];
+      extra=nearbyBlock(point(),{fac:'Data centers nearby',ix:'Exchanges nearby'});
+      flyToSelection=()=>map.flyTo({ center: point(), zoom: Math.max(map.getZoom(), 5) });
+      source=['TeleGeography','https://www.submarinecablemap.com/landing-point/'+encodeURIComponent(id)];
     }
+    if (fly) flyToSelection?.();
 
     const el = document.getElementById('detail');
-    el.innerHTML = `<button class="close" aria-label="Close">×</button>
-      <div class="kind">${kindLabel}</div><h2>${esc(title)}</h2>
+    el.innerHTML = `<div class="detail-head"><div><div class="kind">${kindLabel}</div><h2>${esc(title)}</h2></div><button class="close" aria-label="Close details" title="Close (Esc)">×</button></div>
+      <div class="detail-actions"><button type="button" data-act="zoom">Zoom to</button><button type="button" data-act="copy">Copy link</button>${source?`<a href="${esc(source[1])}" target="_blank" rel="noopener" title="Open the source record">${esc(source[0])} ↗</a>`:''}</div>
       <dl>${rows.filter(([, v]) => v !== null && v !== undefined && v !== '')
-        .map(([k, v]) => `<dt>${k}</dt><dd>${typeof v === 'number' ? v.toLocaleString() : v}</dd>`).join('')}</dl>`;
+        .map(([k, v]) => `<dt>${k}</dt><dd>${typeof v === 'number' ? v.toLocaleString() : v}</dd>`).join('')}</dl>${extra}`;
     if(detailFailed){const note=document.createElement('p');note.textContent='Full record unavailable; showing catalog fields. Select again to retry.';el.append(note)}
     if(kind==='ix'&&window.PiriIntelligence){const b=document.createElement('button');b.type='button';b.className='ni-entry';b.textContent='Browse reported IXP members';b.onclick=()=>window.PiriIntelligence.members(id);el.append(b)}
     el.hidden = false;
     el.querySelector('.close').onclick = clearSelection;
-    el.querySelectorAll('[data-cable]').forEach((a) => a.addEventListener('click', (ev) => {
-      ev.preventDefault(); select('cable', a.dataset.cable);
+    el.querySelector('[data-act="zoom"]').onclick = () => flyToSelection?.();
+    el.querySelector('[data-act="copy"]').onclick = (ev) => copyLink(ev.currentTarget);
+    el.querySelectorAll('[data-go]').forEach((a) => a.addEventListener('click', (ev) => {
+      ev.preventDefault(); const [k,v]=a.dataset.go.split(/:(.+)/); const t=byKey.get(k+':'+v); if(t) select(k, t.properties.id);
     }));
+    el.querySelectorAll('[data-more]').forEach((b) => b.addEventListener('click', () => { b.previousElementSibling?.classList.remove('folded'); b.remove(); }));
     window.PiriMenu?.showDetail();
+  }
+
+  // Links between layers: what's close to a point, from the already-loaded catalogue.
+  const NEAR_KM=50;
+  function km(a,b){const r=Math.PI/180,x=(b[0]-a[0])*r*Math.cos((a[1]+b[1])/2*r),y=(b[1]-a[1])*r;return 6371*Math.hypot(x,y)}
+  function nearby(kind,at,limit=6){
+    const fc={fac:data.facilities,ix:data.ixps,landing:data.landing}[kind];if(!fc)return [];
+    const found=[];for(const f of fc.features){const c=f.geometry?.coordinates;if(!Array.isArray(c)||Math.abs(c[1]-at[1])>1)continue;const d=km(at,c);if(d<=NEAR_KM)found.push([d,f])}
+    found.sort((a,b)=>a[0]-b[0]);return {total:found.length,items:found.slice(0,limit)};
+  }
+  function nearbyBlock(at,kinds){
+    let html='';
+    for(const [kind,label] of Object.entries(kinds)){
+      const n=nearby(kind,at);if(!n.total)continue;
+      html+=`<h3 class="near-title">${label} <small>within ${NEAR_KM} km · ${n.total.toLocaleString()}</small></h3><ul class="near">${n.items.map(([d,f])=>`<li><a href="#" data-go="${kind}:${esc(String(f.properties.id))}">${esc(f.properties.name)}</a><small>${d<1?'<1':Math.round(d)} km</small></li>`).join('')}</ul>`;
+    }
+    return html?`<section class="nearby" aria-label="Nearby infrastructure">${html}<p class="world-note">Straight-line distance between mapped points; not a confirmed connection.</p></section>`:'';
+  }
+  function itemLinks(kind,features,fold=8){
+    const links=features.map(f=>`<a href="#" data-go="${kind}:${esc(String(f.properties.id))}">${esc(f.properties.name)}</a>`);
+    if(links.length<=fold)return links.join(', ');
+    return `<span class="folded">${links.join(', ')}</span><button type="button" class="link-button" data-more>Show all ${links.length}</button>`;
+  }
+  function landingLinks(landings){
+    // Group by country so long lists (2Africa has 50) stay readable.
+    const groups=new Map();
+    for(const f of landings){const c=f.properties.country_code?countryLabel(f.properties.country_code):String(f.properties.name).split(',').pop().trim();if(!groups.has(c))groups.set(c,[]);groups.get(c).push(f)}
+    const html=[...groups].sort((a,b)=>a[0].localeCompare(b[0])).map(([c,fs])=>`<span class="landing-group"><b>${esc(c)}</b> ${fs.map(f=>`<a href="#" data-go="landing:${esc(String(f.properties.id))}">${esc(String(f.properties.name).split(',')[0])}</a>`).join(', ')}</span>`);
+    if(html.length<=6)return html.join('');
+    return `<span class="folded">${html.join('')}</span><button type="button" class="link-button" data-more>Show all ${landings.length} in ${html.length} countries</button>`;
   }
 
   /* ---------- search ---------- */
@@ -381,19 +474,40 @@
     searchTimer=undefined;
     const generation=++searchGeneration,term=q.value.trim().toLowerCase();
     active=-1;
-    if(term.length<2||(window.PiriIntelligence&&/^as\s*\d+$/.test(term))){results.hidden=true;return}
+    if(term.length<2){results.hidden=true;return}
+    if(window.PiriIntelligence&&/^as\s*\d+$/.test(term)){renderHits([],term);return}
     const c=visibleCables?[...visibleCables]:null,f=visibleFacilities?[...visibleFacilities]:null;
-    const render=hits=>{if(generation!==searchGeneration||q.value.trim().toLowerCase()!==term||!hits)return;renderHits(hits);};
+    const render=hits=>{if(generation!==searchGeneration||q.value.trim().toLowerCase()!==term||!hits)return;renderHits(hits,term);};
     if(immediate||!searchClient)render(window.PiriSearch.rank(searchIndex,term,c,f));
     else searchClient.query(term,c,f).then(hits=>{if(hits===null&&generation===searchGeneration)render(searchClient.sync(term,c,f));else render(hits)});
   }
-  function renderHits(hits){
-    results.innerHTML = hits.length
-      ? hits.map(({ r }, i) => `<li data-i="${i}" data-kind="${r.kind}" data-id="${esc(String(r.id))}">${esc(r.name)}<small>${r.label}</small></li>`).join('')
-      : '<li><small>No infrastructure matches</small></li>';
-    results.insertAdjacentHTML('beforeend', '<li data-kind="network-search" data-id="">Search networks &amp; companies<small>ASN / company</small></li>');
+  function renderHits(hits,term=''){
+    const asn=/^as\s*(\d+)$/.exec(term);
+    if(asn){
+      // An AS number goes straight to a network row; its name fills in when the index answers.
+      results.innerHTML=`<li data-kind="network" data-net="asn:${asn[1]}">AS${asn[1]}<small>Network · looking up…</small></li>`;
+    }else{
+      results.innerHTML = hits.length
+        ? hits.map(({ r }, i) => `<li data-i="${i}" data-kind="${r.kind}" data-id="${esc(String(r.id))}">${esc(r.name)}<small>${r.label}</small></li>`).join('')
+        : '<li><small>No infrastructure matches</small></li>';
+      results.insertAdjacentHTML('beforeend', '<li data-kind="network-search" data-id="">Search networks &amp; companies<small>ASN / company</small></li>');
+    }
     results.hidden = false;
     performance.clearMarks('piri-search-results');performance.mark('piri-search-results');
+    if(window.PiriIntelligence?.suggest&&(asn||term.length>=3))suggestNetworks(term,!!asn);
+  }
+  async function suggestNetworks(term,isAsn){
+    const generation=searchGeneration,found=await window.PiriIntelligence.suggest(term,3);
+    if(generation!==searchGeneration||q.value.trim().toLowerCase()!==term||results.hidden)return;
+    const row=n=>`<li data-kind="network" data-net="${esc(n.kind+':'+n.key)}">${esc(n.label.replace(/ · Organization$/,''))}<small>${n.kind==='org'?'Organization':'Network'}</small></li>`;
+    if(isAsn){
+      const li=results.querySelector('li[data-kind="network"]');if(!li)return;
+      if(found&&found.length)li.outerHTML=row(found[0]);
+      else li.querySelector('small').textContent=found?'Not in this PeeringDB snapshot':'Network lookup';
+      return;
+    }
+    if(!found||!found.length)return;
+    results.querySelector('li[data-kind="network-search"]')?.insertAdjacentHTML('beforebegin',found.map(row).join(''));
   }
   q.addEventListener('input', () => { cancelSearch();results.hidden=true;if(q.value.trim().length<2)return;searchTimer=setTimeout(runSearch,75); });
   q.addEventListener('keydown', (e) => {
@@ -420,6 +534,7 @@
     results.hidden = true;
     q.blur();
     if(kind==='network-search'){window.PiriIntelligence?.searchFromMap(q.value);return}
+    if(kind==='network'){const [k,key]=li.dataset.net.split(':');window.PiriIntelligence?.profile(k,key);return}
     select(kind, id);
   }
 
@@ -428,7 +543,7 @@
 
   let visibleCables=null, visibleFacilities=null;
   function list(v){if(Array.isArray(v))return v.map(String);if(!v)return [];if(typeof v==='string'){try{const x=JSON.parse(v);if(Array.isArray(x))return x.map(String)}catch{}return v.split(',').map(x=>x.trim()).filter(Boolean)}return []}
-  function statusLabel(s){return ({in_service:'In service',operational:'Operating',planned:'Planned',construction:'Under construction',retired:'Retired',unknown:'Unknown'})[s]||'Unknown'}
+  function statusLabel(s){return ({in_service:'In service',operational:'Operating',planned:'Planned',construction:'Under construction',retired:'Retired',unknown:'Not reported'})[s]||'Not reported'}
   const regions=new Intl.DisplayNames(['en'],{type:'region',fallback:'code'});
   function countryLabel(c){try{return regions.of(c)||c}catch{return c}}
   function cableCountries(p){return Array.isArray(p.landing_country_codes)?p.landing_country_codes:list(p.countries)}
