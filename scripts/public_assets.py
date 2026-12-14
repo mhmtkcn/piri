@@ -16,7 +16,7 @@ REQUIRED=(
 )
 OPTIONAL=(
     'favicon.ico','icon.svg','apple-touch-icon.png','og.png','robots.txt','sitemap.xml',
-    'llms.txt','build.json','vendor/maplibre-gl/VERSION','vendor/pmtiles/pmtiles.js','vendor/pmtiles/LICENSE','vendor/pmtiles/VERSION',
+    'llms.txt','site.webmanifest','build.json','vendor/maplibre-gl/VERSION','vendor/pmtiles/pmtiles.js','vendor/pmtiles/LICENSE','vendor/pmtiles/VERSION',
     'data/cable-enrichment.json','data/cable-ownership.json','data/cable-owners-wikidata.json','data/facility-evidence.json',
     'data/world-config.json','data/world-quakes.json','data/world-events.json',
     'data/world-starlink.json','data/world-satellites.json','data/satellite-metadata.json','data/network-catalog.json','data/network-search.json',
