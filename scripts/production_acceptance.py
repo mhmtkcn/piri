@@ -28,14 +28,14 @@ def main():
     counts={'cables':len(cables),'cables_with_linked_country_codes':sum(bool(f['properties'].get('linked_landing_country_codes')) for f in cables),'landings':len(landings),'landings_with_country_code':sum(bool(f['properties'].get('country_code')) for f in landings)}
     print('Live country coverage:',json.dumps(counts),flush=True)
     _,raw=get('',1000000)
-    html=raw.decode();order=0<=html.find('id="section-views"')<html.find('id="section-infrastructure"')
-    print('Map views first:',order,flush=True)
+    html=raw.decode();order=0<=html.find('id="section-infrastructure"')<html.find('id="section-views"')
+    print('Infrastructure first:',order,flush=True)
     problems=[]
     commit=build.get('commit') or ''
     if not re.fullmatch('[a-f0-9]{40}',commit) or subprocess.run(['git','merge-base','--is-ancestor',EXPECTED,commit],capture_output=True).returncode:
         problems.append('Expected merged release not verified in deployed build')
     if build!=health.get('build'):problems.append('Health and build identity differ')
-    if not order:problems.append('Map view order not deployed')
+    if not order:problems.append('Infrastructure-first menu order not deployed')
     if not cables or counts['cables_with_linked_country_codes']!=len(cables):problems.append('Incomplete cable country coverage')
     if not landings or counts['landings_with_country_code']!=len(landings):problems.append('Incomplete landing country coverage')
     print('Release gate problems:',json.dumps(problems),flush=True)
