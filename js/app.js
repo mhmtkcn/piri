@@ -442,17 +442,26 @@
     if(kind==='landing')return layerOn('landing')&&(!visibleLandings||visibleLandings.has(String(id)));
     return layerOn(kind==='ix'?'ixps':'fibre');
   }
-  function scheduleList(){if(!map.getSource('cables'))return;clearTimeout(listTimer);listTimer=setTimeout(updateList,200)}
+  let listDirty=false;
+  function scheduleList(){if(!map.getSource('cables'))return;listDirty=true;clearTimeout(listTimer);listTimer=setTimeout(updateList,200)}
+  // Lines are listed only when the map drew part of them in this view; a long cable's
+  // bounding box can cover a city its route never reaches.
+  function drawnIds(layers){
+    const ids=layers.filter(l=>map.getLayer(l));if(!ids.length)return null;
+    try{return new Set(map.queryRenderedFeatures({layers:ids}).map(f=>String(f.properties.id)))}catch{return null}
+  }
   function updateList(){
     const bounds=map.getBounds();listResult={};
-    for(const [kind,,key] of LIST_KINDS)listResult[kind]=(data[key]?.features||[]).filter(f=>listed(kind,f)&&inView(kind,f,bounds));
+    const drawn={cable:drawnIds(['cables']),fibre:drawnIds(['fibre','fibre-planned'])};
+    for(const [kind,,key] of LIST_KINDS)listResult[kind]=(data[key]?.features||[]).filter(f=>listed(kind,f)&&inView(kind,f,bounds)&&(!drawn[kind]||drawn[kind].has(String(f.properties.id))));
     const parts=LIST_KINDS.map(([k,label])=>[listResult[k].length,label.toLowerCase()]).filter(([n])=>n);
     $('list-summary').textContent=parts.length?'In this view: '+parts.map(([n,l])=>n.toLocaleString()+' '+(n===1?l.replace(/s$/,''):l)).join(', ')+'.':'Nothing from the visible layers is in this view.';
     if($('section-list').open)renderListView();
   }
   function renderListView(){
     if(!listResult)return;
-    $('list-tabs').replaceChildren(...LIST_KINDS.map(([kind,label])=>{const b=document.createElement('button');b.type='button';b.textContent=label+' '+listResult[kind].length.toLocaleString();b.setAttribute('aria-pressed',String(kind===listKind));b.onclick=()=>{listKind=kind;listPage=0;renderListView()};return b}));
+    if(!listResult[listKind].length)listKind=(LIST_KINDS.find(([k])=>listResult[k].length)||LIST_KINDS[0])[0];
+    $('list-tabs').replaceChildren(...LIST_KINDS.filter(([kind])=>listResult[kind].length||kind===listKind).map(([kind,label])=>{const b=document.createElement('button');b.type='button';b.textContent=label+' '+listResult[kind].length.toLocaleString();b.setAttribute('aria-pressed',String(kind===listKind));b.onclick=()=>{listKind=kind;listPage=0;renderListView()};return b}));
     const rows=[...listResult[listKind]].sort(['fac','ix'].includes(listKind)?(a,b)=>(Number(b.properties.nets)||0)-(Number(a.properties.nets)||0)||String(a.properties.name).localeCompare(String(b.properties.name)):(a,b)=>String(a.properties.name).localeCompare(String(b.properties.name)));
     const pages=Math.max(1,Math.ceil(rows.length/LIST_PAGE));listPage=Math.min(listPage,pages-1);
     const shown=rows.slice(listPage*LIST_PAGE,listPage*LIST_PAGE+LIST_PAGE);
@@ -466,6 +475,7 @@
     $('section-list').addEventListener('toggle',()=>{if($('section-list').open)renderListView()});
     document.querySelectorAll('#layers input').forEach(cb=>cb.addEventListener('change',scheduleList));
     map.on('moveend',()=>{listPage=0;scheduleList()});
+    map.on('idle',()=>{if(listDirty){listDirty=false;updateList()}});
     updateList();announceReady=true;
   }
   // One polite status region for changes that happen away from the control the user is on.
