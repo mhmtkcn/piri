@@ -5,7 +5,7 @@ What changed in each piri release, newest first. Dates are UTC. Data credits for
 ## v1.0.4 (2026-12-14)
 
 - **Accurate "On the map now" counts.** Cables and fibre routes are listed only when the map actually draws part of them in the current view. Before, a long cable counted whenever its bounding box covered the view, so a London view listed 34 cables when only about a dozen pass through. The list now recounts once the map has finished drawing.
-- **No empty list tabs.** Types with nothing in view, such as "Fibre routes 0", are no longer shown.
+- **No empty list tabs.** Types with nothing in view, such as "Fibre routes 0", are no longer shown. If the type you picked has nothing in view, the list shows the next one and goes back to your pick when it has results again.
 - **Cleaner for screen readers.** The symbols on the Day, Night, Refresh, Globe, Flat and minimize buttons are no longer read aloud. Each menu section title is now a heading, so you can jump between sections.
 - **Menu first.** Pressing Tab now reaches the menu before the map's zoom controls.
 - **A real "page not found".** A mistyped address shows a short page with links back to the map, instead of a blank page.
