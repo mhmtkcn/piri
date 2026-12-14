@@ -107,6 +107,7 @@ footer p { margin: 4px 0; }
 .panel-section{padding:0;border-radius:9px;flex:none}
 .panel-section>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:10px 12px;min-height:42px}
 .panel-section>summary::-webkit-details-marker{display:none}
+.panel-section>summary .section-title{margin:0;font:inherit;color:inherit}
 .panel-section>summary::before{content:"›";font-size:17px;color:var(--muted);line-height:1}
 .panel-section[open]>summary::before{transform:rotate(90deg)}
 .panel-section[open]>summary{border-bottom:1px solid var(--line);margin-bottom:4px}

@@ -2,6 +2,15 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.0.4 (2026-12-14)
+
+- **Accurate "On the map now" counts.** Cables and fibre routes are listed only when the map actually draws part of them in the current view. Before, a long cable counted whenever its bounding box covered the view, so a London view listed 34 cables when only about a dozen pass through. The list now recounts once the map has finished drawing.
+- **No empty list tabs.** Types with nothing in view, such as "Fibre routes 0", are no longer shown.
+- **Cleaner for screen readers.** The symbols on the Day, Night, Refresh, Globe, Flat and minimize buttons are no longer read aloud. Each menu section title is now a heading, so you can jump between sections.
+- **Menu first.** Pressing Tab now reaches the menu before the map's zoom controls.
+- **A real "page not found".** A mistyped address shows a short page with links back to the map, instead of a blank page.
+- **Web app manifest** is now served with its proper type (`application/manifest+json`).
+
 ## v1.0.3 (2026-12-14)
 
 - **The map as a list.** A new **On the map now** section lists the cables, landing stations, data centers, exchanges and fibre routes in the current view. It follows the layers you have on and your filters, pages through 25 at a time, and selects a feature when you click it. A one-line summary ("In this view: 312 cables, 120 landing stations…") is always kept up to date and is what screen readers hear for the map.

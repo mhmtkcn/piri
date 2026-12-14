@@ -10,3 +10,12 @@
 ## Production (piri.akcin.net), since 2026-12-13
 
 The root-owned `/usr/local/sbin/piri-deploy` (run by `piri-deploy.timer` at 06:05 and 18:05 UTC) builds and stages as the unprivileged user, then runs `publish_release.py` as root from reviewed copies in `/usr/local/lib/piri` (with `check_tiles_live.py` and `public_assets.py`; `SOURCE` records the commit). Repository code never runs as root, so changes to these three scripts reach production only when they are copied there again after review. A failed tile build stops the deploy and leaves the live site unchanged. Before switching, the publisher was trialled on a copy of the live root on the same filesystem: one verified swap and one forced verification failure, which restored the previous directory.
+
+### Web server settings (since v1.0.4)
+
+The production Caddy site block for piri.akcin.net also:
+
+- serves `/404.html` for any missing path (`handle_errors 404 { rewrite * /404.html; file_server }`), keeping the 404 status;
+- sends `/site.webmanifest` as `application/manifest+json`.
+
+`404.html` and `site.webmanifest` are optional public assets, so a deploy without them still succeeds; the 404 rule then falls back to an empty 404.
