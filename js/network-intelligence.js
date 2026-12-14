@@ -109,11 +109,15 @@ function applyDimming(){
 function scheduleDim(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;applyDimming()})}
 function install(){
  const map=ctx.map;
- if(!map.isStyleLoaded()){if(!waiting){waiting=true;map.once('idle',()=>{waiting=false;install()})}return}
- if(!map.getSource('intelligence-focus'))map.addSource('intelligence-focus',{type:'geojson',data:focus});
+ // isStyleLoaded() also waits for every tile; adding a source only needs the style itself.
+ // Waiting for 'idle' could miss the moment when a shared link opens a footprint at start-up.
+ try{if(!map.getSource('intelligence-focus'))map.addSource('intelligence-focus',{type:'geojson',data:focus})}
+ catch{if(!waiting){waiting=true;map.once('styledata',()=>{waiting=false;install()})}return}
  const palette=['match',['get','role'],'owned','#fbbf24','exchange','#b56aee','#3b8ef0'];
  if(!map.getLayer('intelligence-halo'))map.addLayer({id:'intelligence-halo',type:'circle',source:'intelligence-focus',paint:{'circle-radius':['interpolate',['linear'],['zoom'],0,11,7,16,13,21],'circle-color':palette,'circle-opacity':.26,'circle-blur':.45}});
- if(!map.getLayer('intelligence-ring'))map.addLayer({id:'intelligence-ring',type:'circle',source:'intelligence-focus',paint:{'circle-radius':['interpolate',['linear'],['zoom'],0,5,7,8,13,12],'circle-color':palette,'circle-stroke-color':'#ffffff','circle-stroke-width':1.5,'circle-opacity':1}});
+ // Highlights keep each type's shape (square, diamond, hexagon), so colour is never the only cue.
+ if(!map.getLayer('intelligence-ring'))map.addLayer({id:'intelligence-ring',type:'symbol',source:'intelligence-focus',layout:{'icon-image':['case',['==',['get','role'],'owned'],'piri-advanced-hexagon',['==',['get','kind'],'ix'],'piri-ix-diamond','piri-dc-square'],'icon-size':['interpolate',['linear'],['zoom'],0,.55,7,.8,13,1.1],'icon-allow-overlap':true,'icon-ignore-placement':true,'icon-pitch-alignment':'viewport','icon-rotation-alignment':'viewport'},paint:{'icon-opacity':1}});
+ $('ni-focus-bar').dataset.layers='ready';
  scheduleDim();
 }
 function highlight(fac,ix,ownedFac=[],ownedIx=[],name='Selected footprint'){
@@ -158,7 +162,7 @@ async function profile(kind,key){
  const mapped=highlight(p.fac,p.ix,p.ownedFac,p.ownedIx,title);
  zoom();
  const countries=uniq([...p.countries,...p.ownedFac.map(k=>d.doc.facilities[k]?.[3]),...p.ownedIx.map(k=>d.doc.exchanges[k]?.[3])].filter(Boolean));
- e.append(stats([['Registered networks',p.networks.length],['Reported facilities',p.fac.length],['Reported exchanges',p.ix.length],...(kind==='org'?[['Org-listed facilities',p.ownedFac.length],['Org-listed exchanges',p.ownedIx.length]]:[]),['Countries / territories',countries.length],['Mapped highlights',mapped]]),node('p','Blue: data centers where it reports a presence · violet: exchanges · gold: sites the organization lists itself. Everything else is dimmed. The map does not show traffic paths.','world-note'));
+ e.append(stats([['Registered networks',p.networks.length],['Reported facilities',p.fac.length],['Reported exchanges',p.ix.length],...(kind==='org'?[['Org-listed facilities',p.ownedFac.length],['Org-listed exchanges',p.ownedIx.length]]:[]),['Countries / territories',countries.length],['Mapped highlights',mapped]]),node('p','Blue squares: data centers where it reports a presence · violet diamonds: exchanges · gold hexagons: sites the organization lists itself. Everything else is dimmed. The map does not show traffic paths.','world-note'));
  if(kind==='asn'&&n.org!=='null')e.append(action('Organization profile: '+d.orgName(n.org),()=>profile('org',n.org)));
  const controls=node('div',null,'quick');
  controls.append(action('Zoom to footprint',zoom),action('Networks',()=>list(networkRows(p.networks),'Networks')),action('Facilities',()=>list(locationRows('fac',p.fac,d.doc.facilities),'Reported facilities')),action('Exchanges',()=>list(locationRows('ix',p.ix,d.doc.exchanges),'Reported exchanges')));
