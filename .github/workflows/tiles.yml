@@ -40,6 +40,7 @@ jobs:
           npx playwright install --with-deps chromium
       - run: python scripts/network_search.py
       - run: node tests/browser-tiles.cjs
+      - run: node tests/browser-ux.cjs
       - name: Run controlled browser performance benchmark
         run: node tests/browser-performance.cjs
       - uses: actions/upload-artifact@v4
