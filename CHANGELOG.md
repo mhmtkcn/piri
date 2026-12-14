@@ -2,6 +2,15 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.0.2 (2026-12-14)
+
+- **No more filters that can't match.** Data center status, facility type and location precision, the cable status filter, and the Operating, Future sites, In service and Future cables buttons are hidden while no record in the data reports those values. Each comes back by itself once a source starts reporting it. "Needs review" stays, because some records qualify.
+- **A clearer world view.** When zoomed out, data centers and exchanges that would overlap are hidden, with the busiest sites shown first, so cables and place names stay readable. Every site appears from zoom 4.
+- **Easier to read.** Section notes, counts, tags, detail labels and the credits line are now at least 12 px (up from 10–11 px).
+- **Hazard colours that match the map.** The natural-hazard filters use small colour swatches matching the map instead of emoji, which looked different on every system and were read aloud by screen readers.
+- **Easier to tap on phones.** Layer rows are 44 px tall on small screens.
+- **Add to home screen.** A web app manifest lets phones install piri with its name, icon and colours.
+
 ## v1.0.1 (2026-12-14)
 
 - **Share what you find.** Selecting a cable, landing station, data center, exchange or fibre route now puts it in the address (for example `?sel=cable:2africa`). So do a network footprint (`?asn=7195`, `?org=…`) and a country view (`?country=BR`). Open the link and piri shows the same thing, from the sender's map position when the link includes one. Every detail card and the network/country bar have a **Copy link** button.

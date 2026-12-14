@@ -133,11 +133,14 @@
       layout: window.PiriMarkers.layout('landing',['interpolate',['linear'],['zoom'],1.5,.24,6,.43,10,.65]),
       paint: {'icon-opacity':.96} });
 
+    // At world zoom, overlapping sites hide (the busiest are drawn first) so cables and
+    // place names stay readable; from zoom 4 every site is shown.
+    const THIN={'icon-allow-overlap':['step',['zoom'],false,4,true],'icon-ignore-placement':['step',['zoom'],false,4,true],'symbol-sort-key':['-',0,['coalesce',['get','nets'],0]]};
     // Documented cloud, AI and hyperscale facilities share a gold hexagon; all others use blue squares.
     addLayer({ id: 'facilities', type: 'symbol', source: 'facilities',
-      layout: window.PiriMarkers.facilityLayout(data.facilities.features,['interpolate',['linear'],['zoom'],
+      layout: Object.assign(window.PiriMarkers.facilityLayout(data.facilities.features,['interpolate',['linear'],['zoom'],
         1,['interpolate',['linear'],['coalesce',['get','nets'],0],0,.40,100,.52,500,.72],
-        8,['interpolate',['linear'],['coalesce',['get','nets'],0],0,.60,100,.85,500,1.15]]),
+        8,['interpolate',['linear'],['coalesce',['get','nets'],0],0,.60,100,.85,500,1.15]]),THIN),
       paint:{'icon-opacity':['interpolate',['linear'],['zoom'],1.5,.12,2.6,.35,3.6,.96]} });
     addLayer({ id: 'facilities-hl', type: 'circle', source: 'facilities', filter: ['in', ['get', 'id'], ['literal', []]],
       paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-radius': 9, 'circle-stroke-color': COLORS.hl, 'circle-stroke-width': 2 } });
@@ -148,9 +151,9 @@
 
     // Internet exchanges: violet diamonds, sized by member networks.
     addLayer({ id: 'ixps', type: 'symbol', source: 'ixps',
-      layout: window.PiriMarkers.layout('exchange',['interpolate',['linear'],['zoom'],
+      layout: Object.assign(window.PiriMarkers.layout('exchange',['interpolate',['linear'],['zoom'],
         1,['interpolate',['linear'],['coalesce',['get','nets'],0],0,.30,200,.44,1000,.62],
-        8,['interpolate',['linear'],['coalesce',['get','nets'],0],0,.65,200,1.0,1000,1.35]]),
+        8,['interpolate',['linear'],['coalesce',['get','nets'],0],0,.65,200,1.0,1000,1.35]]),THIN),
       paint:{'icon-opacity':['interpolate',['linear'],['zoom'],1.5,.3,2.6,.55,3.6,.98]} });
     addLayer({ id: 'ixps-hl', type: 'circle', source: 'ixps', filter: ['==', ['get', 'id'], -1],
       paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-radius': 12, 'circle-stroke-color': COLORS.hl, 'circle-stroke-width': 2.5 } });
@@ -579,6 +582,15 @@
     const cables=data.cables.features.map(f=>f.properties), facs=data.facilities.features.map(f=>f.properties);
     fill('cable-owner',cables.flatMap(p=>list(p.owners)));fill('cable-supplier',cables.flatMap(p=>list(p.suppliers)));fill('cable-country',cables.flatMap(cableCountries),countryLabel);fill('cable-year',cables.map(p=>p.rfs_year||String(p.rfs||'').match(/\b\d{4}\b/)?.[0]));
     fill('fac-operator',facs.map(p=>p.org));fill('fac-country',facs.map(p=>p.country));fill('fac-kind',facs.map(p=>p.kind||'unknown'));fill('fac-precision',facs.map(p=>p.precision||'unknown'));
+    // Hide filters today's data can't answer; each returns once a source reports values.
+    const reported=(rows,k)=>rows.some(p=>p[k]!=null&&p[k]!==''&&p[k]!=='unknown');
+    const facStatus=reported(facs,'status'),cableStatus=reported(cables,'status');
+    $('fac-status').closest('label').hidden=!facStatus;
+    $('fac-kind').closest('label').hidden=!reported(facs,'kind');
+    $('fac-precision').closest('label').hidden=!reported(facs,'precision');
+    $('cable-status').closest('label').hidden=!cableStatus;
+    document.querySelectorAll('[data-fac-preset="operational"],[data-fac-preset="future"]').forEach(b=>b.hidden=!facStatus);
+    const cablePresets=document.querySelector('[data-cable-preset]')?.closest('.quick');if(cablePresets)cablePresets.hidden=!cableStatus;
     for(const k of cableFields)$(k).onchange=filterCables;for(const k of facFields)$(k).onchange=filterFacilities;$('fac-area').onchange=filterFacilities;
     $('clear-cable').onclick=()=>{for(const k of cableFields)$(k).value='';filterCables()};
     $('clear-fac').onclick=()=>{for(const k of facFields)$(k).value='';$('fac-area').checked=false;filterFacilities()};
