@@ -2,6 +2,16 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.0.3 (2026-12-14)
+
+- **The map as a list.** A new **On the map now** section lists the cables, landing stations, data centers, exchanges and fibre routes in the current view. It follows the layers you have on and your filters, pages through 25 at a time, and selects a feature when you click it. A one-line summary ("In this view: 312 cables, 120 landing stations…") is always kept up to date and is what screen readers hear for the map.
+- **Network links open properly.** A link with `?asn=`, `?org=` or `?country=` now draws its highlights when the page opens. In v1.0.1 the bar appeared but the sites stayed hidden until you searched again.
+- **Highlights keep their shape.** In network and country views, data centers stay squares, exchanges diamonds and organization-listed sites hexagons, so colour is never the only cue.
+- **Search works with screen readers.** Suggestions are announced as a list, and moving through them with the arrow keys reads the current one.
+- **Filter results are announced.** After a filter change, screen readers hear the new count, for example "312 of 715 cable systems shown."
+- **Skip to search.** The first Tab on the page offers a **Skip to search** link that opens the menu and puts you in the search box.
+- **Better on phones.** The search box and menus use 16 px text, so iPhones no longer zoom the page when you tap them. Buttons are at least 44 px tall on touch screens, and taps respond without the browser's short delay.
+
 ## v1.0.2 (2026-12-14)
 
 - **No more filters that can't match.** Data center status, facility type and location precision, the cable status filter, and the Operating, Future sites, In service and Future cables buttons are hidden while no record in the data reports those values. Each comes back by itself once a source starts reporting it. "Needs review" stays, because some records qualify.
