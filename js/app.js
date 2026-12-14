@@ -270,6 +270,13 @@
   }
 
   let flyToSelection=null;
+  // On phones the open menu covers the lower half of the map: frame selections in the part above it.
+  function viewPadding(n){
+    const panel=$('panel'),sheet=matchMedia('(max-width: 700px)').matches&&!panel.classList.contains('collapsed');
+    return {top:n,left:n,right:n,bottom:sheet?Math.ceil(panel.getBoundingClientRect().height)+25:n};
+  }
+  // flyTo keeps a padding option; an offset applies to this move only.
+  function viewOffset(){const p=viewPadding(0);return [0,-(p.bottom-p.top)/2]}
   async function select(kind, id, fly = true) {
     const f = byKey.get(`${kind}:${id}`);
     if (!f) return;
@@ -307,7 +314,7 @@
         ['Notes', esc(p.notes)],
         ['Project website', p.url && !/telegeography|submarinecablemap\.com/i.test(p.url) ? link(p.url, host(p.url)) : null],
       ];
-      flyToSelection=()=>map.fitBounds((f.properties._bounds||window.PiriRuntime.routeBounds(f.geometry)), { padding: 60, maxZoom: 6 });
+      flyToSelection=()=>map.fitBounds((f.properties._bounds||window.PiriRuntime.routeBounds(f.geometry)), { padding: viewPadding(60), maxZoom: 6 });
       source=['TeleGeography','https://www.submarinecablemap.com/submarine-cable/'+encodeURIComponent(id)];
     } else if (kind === 'ix') {
       kindLabel = 'Internet exchange';
@@ -327,7 +334,7 @@
         [`Data centers (${facs.length})`, facLinks.length?itemLinks('fac',facLinks):null],
         ['Website', p.web ? link(p.web, host(p.web)) : null],
       ];
-      flyToSelection=()=>map.flyTo({ center: point(), zoom: Math.max(map.getZoom(), 9) });
+      flyToSelection=()=>map.flyTo({ center: point(), zoom: Math.max(map.getZoom(), 9), offset: viewOffset() });
       if(/^\d+$/.test(String(id)))source=['PeeringDB','https://www.peeringdb.com/ix/'+id];
     } else if (kind === 'fibre') {
       kindLabel = p.live === false ? 'Terrestrial fibre (planned or under construction)' : 'Terrestrial fibre';
@@ -340,7 +347,7 @@
         ['Fibre cores', esc(p.fibre_cores)],
         ['Type', esc([p.type, p.technology].filter(Boolean).join(', '))],
       ];
-      flyToSelection=()=>map.fitBounds((f.properties._bounds||window.PiriRuntime.routeBounds(f.geometry)), { padding: 60, maxZoom: 8 });
+      flyToSelection=()=>map.fitBounds((f.properties._bounds||window.PiriRuntime.routeBounds(f.geometry)), { padding: viewPadding(60), maxZoom: 8 });
       source=['AfTerFibre','https://afterfibre.opentelecomdata.org/'];
     } else if (kind === 'fac') {
       kindLabel = 'Data center';
@@ -362,7 +369,7 @@
         ['Website', p.web ? link(p.web, host(p.web)) : null],
       ];
       extra=nearbyBlock(point(),{landing:'Nearest landing stations',ix:'Exchanges nearby'});
-      flyToSelection=()=>map.flyTo({ center: point(), zoom: Math.max(map.getZoom(), 12) });
+      flyToSelection=()=>map.flyTo({ center: point(), zoom: Math.max(map.getZoom(), 12), offset: viewOffset() });
       if(/^\d+$/.test(String(id)))source=['PeeringDB','https://www.peeringdb.com/fac/'+id];
     } else if (kind === 'landing') {
       kindLabel = 'Cable landing station';
@@ -370,10 +377,9 @@
       map.setFilter('cables-hl', ['in', ['get', 'id'], ['literal', cables.map((c) => c.properties.id)]]);
       rows = [[`Cables (${cables.length})`, cables.length ? itemLinks('cable',cables) : null]];
       extra=nearbyBlock(point(),{fac:'Data centers nearby',ix:'Exchanges nearby'});
-      flyToSelection=()=>map.flyTo({ center: point(), zoom: Math.max(map.getZoom(), 5) });
+      flyToSelection=()=>map.flyTo({ center: point(), zoom: Math.max(map.getZoom(), 5), offset: viewOffset() });
       source=['TeleGeography','https://www.submarinecablemap.com/landing-point/'+encodeURIComponent(id)];
     }
-    if (fly) flyToSelection?.();
 
     const el = document.getElementById('detail');
     el.innerHTML = `<div class="detail-head"><div><div class="kind">${kindLabel}</div><h2>${esc(title)}</h2></div><button class="close" aria-label="Close details" title="Close (Esc)">×</button></div>
@@ -392,6 +398,8 @@
     }));
     el.querySelectorAll('[data-more]').forEach((b) => b.addEventListener('click', () => { b.previousElementSibling?.classList.remove('folded'); b.remove(); }));
     window.PiriMenu?.showDetail();
+    // Fly after the menu is open, so phones frame the selection above the sheet.
+    if (fly) flyToSelection?.();
   }
 
   // Links between layers: what's close to a point, from the already-loaded catalogue.
