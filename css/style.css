@@ -182,3 +182,22 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 .copy-fallback{width:100%;margin-top:6px;font-size:12px;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--input);color:var(--text)}
 #ni-focus-bar #ni-focus-copy{white-space:nowrap}
 @media (pointer:coarse){#detail .detail-actions button,#detail .detail-actions a{padding:9px 12px}}
+
+/* v1.0.3: skip link, list view, touch and keyboard */
+.skip-link{position:absolute;left:12px;top:-60px;z-index:20;padding:10px 14px;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none}
+.skip-link:focus{top:12px}
+.feature-list{list-style:none;margin:8px 12px 0;padding:0;display:grid;gap:2px}
+.feature-list button{display:flex;justify-content:space-between;gap:10px;width:100%;min-height:32px;padding:6px 8px;border:0;border-radius:6px;background:none;color:var(--text);text-align:left;font-size:13px;cursor:pointer}
+.feature-list button:hover{background:var(--hover)}
+.feature-list small{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
+#list-tabs button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:600}
+.list-pager{align-items:center}
+.list-pager button:disabled{opacity:.45;cursor:not-allowed}
+/* At least 24px pointer targets everywhere; layer and filter rows are the hit area. */
+@media (pointer:fine){#panel .checkline{min-height:28px;display:flex;align-items:center;gap:6px}}
+button,summary,label,a,input,select{touch-action:manipulation}
+@media (pointer:coarse){
+ #panel button,#panel select,#panel input[type=search],#ni-focus-bar button,.feature-list button{min-height:44px}
+}
+/* iPhone Safari zooms the page when an input is under 16px. */
+@media (max-width:700px){#q,#panel input[type=search],#panel select{font-size:16px}}
