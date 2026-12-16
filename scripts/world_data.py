@@ -47,10 +47,12 @@ def starlink(stamp):
     if not out:raise ValueError('No orbital estimates')
     return out
 def write(key,data,t):
-    OUT.mkdir(exist_ok=True);p=OUT/('world-'+key+'.json');tmp=p.with_suffix('.tmp')
+    OUT.mkdir(parents=True,exist_ok=True);p=OUT/('world-'+key+'.json');tmp=p.with_suffix('.tmp')
     tmp.write_text(json.dumps({'generated_at':t.isoformat(),'data':{'type':'FeatureCollection','features':data}},allow_nan=False,separators=(',',':')));tmp.replace(p)
 def main():
-    a=argparse.ArgumentParser();a.add_argument('--hazards',action='store_true');a.add_argument('--starlink',action='store_true');args=a.parse_args();tasks={};failed=False
+    global OUT
+    a=argparse.ArgumentParser();a.add_argument('--hazards',action='store_true');a.add_argument('--starlink',action='store_true');a.add_argument('--output',type=pathlib.Path,help='write snapshots here instead of the checkout');args=a.parse_args();tasks={};failed=False
+    if args.output:OUT=args.output
     if args.hazards:tasks.update(quakes=lambda t:quakes(fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson')),events=lambda t:events(fetch('https://eonet.gsfc.nasa.gov/api/v3/events?status=all&days=7')))
     if args.starlink and os.getenv('PIRI_APPROVED_STARLINK')=='1':tasks['starlink']=starlink
     for key,fn in tasks.items():

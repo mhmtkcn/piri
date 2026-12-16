@@ -2,6 +2,10 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.0.9 (2026-12-16)
+
+- **Fresher earthquakes and natural events.** piri's own server now fetches them from USGS and NASA EONET every 30 minutes. Before, they came through a scheduled GitHub job that often ran only once or twice a day, so they could be many hours old. If one source is down, the other still updates and the last good data stays on the map.
+
 ## v1.0.8 (2026-12-16)
 
 - **Satellites show up again.** Satellites were hidden whenever the position file was more than three hours old, and the scheduled job that refreshes it often runs only once or twice a day, so the layer was empty most of the time. The file now carries each satellite's orbit, and your browser works out where it is, updating about once a minute. The estimate typically lands within about 10 km of SGP4, the standard model. Orbits older than three days are still hidden.
