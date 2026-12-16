@@ -79,6 +79,13 @@ const server=http.createServer((req,res)=>{
   await page.evaluate(()=>testMap.jumpTo({center:[25,10],zoom:2.69}));
   await page.waitForFunction(()=>{const n=Number(/([\d,]+) cables/.exec(document.getElementById('list-summary').textContent)?.[1]);return n>330&&n<370},{},{timeout:90000,polling:500});
 
+  // The list is made again when the map changes shape without moving, as it does while loading.
+  const summary=()=>page.locator('#list-summary').textContent(),globe=await summary();
+  await page.evaluate(()=>testMap.setProjection({type:'mercator'}));
+  await page.waitForFunction(t=>document.getElementById('list-summary').textContent!==t,globe,{timeout:60000,polling:500});
+  await page.evaluate(()=>testMap.setProjection({type:'globe'}));
+  await page.waitForFunction(t=>document.getElementById('list-summary').textContent===t,globe,{timeout:60000,polling:500});
+
   // Hazard dots: pointer cursor, no "null" depth, and the popup closes with its layer.
   await page.locator('[data-hazard="earthquake"]').check();
   await page.evaluate(()=>testMap.jumpTo({center:[10,-5],zoom:5}));await until(page,'quake-seismic',true);

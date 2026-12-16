@@ -536,6 +536,8 @@
     $('section-list').addEventListener('toggle',()=>{if($('section-list').open)renderListView()});
     document.querySelectorAll('#layers input').forEach(cb=>cb.addEventListener('change',scheduleList));
     map.on('moveend',()=>{listPage=0;scheduleList()});
+    // The map starts flat and becomes a globe without moving; what's in view changes with it.
+    map.on('projectiontransition',scheduleList);
     map.on('idle',()=>{if(listDirty){listDirty=false;updateList()}});
     updateList();announceReady=true;
   }

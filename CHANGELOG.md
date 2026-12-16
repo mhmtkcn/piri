@@ -2,6 +2,10 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.0.11 (2026-12-16)
+
+- **Right counts from the first moment.** "On the map now" was sometimes counted while the map was still flat, just before it became a globe, and kept the wrong numbers until you moved the map. It is now counted again when the map changes shape.
+
 ## v1.0.10 (2026-12-16)
 
 - **The list counts every cable on screen.** On the globe, "On the map now" missed most cables at some zoom levels: in one view of Africa it listed 58 of 351. It now checks each route against what is really on screen.
