@@ -1,0 +1,249 @@
+{
+ "source": "CelesTrak GP elements, propagated with SGP4 by scripts/space_catalog.py",
+ "at": "2026-12-16T12:36:42.237896+00:00",
+ "records": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -22.083,
+     -8.019
+    ]
+   },
+   "properties": {
+    "event_id": "44714",
+    "name": "STARLINK-1008",
+    "category": "starlink",
+    "constellation": "starlink",
+    "altitude_km": 358,
+    "observed_at": "2026-12-16T12:36:42.237896+00:00",
+    "epoch": "2026-12-16T03:30:32.738400",
+    "gp": [
+     15.73629688,
+     0.0004888,
+     53.1432,
+     260.2113,
+     90.1502,
+     270.0078
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     97.083,
+     30.004
+    ]
+   },
+   "properties": {
+    "event_id": "44057",
+    "name": "ONEWEB-0012",
+    "category": "satellite",
+    "constellation": "oneweb",
+    "altitude_km": 1203,
+    "observed_at": "2026-12-16T12:36:42.237896+00:00",
+    "epoch": "2026-12-16T00:54:34.176384",
+    "gp": [
+     13.16594313,
+     0.000116,
+     87.9142,
+     192.7309,
+     103.3534,
+     256.7726
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -47.958,
+     -46.352
+    ]
+   },
+   "properties": {
+    "event_id": "63724",
+    "name": "KUIPER-00008",
+    "category": "satellite",
+    "constellation": "kuiper",
+    "altitude_km": 642,
+    "observed_at": "2026-12-16T12:36:42.237896+00:00",
+    "epoch": "2026-12-16T04:48:34.421760",
+    "gp": [
+     14.79928866,
+     8.11e-05,
+     51.9004,
+     283.1662,
+     96.6841,
+     263.4214
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -133.104,
+     22.365
+    ]
+   },
+   "properties": {
+    "event_id": "37846",
+    "name": "GSAT0101 (GALILEO-PFM)",
+    "category": "satellite",
+    "constellation": "other",
+    "altitude_km": 23235,
+    "observed_at": "2026-12-16T12:36:42.237896+00:00",
+    "epoch": "2026-12-14T12:23:44.473344",
+    "gp": [
+     1.7047574,
+     0.0002967,
+     56.9215,
+     336.8601,
+     325.4455,
+     34.5414
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     45.433,
+     29.707
+    ]
+   },
+   "properties": {
+    "event_id": "20026",
+    "name": "COSMOS 2024 (ETALON 2)",
+    "category": "satellite",
+    "constellation": "other",
+    "altitude_km": 19179,
+    "observed_at": "2026-12-16T12:36:42.237896+00:00",
+    "epoch": "2026-12-15T17:32:39.751296",
+    "gp": [
+     2.13204623,
+     0.0020938,
+     64.8188,
+     304.2629,
+     211.8008,
+     291.6215
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     51.422,
+     -50.422
+    ]
+   },
+   "properties": {
+    "event_id": "24876",
+    "name": "NAVSTAR 43 (USA 132)",
+    "category": "satellite",
+    "constellation": "other",
+    "altitude_km": 20475,
+    "observed_at": "2026-12-16T12:36:42.237896+00:00",
+    "epoch": "2026-12-16T04:23:32.371584",
+    "gp": [
+     2.00565024,
+     0.010693,
+     56.1045,
+     91.4616,
+     59.4901,
+     301.5671
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -101.02,
+     -0.002
+    ]
+   },
+   "properties": {
+    "event_id": "36516",
+    "name": "SES-1",
+    "category": "satellite",
+    "constellation": "other",
+    "altitude_km": 35793,
+    "observed_at": "2026-12-16T12:36:42.237896+00:00",
+    "epoch": "2026-12-16T07:45:06.819840",
+    "gp": [
+     1.00271607,
+     0.0002459,
+     0.0108,
+     349.4663,
+     270.5695,
+     200.2376
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     84.176,
+     -75.188
+    ]
+   },
+   "properties": {
+    "event_id": "41917",
+    "name": "IRIDIUM 106",
+    "category": "satellite",
+    "constellation": "iridium",
+    "altitude_km": 794,
+    "observed_at": "2026-12-16T12:36:42.237896+00:00",
+    "epoch": "2026-12-16T01:14:34.264608",
+    "gp": [
+     14.34217675,
+     0.0002281,
+     86.3965,
+     12.5066,
+     86.3866,
+     273.7591
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -49.995,
+     2.792
+    ]
+   },
+   "properties": {
+    "event_id": "26900",
+    "name": "INTELSAT 902 (IS-902)",
+    "category": "satellite",
+    "constellation": "other",
+    "altitude_km": 35779,
+    "observed_at": "2026-12-16T12:36:42.237896+00:00",
+    "epoch": "2026-12-16T01:49:40.691424",
+    "gp": [
+     1.00271748,
+     0.0004403,
+     6.5688,
+     69.5212,
+     195.4989,
+     157.0278
+    ]
+   }
+  }
+ ]
+}

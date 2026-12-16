@@ -2,12 +2,14 @@
 (() => {
 'use strict';
 function rank(rows,term,cables=null,facilities=null){
- const words=term.split(/\s+/),c=cables===null?null:new Set(cables),f=facilities===null?null:new Set(facilities);
+ const q=norm(term),words=q.split(/\s+/),c=cables===null?null:new Set(cables),f=facilities===null?null:new Set(facilities);
  return rows.filter(r=>words.every(w=>r.hay.includes(w))&&(r.kind!=='cable'||!c||c.has(r.id))&&(r.kind!=='fac'||!f||f.has(r.id)))
- .map(r=>({r,score:(r.name.toLowerCase().startsWith(term)?1e6:0)+r.weight}))
+ .map(r=>({r,score:(norm(r.name).startsWith(q)?1e6:0)+r.weight}))
  .sort((a,b)=>b.score-a.score).slice(0,30);
 }
-const norm=v=>String(v||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+// Accents never matter in search: "dusseldorf" finds "Düsseldorf" and the other way round.
+const PLAIN={ø:'o',đ:'d',ð:'d',ł:'l',ß:'ss',æ:'ae',œ:'oe',þ:'th',ı:'i'};
+const norm=v=>String(v||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[øđðłßæœþı]/g,c=>PLAIN[c]).trim();
 function network(rows,q){
  const t=norm(q),a=/^(?:as\s*)?(\d+)$/.exec(t);
  if(a){const n=rows.find(r=>r[0]==='asn'&&r[1]===a[1]);return n?[{kind:n[0],key:n[1],label:n[2]}]:[]}
@@ -21,7 +23,7 @@ function expand(d){
  for(const [k,n] of d.org){const name=norm(n);rows.push(['org',String(k),n+' · Organization',name,name])}
  return rows;
 }
-const api={rank,network,expand};
+const api={norm,rank,network,expand};
 if(typeof module!=='undefined'&&module.exports){module.exports=api;return}
 if(typeof document==='undefined'){
  let rows=[];

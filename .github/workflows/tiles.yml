@@ -43,6 +43,7 @@ jobs:
       - run: node tests/browser-ux.cjs
       - run: node tests/browser-phone.cjs
       - run: node tests/browser-polish.cjs
+      - run: node tests/browser-world.cjs
       - name: Run controlled browser performance benchmark
         run: node tests/browser-performance.cjs
       - uses: actions/upload-artifact@v4

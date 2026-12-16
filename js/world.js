@@ -9,7 +9,7 @@ let map,mode='globe', snapshots={},config={},popup,busy=false,waiting=false,conf
 const wants=()=>({quakes:!!document.querySelector('[data-hazard="earthquake"]:checked'),events:!!document.querySelector('[data-hazard]:not([data-hazard="earthquake"]):checked'),satellites:$('satellites').checked});
 const get=async name=>{try{const r=await fetch('data/'+name+'.json',{cache:'no-cache',signal:AbortSignal.timeout(12000)});if(!r.ok){errors[name]=r.status===404?'snapshot not installed':'HTTP '+r.status;return null}const doc=await r.json();delete errors[name];return doc}catch{errors[name]='network or invalid JSON response';return null}};
 function missing(k){return errors['world-'+k]||'snapshot not yet available'}
-function snapshotStatus(k,count,maxAge=2){const s=snapshots[k];if(!s)return missing(k);const old=hours(s.generated_at)>maxAge;return count.toLocaleString()+' visible · '+stamp(s.generated_at)+(old?' (stale snapshot)':'')+(errors['world-'+k]?' · refresh failed: '+errors['world-'+k]:'')}
+function snapshotStatus(k,count,maxAge=2){const s=snapshots[k];if(!s)return missing(k);const old=hours(s.generated_at)>maxAge;return count.toLocaleString()+' worldwide · '+stamp(s.generated_at)+(old?' (stale snapshot)':'')+(errors['world-'+k]?' · refresh failed: '+errors['world-'+k]:'')}
 const hours=t=>Number.isFinite(Date.parse(t))?Math.max(0,(Date.now()-Date.parse(t))/3600000):Infinity;
 const stamp=t=>Number.isFinite(Date.parse(t))?new Date(t).toISOString().slice(0,16).replace('T',' ')+' UTC':'unavailable';
 const local=s=>typeof s==='string'&&/^\/[^/]/.test(s)&&!s.includes('..')&&!s.includes('\\');
@@ -19,9 +19,11 @@ if(next==='earth'&&!config.imagery||next==='terrain'&&!config.terrain)return;
 try{if(typeof map.setProjection==='function'){const type=['globe','earth'].includes(next)?'globe':'mercator';if(map.getProjection()?.type!==type)map.setProjection({type})}
 if(map.getLayer('world-earth'))map.setLayoutProperty('world-earth','visibility',next==='earth'?'visible':'none');
 if(typeof map.setTerrain==='function')map.setTerrain(next==='terrain'&&map.getSource('world-dem')?{source:'world-dem',exaggeration:1}:null);
-const city=next==='city';const buildings=window.PiriCity?.apply(map,city,document.documentElement.dataset.theme);
-if(move)map.easeTo({pitch:['perspective','terrain','city'].includes(next)?55:0,...(center?{center,zoom:15.6,bearing:20}:{}),duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:650});
-$('city-note').hidden=!city;$('metro').disabled=!window.PiriCity;
+const city=next==='city',leavingCity=mode==='city'&&!city;const buildings=window.PiriCity?.apply(map,city,document.documentElement.dataset.theme);
+if(move)map.easeTo({pitch:['perspective','terrain','city'].includes(next)?55:0,...(center?{center,zoom:15.6,bearing:20}:{}),
+// A globe can't be seen from street level: step back out when leaving a 3D city for it.
+...(leavingCity?{bearing:0,...(['globe','earth'].includes(next)&&map.getZoom()>5?{zoom:2}:{})}:{}),duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:650});
+$('city-note').hidden=!city;if(!city)$('metro').value='';$('metro').disabled=!window.PiriCity;
 if(city)$('city-note').textContent=buildings?'Zoom to neighborhood level (15+) to see 3D buildings where mapped. Click a building for its approximate rendered height.':'Building geometry is unavailable in this basemap.';
 mode=next;buttons();$('view-note').textContent=(next==='earth'?'Historical Blue Marble imagery.':next==='perspective'?'A tilted view of the map. It does not show elevation.':next==='city'?'3D metropolitan view · existing infrastructure remains visible.':'Same infrastructure layers in every view.')+(!config.imagery?' Earth imagery not installed.':'')+(!config.terrain?' Terrain tiles not installed.':'');
 }catch(e){$('view-note').textContent='View unavailable: '+e.message}}
@@ -64,29 +66,33 @@ function updateFacets(catalog,version){
 function refresh(){const selected=wants(),types=new Set([...document.querySelectorAll('[data-hazard]:checked')].map(x=>x.dataset.hazard)),age=Number($('hazard-age').value)*24,mag=Number($('hazard-mag').value);
 const all=['quakes','events'].flatMap(k=>snapshots[k]?.data?.features||[]);
 const visible=all.filter(f=>types.has(f.properties.category)&&hours(f.properties.observed_at)<=age&&(f.properties.category!=='earthquake'||f.properties.magnitude>=mag));
-const sat=snapshots.satellites, fresh=hours(sat?.generated_at)<=3, meta=snapshots.satelliteMeta;
+const api=window.PiriSatelliteFilters,sat=snapshots.satellites,meta=snapshots.satelliteMeta;
+// With orbital elements the browser works out where each satellite is now, so a snapshot stays
+// usable for days. Without them it only holds past positions, which are wrong within hours.
+const orbits=!!sat?.data?.features?.some(f=>api.hasElements(f.properties)),fresh=hours(sat?.generated_at)<=(orbits?api.MAX_ELEMENT_HOURS:3);
+const minute=orbits?Math.floor(Date.now()/60000)*60000:0;
 const panel=$('satellite-filters');panel.hidden=!selected.satellites;panel.disabled=!selected.satellites;
 const coverage=$('satellite-coverage');coverage.hidden=!selected.satellites;
 const version=String(sat?.generated_at||'none')+';'+String(meta?.retrieved_at||'none');
 if(selected.satellites&&catalogVersion!==version){catalogCache=window.PiriSatelliteFilters.enrich(sat?.data?.features||[],meta?.records||{});catalogVersion=version;facetVersion=''}
 if(selected.satellites)updateFacets(catalogCache,version);
 const q=satQuery();
-const orbit=selected.satellites&&fresh?catalogCache.filter(f=>window.PiriSatelliteFilters.match(f.properties,q)):[];
+const matching=selected.satellites&&fresh?catalogCache.filter(f=>api.match(f.properties,q)):[],orbit=orbits?api.locate(matching,minute):matching;
 if(selected.satellites){
- $('sat-matches').textContent=orbit.length.toLocaleString()+' visible of '+catalogCache.length.toLocaleString()+' catalogued estimates';
+ $('sat-matches').textContent=orbit.length.toLocaleString()+' shown of '+catalogCache.length.toLocaleString()+' catalogued estimates';
  const matched=catalogCache.filter(f=>f.properties.metadata_known).length;
  coverage.textContent=sat?(sat.catalog_group==='active'?'Active catalogue snapshot.':'Partial catalogue: the full active feed has not been published yet. Only categories with actual positions are listed.')+' GCAT metadata matched: '+matched.toLocaleString()+'/'+catalogCache.length.toLocaleString()+'. '+(meta?'Operator and satellite bus as reported, not independently checked.':'Metadata not installed yet.'):'Awaiting satellite catalogue snapshot.';
 }
 const updates=[
  ['world-hazards',JSON.stringify([Array.from(types),age,mag,snapshots.quakes?.generated_at,snapshots.events?.generated_at,visible.map(f=>f.properties.event_id+f.properties.observed_at)]),()=>fc(visible)],
- ['world-satellites',JSON.stringify([selected.satellites,fresh,q,version]),()=>fc(orbit)],
+ ['world-satellites',JSON.stringify([selected.satellites,fresh,q,version,minute]),()=>fc(orbit)],
 ];
 if(!updateKey||typeof updateKey!=='object')updateKey={};
 for(const [id,key,getData] of updates){const src=map.getSource(id);if(src&&updateKey[id]!==key){src.setData(getData());updateKey[id]=key}}
 const status=[];
 if(selected.quakes)status.push('Earthquakes: '+snapshotStatus('quakes',new Set(visible.filter(f=>f.properties.category==='earthquake').map(f=>f.properties.event_id)).size));
 if(selected.events)status.push('Natural events: '+snapshotStatus('events',new Set(visible.filter(f=>f.properties.category!=='earthquake').map(f=>f.properties.event_id)).size));
-if(selected.satellites)status.push('Satellites: '+(fresh?orbit.length.toLocaleString()+' estimates · '+stamp(sat.generated_at)+(errors['world-satellites']?' · refresh failed: '+errors['world-satellites']:''):sat?'Expired estimate from '+stamp(sat.generated_at)+'; hidden':missing('satellites')+'; collection may not be enabled'));
+if(selected.satellites)status.push('Satellites: '+(fresh?orbit.length.toLocaleString()+(orbits?' estimated for '+stamp(new Date(minute).toISOString())+' · orbital data from ':' estimates · ')+stamp(sat.generated_at)+(errors['world-satellites']?' · refresh failed: '+errors['world-satellites']:''):sat?'Expired estimate from '+stamp(sat.generated_at)+'; hidden':missing('satellites')+'; collection may not be enabled'));
 const health=$('world-health');health.textContent=status.join(' · ');health.hidden=!status.length;}
 async function load(force=false){if(document.hidden)return;if(busy){pending=true;return}busy=true;try{
 const selected=wants(),keys=Object.keys(selected).filter(k=>selected[k]&&(force||Date.now()-(lastLoad[k]||0)>60000));

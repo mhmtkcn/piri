@@ -2,6 +2,16 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.0.8 (2026-12-16)
+
+- **Satellites show up again.** Satellites were hidden whenever the position file was more than three hours old, and the scheduled job that refreshes it often runs only once or twice a day, so the layer was empty most of the time. The file now carries each satellite's orbit, and your browser works out where it is, updating about once a minute. The estimate typically lands within about 10 km of SGP4, the standard model. Orbits older than three days are still hidden.
+- **Galileo, GLONASS and newer NavIC satellites** now have their own entries in the constellation filter. They were counted under "Other catalogued satellites". Planet's Pelican satellites are now listed with Planet.
+- **Accents don't matter in search.** "dusseldorf" and "Düsseldorf" now find the same places, as do "sao paulo" and "São Paulo".
+- **Switching off Subsea cables hides all of them.** Cables highlighted by a country dashboard used to stay on the map.
+- **Leaving a 3D city.** Choosing Globe or Earth imagery after a 3D city now zooms back out, instead of staying at street level. You can also pick the same metro twice in a row.
+- **Clearer hazard counts.** "114 visible" counted events all over the world, so it now says "114 worldwide".
+- **New tests** for satellite positions, constellation names, accents, layer switches and leaving a 3D city.
+
 ## v1.0.7 (2026-12-14)
 
 - **Changelog link.** The menu footer now links to this changelog on GitHub, next to the version and build date. Search engines see it too, as the app's release notes.

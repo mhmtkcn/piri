@@ -6,7 +6,7 @@ from observation_delivery import validate,MAX_BYTES
 from health import source_state
 from check_tiles_live import request
 
-LIMITS={'world-quakes.json':4,'world-events.json':4,'world-satellites.json':3,'satellite-metadata.json':9*24}
+LIMITS={'world-quakes.json':4,'world-events.json':4,'world-satellites.json':72,'satellite-metadata.json':9*24}
 
 
 def inspect(name,raw,now):

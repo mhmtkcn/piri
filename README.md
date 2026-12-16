@@ -145,7 +145,7 @@ The source map and underlying data have distinct permissions. Cable paths are sc
 | Outages | IODA events | Previous 24 hours, country events only, up to 1,000 records; mapping requires supplied country representative points |
 | Traffic | Cloudflare Radar HTTP timeseries | Selected country codes, independently normalized 7-day trends, not total traffic or directly comparable volumes |
 | Fiber | Authorized GeoJSON | Reported terrestrial paths; no inferred routes |
-| Satellites | CelesTrak GP/OMM + SGP4 | Selected communications groups, estimated geocentric sub-satellite point at snapshot time; not service availability |
+| Satellites | CelesTrak GP/OMM | Active catalogue. The collector stores each satellite's mean elements plus an SGP4 position; the browser estimates the sub-satellite point for the current minute (Kepler orbit with J2 drift, `js/satellite-filters.js`). Snapshots older than 72 hours are hidden; older files without elements, after 3 hours. Not service availability |
 
 ### Import examples
 
