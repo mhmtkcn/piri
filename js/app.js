@@ -179,7 +179,7 @@
     setupList();
     setupThemes();
     window.PiriWorld?.attach(map);
-    window.PiriIntelligence?.attach({map,data,focusCables:ids=>map.getLayer('cables-country-hl')&&map.setFilter('cables-country-hl',ids.length?['in',['get','id'],['literal',ids]]:['==',['get','id'],'']),find:(kind,id)=>byKey.get(kind+':'+id),select:(kind,id)=>{const f=byKey.get(kind+':'+id);if(f)select(kind,f.properties.id);else{const n=document.getElementById('ni-status');if(n)n.textContent='This reported site has no map coordinates in the current snapshot.'}}});
+    window.PiriIntelligence?.attach({map,data,focusCables:ids=>{countryCables=ids;applyCountryCables()},find:(kind,id)=>byKey.get(kind+':'+id),select:(kind,id)=>{const f=byKey.get(kind+':'+id);if(f)select(kind,f.properties.id);else{const n=document.getElementById('ni-status');if(n)n.textContent='This reported site has no map coordinates in the current snapshot.'}}});
     performance.mark('piri-infrastructure-ready');
     map.once('idle',()=>{performance.mark('piri-first-idle');performance.measure('piri-map-ready-to-idle','piri-infrastructure-ready','piri-first-idle')});
     // Delivery mode is for maintainers and tests, not visitors: a data attribute and the version tooltip.
@@ -215,6 +215,7 @@
     else if(country&&/^[A-Z]{2}$/.test(country))window.PiriIntelligence?.country(country);
     const sel=/^(cable|landing|fac|ix|fibre):(.+)$/.exec(get('sel')||'');
     if(sel){const f=byKey.get(sel[1]+':'+sel[2]);if(f)select(sel[1],f.properties.id,!kept)}
+    if(get('sel')&&!selected)link$.set({sel:null});
   }
   async function copyLink(button){
     const url=location.href,label=button.textContent;
@@ -271,9 +272,17 @@
     return place ? `<br><span class="sub">${esc(place)}</span>` : '';
   }
 
-  let selectionToken=0;
+  // Cables a country dashboard highlights; the cable filters apply to them too.
+  let countryCables=[];
+  function applyCountryCables(){
+    if(!map.getLayer('cables-country-hl'))return;
+    const ids=visibleCables?countryCables.filter(id=>visibleCables.has(id)):countryCables;
+    map.setFilter('cables-country-hl',ids.length?['in',['get','id'],['literal',ids]]:['==',['get','id'],'']);
+  }
+
+  let selectionToken=0,selected=null;
   function clearSelection() {
-    selectionToken++;
+    selectionToken++;selected=null;
     if (!map.getLayer('cables-hl')) return;
     map.setFilter('cables-hl', ['==', ['get', 'id'], '']);
     map.setFilter('fibre-hl', ['==', ['get', 'id'], '']);
@@ -297,6 +306,9 @@
     if (!f) return;
     clearSelection();
     link$.set({sel:kind+':'+id});
+    selected={kind,id};
+    // A selection is always drawn, even when its layer is switched off.
+    for(const l of {cable:['cables-hl'],landing:['cables-hl'],fibre:['fibre-hl'],fac:['facilities-hl'],ix:['ix-links','ixps-hl','facilities-hl']}[kind]||[])if(map.getLayer(l))map.setLayoutProperty(l,'visibility','visible');
     const token=selectionToken;
     let p=f.properties, detailFailed=false;
     if(window.PiriTiles.active()){
@@ -469,16 +481,39 @@
   }
   let listDirty=false;
   function scheduleList(){if(!map.getSource('cables'))return;listDirty=true;clearTimeout(listTimer);listTimer=setTimeout(updateList,200)}
-  // Lines are listed only when the map drew part of them in this view; a long cable's
-  // bounding box can cover a city its route never reaches.
-  function drawnIds(layers){
-    const ids=layers.filter(l=>map.getLayer(l));if(!ids.length)return null;
-    try{return new Set(map.queryRenderedFeatures({layers:ids}).map(f=>String(f.properties.id)))}catch{return null}
+  // Lines are listed only when part of their route is on screen; a long cable's bounding box
+  // can cover a city its route never reaches. This checks the routes in the loaded map tiles:
+  // asking the map what it drew (queryRenderedFeatures) misses many lines on the globe.
+  function linesOnScreen(source){
+    if(!map.getSource(source))return null;
+    const ids=new Set(),{clientWidth:w,clientHeight:h}=map.getCanvas(),hidden=map.transform?.isLocationOccluded?.bind(map.transform);
+    const at=([x,y])=>{const ll=new maplibregl.LngLat(x,y);if(hidden?.(ll))return {on:false,back:true};const q=map.project(ll);return {x:q.x,y:q.y,on:q.x>=0&&q.y>=0&&q.x<=w&&q.y<=h}};
+    const crosses=line=>{
+      let a=null,pa=null;
+      for(const b of line){
+        const pb=at(b);if(pb.on)return true;
+        if(a){
+          // Neither end is on screen: look along the stretch between them.
+          const steps=pa.back||pb.back?8:Math.min(32,Math.ceil(Math.hypot(pb.x-pa.x,pb.y-pa.y)/24));
+          for(let i=1;i<steps;i++)if(at([a[0]+(b[0]-a[0])*i/steps,a[1]+(b[1]-a[1])*i/steps]).on)return true;
+        }
+        a=b;pa=pb;
+      }
+      return false;
+    };
+    try{
+      for(const f of map.querySourceFeatures(source,{sourceLayer:source})){
+        const id=String(f.properties.id);if(ids.has(id))continue;
+        const g=f.geometry,lines=g.type==='MultiLineString'?g.coordinates:g.type==='LineString'?[g.coordinates]:[];
+        if(lines.some(crosses))ids.add(id);
+      }
+      return ids;
+    }catch{return null}
   }
   function updateList(){
     const bounds=map.getBounds();listResult={};
-    const drawn={cable:drawnIds(['cables']),fibre:drawnIds(['fibre','fibre-planned'])};
-    for(const [kind,,key] of LIST_KINDS)listResult[kind]=(data[key]?.features||[]).filter(f=>listed(kind,f)&&inView(kind,f,bounds)&&(!drawn[kind]||drawn[kind].has(String(f.properties.id))));
+    const drawn={cable:linesOnScreen('cables'),fibre:linesOnScreen('fibre')};
+    for(const [kind,,key] of LIST_KINDS)listResult[kind]=(data[key]?.features||[]).filter(f=>listed(kind,f)&&(drawn[kind]?drawn[kind].has(String(f.properties.id)):inView(kind,f,bounds)));
     const parts=LIST_KINDS.map(([k,label])=>[listResult[k].length,label.toLowerCase()]).filter(([n])=>n);
     $('list-summary').textContent=parts.length?'In this view: '+parts.map(([n,l])=>n.toLocaleString()+' '+(n===1?l.replace(/s$/,''):l)).join(', ')+'.':'Nothing from the visible layers is in this view.';
     if($('section-list').open)renderListView();
@@ -654,7 +689,9 @@
     visibleLandings=active?links:null;
     map.setFilter('landing',active?['in',['to-string',['get','id']],['literal',[...links]]]:null);
     $('n-cables').textContent=features.length.toLocaleString();$('cable-matches').textContent=features.length.toLocaleString()+' of '+data.cables.features.length.toLocaleString()+' cable systems';
-    $('cable-matches').title='Unknown status is never treated as operational.';clearSelection();if(q.value)runSearch();
+    $('cable-matches').title='Unknown status is never treated as operational.';applyCountryCables();
+    // Close the card only when its own cable no longer matches.
+    if(selected?.kind==='cable'&&visibleCables&&!visibleCables.has(selected.id))clearSelection();if(q.value)runSearch();
     announce($('cable-matches').textContent+' shown.');scheduleList();
   }
   function filterFacilities(){if(!map.getSource('facilities'))return;
@@ -674,7 +711,7 @@
   function setupFilters(){
     const cables=data.cables.features.map(f=>f.properties), facs=data.facilities.features.map(f=>f.properties);
     fill('cable-owner',cables.flatMap(p=>list(p.owners)));fill('cable-supplier',cables.flatMap(p=>list(p.suppliers)));fill('cable-country',cables.flatMap(cableCountries),countryLabel);fill('cable-year',cables.map(p=>p.rfs_year||String(p.rfs||'').match(/\b\d{4}\b/)?.[0]));
-    fill('fac-operator',facs.map(p=>p.org));fill('fac-country',facs.map(p=>p.country));fill('fac-kind',facs.map(p=>p.kind||'unknown'));fill('fac-precision',facs.map(p=>p.precision||'unknown'));
+    fill('fac-operator',facs.map(p=>p.org));fill('fac-country',facs.map(p=>p.country),countryLabel);fill('fac-kind',facs.map(p=>p.kind||'unknown'));fill('fac-precision',facs.map(p=>p.precision||'unknown'));
     // Hide filters today's data can't answer; each returns once a source reports values.
     const reported=(rows,k)=>rows.some(p=>p[k]!=null&&p[k]!==''&&p[k]!=='unknown');
     const facStatus=reported(facs,'status'),cableStatus=reported(cables,'status');
