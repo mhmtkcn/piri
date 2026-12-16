@@ -1,4 +1,4 @@
-/* v1.0.8: satellites from an old snapshot, layer switches, accents, leaving a 3D city. */
+/* v1.0.8 and v1.0.10: satellites from an old snapshot, layer switches, accents, leaving a 3D city. */
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),requests=[];
@@ -8,10 +8,12 @@ const fixture=require('./fixtures/satellite-elements.json'),hour=3600000,now=Dat
 let withElements=true;
 const make=()=>JSON.stringify({generated_at:new Date(now-20*hour).toISOString(),catalog_group:'active',data:{type:'FeatureCollection',features:Array.from({length:40},(_,i)=>fixture.records.map(f=>{const {gp,...p}=f.properties;return {...f,properties:{...p,event_id:p.event_id+String(i).padStart(2,'0'),epoch:new Date(Date.parse(p.epoch+'Z')+shift).toISOString(),...(withElements?{gp:[...gp.slice(0,5),(gp[5]+i*9)%360]}:{})}}})).flat()}});
 let snapshot=make();
+const quakes=JSON.stringify({generated_at:new Date(now).toISOString(),data:{type:'FeatureCollection',features:[{type:'Feature',geometry:{type:'Point',coordinates:[10,-5]},properties:{event_id:'q1',name:'M 6.1 - test',category:'earthquake',magnitude:6.1,depth_km:null,observed_at:new Date(now-hour).toISOString()}}]}});
 const server=http.createServer((req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname,rel=pathname==='/'?'index.html':pathname.slice(1);
  const file=path.resolve(root,rel);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);return res.end()}
  if(pathname==='/data/world-satellites.json'){res.writeHead(200,{'Content-Type':'application/json'});return res.end(snapshot)}
+ if(pathname==='/data/world-quakes.json'){res.writeHead(200,{'Content-Type':'application/json'});return res.end(quakes)}
  const size=fs.statSync(file).size,headers={'Content-Type':types[path.extname(file)]||'application/octet-stream','Accept-Ranges':'bytes'};
  requests.push({pathname,range:req.headers.range||''});
  const match=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range||'');
@@ -51,7 +53,41 @@ const server=http.createServer((req,res)=>{
   await page.locator('#ni-country').selectOption('BR');await until(page,'cables-country-hl',true);
   await page.locator('#layers [data-layer="cables"]').uncheck();await until(page,'cables-country-hl',false);
   await page.locator('#layers [data-layer="cables"]').check();await until(page,'cables-country-hl',true);
+  // The cable filters apply to the highlighted country cables too.
+  const all=await drawn(page,'cables-country-hl');
+  await page.locator('#cable-year').selectOption({index:1});
+  await page.waitForFunction(n=>testMap.queryRenderedFeatures({layers:['cables-country-hl']}).length<n,all,{timeout:30000,polling:300});
+  await page.locator('#clear-cable').click();
+  await page.waitForFunction(n=>testMap.queryRenderedFeatures({layers:['cables-country-hl']}).length>=n,all,{timeout:30000,polling:300});
   await page.locator('#ni-clear').click();
+
+  // Names, not codes.
+  const countries=await page.locator('#fac-country option').allInnerTexts();
+  assert.ok(countries.includes('Germany')&&!countries.includes('DE'));
+
+  // A selection is drawn although its layer is off, and only its own filter closes its card.
+  const pick=async(t,kind)=>{await page.locator('#q').fill('');await page.locator('#q').fill(t);await page.locator('#results li[data-kind="'+kind+'"]').first().click();await page.locator('#detail .close').waitFor()};
+  await page.locator('#layers [data-layer="cables"]').uncheck();
+  await pick('2africa','cable');await page.waitForFunction(()=>{const {clientWidth:w,clientHeight:h}=testMap.getCanvas();for(let x=0;x<w;x+=80)for(let y=0;y<h;y+=80)if(testMap.queryRenderedFeatures([[x,y],[x+80,y+80]],{layers:['cables-hl']}).length)return true;return false},{},{timeout:60000,polling:500});assert.equal(await drawn(page,'cables'),0);
+  await page.locator('#layers [data-layer="cables"]').check();
+  await page.locator('#cable-year').selectOption('2027');assert.equal(await page.locator('#detail').isVisible(),false);
+  await pick('de-cix frankfurt','ix');
+  await page.locator('#clear-cable').click();assert.equal(await page.locator('#detail').isVisible(),true);
+  await page.locator('#detail .close').click();
+
+  // The list counts every cable on screen, also where the globe fills the window (it said 58 of 351).
+  await page.evaluate(()=>testMap.jumpTo({center:[25,10],zoom:2.69}));
+  await page.waitForFunction(()=>{const n=Number(/([\d,]+) cables/.exec(document.getElementById('list-summary').textContent)?.[1]);return n>330&&n<370},{},{timeout:90000,polling:500});
+
+  // Hazard dots: pointer cursor, no "null" depth, and the popup closes with its layer.
+  await page.locator('[data-hazard="earthquake"]').check();
+  await page.evaluate(()=>testMap.jumpTo({center:[10,-5],zoom:5}));await until(page,'quake-seismic',true);
+  const at=await page.evaluate(()=>{const c=testMap.getCanvas().getBoundingClientRect(),q=testMap.project([10,-5]);return [c.left+q.x,c.top+q.y]});
+  await page.mouse.move(at[0]-200,at[1]);await page.mouse.move(...at);
+  await page.waitForFunction(()=>getComputedStyle(testMap.getCanvas()).cursor==='pointer',{},{timeout:5000});
+  await page.mouse.click(...at);
+  assert.match(await page.locator('.world-popup').innerText(),/M6\.1 · depth not reported/);
+  await page.locator('[data-hazard="earthquake"]').uncheck();await page.locator('.world-popup').waitFor({state:'detached',timeout:5000});
 
   const search=async t=>{await page.locator('#q').fill('');await page.locator('#q').fill(t);await page.waitForFunction(()=>!document.getElementById('results').hidden,{},{timeout:15000});await page.waitForTimeout(300);return page.locator('#results li[data-i]').evaluateAll(a=>a.map(x=>x.dataset.id))};
   const plain=await search('valparaiso'),accented=await search('valparaíso');
@@ -68,6 +104,6 @@ const server=http.createServer((req,res)=>{
   const old=await open();await old.locator('#satellites').check();
   await old.waitForFunction(()=>/Expired estimate/.test(document.getElementById('world-health').textContent),{},{timeout:30000});
   assert.ok(await drawn(old,'starlink-point')<=0);
-  console.log('v1.0.8 world layer checks passed');
+  console.log('v1.0.8 and v1.0.10 world layer checks passed');
  }finally{await browser?.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

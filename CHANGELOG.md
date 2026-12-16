@@ -2,6 +2,16 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.0.10 (2026-12-16)
+
+- **The list counts every cable on screen.** On the globe, "On the map now" missed most cables at some zoom levels: in one view of Africa it listed 58 of 351. It now checks each route against what is really on screen.
+- **Selections always show.** Picking a cable, site or route from search draws it on the map even when its layer is switched off.
+- **Cable filters apply to country highlights.** Choosing a country and then a year, owner or other cable filter now shows only the cables that match both.
+- **Cards stay open.** Changing a cable filter used to close any open card. Now it closes only the card of a cable that no longer matches.
+- **Country names in the data center filter.** It lists "Germany" instead of "DE", like the cable filter.
+- **Satellite and hazard pop-ups.** The pointer now shows that these dots can be clicked. A pop-up closes when its dot is switched off or filtered out, and follows its satellite as it moves.
+- **Earthquakes without a reported depth** say "depth not reported" instead of "null km".
+
 ## v1.0.9 (2026-12-16)
 
 - **Fresher earthquakes and natural events.** piri's own server now fetches them from USGS and NASA EONET every 30 minutes. Before, they came through a scheduled GitHub job that often ran only once or twice a day, so they could be many hours old. If one source is down, the other still updates and the last good data stays on the map.
