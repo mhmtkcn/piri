@@ -34,7 +34,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   const nonStarlink=categories.find(c=>!['all','starlink'].includes(c.value));
   assert.ok(nonStarlink,'Non-Starlink constellation selectable');
   await page.locator('#satellite-category').selectOption(nonStarlink.value);
-  await page.waitForFunction(()=>{const m=document.getElementById('sat-matches').textContent.match(/^([\d,]+) visible/);return m&&Number(m[1].replaceAll(',',''))>0},{},{timeout:20000});
+  await page.waitForFunction(()=>{const m=document.getElementById('sat-matches').textContent.match(/^([\d,]+) shown/);return m&&Number(m[1].replaceAll(',',''))>0},{},{timeout:20000});
   console.log('Live non-Starlink matches:',await page.locator('#sat-matches').textContent());
   // The count alone cannot prove that the filtered points were drawn.
   // Locate a rendered point in the unobstructed canvas and click like a visitor.

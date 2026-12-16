@@ -16,7 +16,8 @@ class WorldHealthTests(unittest.TestCase):
         self.assertEqual(active['status'],'ok')
         self.assertEqual(active['counts'],{'starlink':100,'non_starlink':100})
         self.assertEqual(inspect('world-satellites.json',observation(t),now)['status'],'partial')
-        self.assertEqual(inspect('world-satellites.json',observation(t,'active',100,100),now+dt.timedelta(hours=3))['status'],'stale')
+        self.assertEqual(inspect('world-satellites.json',observation(t,'active',100,100),now+dt.timedelta(hours=3))['status'],'ok')
+        self.assertEqual(inspect('world-satellites.json',observation(t,'active',100,100),now+dt.timedelta(hours=73))['status'],'stale')
     def test_optional_missing_and_invalid(self):
         def fetch(url,headers,limit):
             return (200,{},b'{}') if url.endswith('world-satellites.json') else (404,{},b'')

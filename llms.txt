@@ -1,6 +1,6 @@
 # piri
 
-> piri is a free, open map of the internet's physical layer: subsea cables, cable landing stations, data centers, internet exchange points (IXPs) and terrestrial fibre in Africa, at https://piri.akcin.net/ . It is built entirely from open data that refreshes every week, with no accounts and no backend. The site is set up for hybrid post-quantum TLS; whether a visit uses it depends on the browser. Made by Mehmet Akcin (https://mehmet.akcin.net/). Current version: 1.0.7.
+> piri is a free, open map of the internet's physical layer: subsea cables, cable landing stations, data centers, internet exchange points (IXPs) and terrestrial fibre in Africa, at https://piri.akcin.net/ . It is built entirely from open data that refreshes every week, with no accounts and no backend. The site is set up for hybrid post-quantum TLS; whether a visit uses it depends on the browser. Made by Mehmet Akcin (https://mehmet.akcin.net/). Current version: 1.0.8.
 
 ## What it shows
 
@@ -11,7 +11,7 @@
 - Optional layers, off by default: recent earthquakes (USGS) and storms, wildfires, floods, volcanoes and landslides (NASA EONET), collected every 30 minutes and published to the live map twice a day.
 - Views: globe, flat, tilted perspective, NASA Blue Marble imagery and terrain, each with a day or night base map, plus an optional 3D city view with building footprints and heights for 23 metropolitan areas.
 
-- Optional satellite layer: estimated positions for the active catalogue (CelesTrak, every two hours), filterable by constellation (Starlink, OneWeb, Amazon Kuiper, Iridium and more), operator, hardware type, country, launch year and altitude, with metadata from GCAT.
+- Optional satellite layer: positions for the active catalogue, estimated in the browser for the current minute from CelesTrak orbital elements, filterable by constellation (Starlink, OneWeb, Amazon Kuiper, Iridium and more), operator, hardware type, country, launch year and altitude, with metadata from GCAT.
 - Delivery: the core layers load as PMTiles vector tiles from piri.akcin.net, with full GeoJSON as a fallback; the raw GeoJSON stays in the GitHub repository.
 - List view: an "On the map now" section lists the cables, landing stations, data centers, exchanges and fibre routes in the current view, following the layers and filters, as a text equivalent of the map.
 - Links: anything you select, a network footprint or a country view has its own address, for example https://piri.akcin.net/?sel=cable:2africa or ?asn=7195 or ?country=BR.

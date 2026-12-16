@@ -7,7 +7,7 @@
   const COLORS = { get cable(){return C('cable')}, get fibre(){return C('fibre')}, get landing(){return C('landing')}, get fac(){return C('fac')}, get ix(){return C('ix')}, get hl(){return C('map-hl')||'#ffffff'}, get casing(){return C('map-casing')||'rgba(0,0,0,0)'} };
   const EMPTY = { type: 'FeatureCollection', features: [] };
   const LAYER_GROUPS = {
-    cables: ['cables-casing', 'cables', 'cables-hit', 'cables-hl'],
+    cables: ['cables-casing', 'cables', 'cables-hit', 'cables-hl', 'cables-country-hl'],
     fibre: ['fibre', 'fibre-planned', 'fibre-hit', 'fibre-hl'],
     landing: ['landing'],
     facilities: ['facilities', 'facilities-hl'],
@@ -515,7 +515,7 @@
     const add = (kind, label, fc, extra) => fc.features.forEach((f) => {
       byKey.set(`${kind}:${f.properties.id}`, f);
       searchIndex.push({ kind, label, id: f.properties.id, name: f.properties.name,
-        hay: `${f.properties.name} ${extra(f.properties)}`.toLowerCase(), weight: f.properties.nets || 0 });
+        hay: window.PiriSearch.norm(`${f.properties.name} ${extra(f.properties)}`), weight: f.properties.nets || 0 });
     });
     add('cable', 'Cable', data.cables, p => [list(p.owners).join(' '),list(p.suppliers).join(' '),list(p.countries).join(' '),cableCountries(p).map(c=>c+' '+countryLabel(c)).join(' '),p.status||''].join(' '));
     add('fibre', 'Fibre', data.fibre, (p) => `${p.owner_name || ''} ${p.phase_name || ''} ${p.country || ''}`);

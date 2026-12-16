@@ -33,3 +33,8 @@ test('provider count fields reject strings, nonfinite values and negatives',()=>
  for(const v of ['<img src=x>',null,undefined,NaN,Infinity,-1,{},true])assert.equal(r.count(v),null);
  assert.equal(r.count(0),0);assert.equal(r.count(42),42);
 });
+test('accents do not matter in infrastructure search',()=>{
+ const rows=[['Equinix Düsseldorf',1],['DE-CIX Dusseldorf',2],['Køge, Denmark',3],['Iğdır',4]].map(([name,id])=>({kind:'landing',id,name,hay:s.norm(name),weight:0}));
+ for(const q of ['dusseldorf','Düsseldorf'])assert.deepEqual(s.rank(rows,q).map(x=>x.r.id),[1,2],q);
+ assert.deepEqual(s.rank(rows,'koge').map(x=>x.r.id),[3]);assert.deepEqual(s.rank(rows,'igdir').map(x=>x.r.id),[4]);
+});
