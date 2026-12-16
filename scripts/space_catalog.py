@@ -27,8 +27,12 @@ def parse(raw,stamp):
             if err:continue
             x,y,z=pos;lon=(math.degrees(math.atan2(y,x)-theta)+180)%360-180;lat=math.degrees(math.atan2(z,math.hypot(x,y)));alt=math.sqrt(x*x+y*y+z*z)-6371
             if not all(map(math.isfinite,(lon,lat,alt))) or alt<0:continue
+            # Mean elements, so the browser can work out the position at viewing time:
+            # rev/day, eccentricity, then inclination, node, perigee and anomaly in degrees.
+            gp=[round(float(row[k]),d) for k,d in (('MEAN_MOTION',8),('ECCENTRICITY',7),('INCLINATION',4),('RA_OF_ASC_NODE',4),('ARG_OF_PERICENTER',4),('MEAN_ANOMALY',4))]
+            if not all(map(math.isfinite,gp)):continue
             seen.add(sid)
-            out.append({'type':'Feature','geometry':{'type':'Point','coordinates':[round(lon,3),round(lat,3)]},'properties':{'event_id':sid,'name':name,'category':'starlink' if name.upper().startswith('STARLINK') else 'satellite','constellation':constellation(name),'altitude_km':round(alt),'observed_at':stamp.isoformat(),'epoch':row['EPOCH']}})
+            out.append({'type':'Feature','geometry':{'type':'Point','coordinates':[round(lon,3),round(lat,3)]},'properties':{'event_id':sid,'name':name,'category':'starlink' if name.upper().startswith('STARLINK') else 'satellite','constellation':constellation(name),'altitude_km':round(alt),'observed_at':stamp.isoformat(),'epoch':row['EPOCH'],'gp':gp}})
         except (ValueError,KeyError,TypeError,OverflowError):continue
     if not out:raise ValueError('No valid current orbital estimates')
     return out
