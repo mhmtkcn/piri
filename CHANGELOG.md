@@ -2,6 +2,11 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.0.12 (2026-12-17)
+
+- **Security update: MapLibre GL JS 5.6.0 to 5.24.2.** Version 5.6.0 has a published critical advisory (CVE-2026-85061, GHSA-jrc7-96c5-q579): its HTML sanitizer could let a crafted map attribution run script. On piri the risk was low. Every attribution is our own fixed text plus the OpenFreeMap basemap's, and the site's Content Security Policy already blocks inline event handlers, which the attack needs. 5.24.2 is the patched release in the same major version, so no code changes were needed.
+- **Weekly security audit.** A new workflow audits the bundled MapLibre and the pinned PMTiles version every Monday, and whenever either changes, plus the Python requirements. It fails on any high or critical advisory. These libraries are vendored, so Dependabot can't see them.
+
 ## v1.0.11 (2026-12-16)
 
 - **Right counts from the first moment.** "On the map now" was sometimes counted while the map was still flat, just before it became a globe, and kept the wrong numbers until you moved the map. It is now counted again when the map changes shape.
