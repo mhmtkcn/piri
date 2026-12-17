@@ -1,0 +1,58 @@
+name: Security audit of bundled libraries
+
+# The site ships a vendored copy of MapLibre GL JS and fetches a pinned PMTiles
+# at build time, so Dependabot cannot see either. This job audits the exact versions that ship, every week
+# and whenever they change. JavaScript: fails on any high or critical advisory. Python: pip-audit has no
+# severity filter, so it fails on any known advisory for a package in requirements.txt.
+on:
+  schedule:
+    - cron: '23 9 * * 1'
+  workflow_dispatch:
+  push:
+    paths:
+      - 'vendor/**'
+      - 'scripts/vendor_*.sh'
+      - 'requirements.txt'
+      - '.github/workflows/security.yml'
+  pull_request:
+    paths:
+      - 'vendor/**'
+      - 'scripts/vendor_*.sh'
+      - 'requirements.txt'
+      - '.github/workflows/security.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Audit vendored JavaScript libraries
+        run: |
+          set -euo pipefail
+          dir=$(mktemp -d)
+          # Audit the version inside the bundle that ships, and make sure VERSION agrees with it.
+          maplibre=$(grep -oE 'var i="[0-9]+\.[0-9]+\.[0-9]+"' vendor/maplibre-gl/maplibre-gl.js | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
+          declared=$(tr -d '[:space:]' < vendor/maplibre-gl/VERSION)
+          if [ "$maplibre" != "$declared" ]; then echo "::error::vendor/maplibre-gl/maplibre-gl.js is $maplibre but VERSION says $declared"; exit 1; fi
+          # PMTiles is fetched at build time; its pinned version lives in the vendor script.
+          pmtiles=$(grep -oE 'pmtiles@[0-9]+\.[0-9]+\.[0-9]+' scripts/vendor_tiles.sh | head -1 | cut -d@ -f2)
+          test -n "$maplibre" && test -n "$pmtiles"
+          echo "Auditing maplibre-gl@$maplibre and pmtiles@$pmtiles"
+          printf '{"name":"piri-vendor-audit","private":true,"dependencies":{"maplibre-gl":"%s","pmtiles":"%s"}}\n' "$maplibre" "$pmtiles" > "$dir/package.json"
+          cd "$dir"
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm audit --omit=dev --audit-level=high
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Audit Python requirements
+        run: |
+          python -m pip install --quiet pip-audit
+          pip-audit --requirement requirements.txt --strict
