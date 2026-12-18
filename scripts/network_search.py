@@ -1,12 +1,8 @@
 #!/usr/bin/env python3
 """Generate name/ASN-only lookup independently of the full topology graph."""
-import argparse,json,pathlib,unicodedata
+import argparse,json,pathlib
 from canonical import ROOT
 from data_release import write,encoded
-
-
-def norm(v):
-    return ''.join(c for c in unicodedata.normalize('NFKD',str(v or '')) if not unicodedata.combining(c)).lower().strip()
 
 
 def build(doc):
