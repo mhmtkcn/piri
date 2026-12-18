@@ -24,7 +24,7 @@ Password hashing uses PBKDF2 because it is in Go's standard library; Argon2id wo
 
 ## Install on the server
 
-Build as an unprivileged user from a reviewed checkout (Go 1.24 or later), then install as root:
+Build as an unprivileged user from a reviewed checkout with a currently supported Go release (the security audit checks against the latest stable one; older Go versions carry known standard-library vulnerabilities), then install as root. Rebuild and reinstall when the weekly audit flags a Go update:
 
 ```sh
 cd accounts && go test ./... && go build -trimpath -o piri-accounts .

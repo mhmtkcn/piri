@@ -79,8 +79,9 @@ function mockService(page){
 
   // Escape closes; the password field is cleared.
   await page.keyboard.press('Escape');
-  assert.equal(await page.locator('#account').evaluate(d=>d.open),false);
-  assert.equal(await page.inputValue('#acct-signin [name=password]'),'');
+  await page.waitForFunction(()=>!document.getElementById('account').open);
+  // The close event (which clears the forms) fires a moment after the dialog closes.
+  await page.waitForFunction(()=>document.querySelector('#acct-signin [name=password]').value==='');
 
   // Sign out.
   await btn.click();await page.click('#acct-signout');
