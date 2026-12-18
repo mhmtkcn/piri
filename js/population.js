@@ -38,9 +38,12 @@
   else if(map.getLayer(LAYER))map.setLayoutProperty(LAYER,'visibility','none');
   $('population-legend').hidden=!on;legend();
  }
+ let seq=0;
  async function toggle(on){
+  const mine=++seq;
   try{localStorage.setItem(KEY,on?'1':'0')}catch{}
   if(on){await ready;await window.PiriTiles.ensureProtocol()}
+  if(mine!==seq)return; // a later click won while this one waited for the data
   apply(on);
   const live=$('announce');if(live){live.textContent='';requestAnimationFrame(()=>{live.textContent=on?'Population density shown':'Population density hidden'})}
  }

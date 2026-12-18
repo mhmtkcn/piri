@@ -56,19 +56,32 @@ def sha256(path):
     return h.hexdigest()
 
 
+def zip_ok(path):
+    """A complete zip: the central directory is readable and every member's CRC matches."""
+    try:
+        with zipfile.ZipFile(path) as z:
+            return z.testzip() is None
+    except (zipfile.BadZipFile, OSError):
+        return False
+
+
 def download(url, dest):
-    """Download to a .part file and rename, so an interrupted run never leaves a truncated source."""
+    """Download to a .part file and rename, so an interrupted run never leaves a truncated source.
+    The zip is checked after downloading and again whenever the cached copy is reused, because a
+    server that sends no Content-Length gives no other sign that a transfer was cut short."""
     dest.parent.mkdir(parents=True, exist_ok=True)
-    if dest.is_file() and dest.stat().st_size > 0:
-        return dest
+    if dest.is_file():
+        if zip_ok(dest):
+            return dest
+        dest.unlink()
     part = dest.with_name(dest.name + '.part')
     req = urllib.request.Request(url, headers={'User-Agent': 'piri-population-build (+https://piri.akcin.net)'})
     with urllib.request.urlopen(req, timeout=120) as r, open(part, 'wb') as f:
         total = int(r.headers.get('Content-Length') or 0)
         shutil.copyfileobj(r, f, length=1 << 20)
-    if total and part.stat().st_size != total:
+    if (total and part.stat().st_size != total) or not zip_ok(part):
         part.unlink(missing_ok=True)
-        raise RuntimeError(f'Incomplete download of {url}')
+        raise RuntimeError(f'Incomplete or damaged download of {url}; try again later')
     part.rename(dest)
     return dest
 

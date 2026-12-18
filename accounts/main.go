@@ -194,8 +194,9 @@ func setStatus(st *Store, cmd, name string) error {
 		}
 		switch cmd {
 		case "approve", "enable":
-			if cmd == "approve" && u.Status != statusPending {
-				return fmt.Errorf("%s is %s, not pending", user, u.Status)
+			// approve is for requests, enable for disabled accounts: enable must not skip approval.
+			if want := map[string]string{"approve": statusPending, "enable": statusDisabled}[cmd]; u.Status != want {
+				return fmt.Errorf("%s is %s, not %s; use %s", user, u.Status, want, map[string]string{statusPending: "approve", statusDisabled: "enable", statusActive: "nothing, it is already active"}[u.Status])
 			}
 			u.Status = statusActive
 			if u.Approved.IsZero() {
