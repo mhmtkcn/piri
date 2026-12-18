@@ -41,5 +41,7 @@ async function detail(kind,f){
  if(!Object.hasOwn(doc,id))throw Error('Record missing in detail shard');
  return {...doc[id],...f.properties};
 }
-window.PiriTiles={prepare,source,layer,detail,active:()=>!!manifest};
+// Load the PMTiles reader and register its protocol once, for any PMTiles source (also used by the population layer).
+async function ensureProtocol(){await loadScript();if(!protocol){protocol=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',protocol.tile)}}
+window.PiriTiles={prepare,source,layer,detail,ensureProtocol,active:()=>!!manifest};
 })();

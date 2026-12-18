@@ -24,6 +24,15 @@ else
   rm -f data/tile-manifest.json
 fi
 if [ "${PIRI_INSTALL_EARTH:-1}" = 1 ]; then python3 scripts/world_imagery.py || echo "Warning: one or more world tile caches could not be installed; existing caches retained" >&2; fi
+# Population density (GHSL). Downloads about 450 MB once, then rebuilds only when the source or builder changes.
+# A failure keeps the previous layer; with no layer at all the site simply hides the toggle.
+if [ "${PIRI_ENABLE_POPULATION:-1}" = 1 ]; then
+  if ! python3 -c 'import rasterio, pmtiles, PIL' 2>/dev/null; then
+    echo "Warning: population layer skipped; install its build tools with: python3 -m pip install --user -r requirements-population.txt" >&2
+  elif ! { bash scripts/vendor_tiles.sh && python3 scripts/population.py; }; then
+    echo "Warning: population layer not rebuilt; the existing layer, if any, is kept" >&2
+  fi
+fi
 python3 scripts/performance.py --compress
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
