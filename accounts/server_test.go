@@ -260,6 +260,11 @@ func TestOldHashesAreUpgraded(t *testing.T) {
 	if ok, rehash := verifyPassword(old, "upgrade me please"); !ok || !rehash {
 		t.Fatalf("ok=%v rehash=%v", ok, rehash)
 	}
+	weak := hashScheme + "$1000$" + b64.EncodeToString(salt) + "$"
+	k2, _ := derive("weak but right", salt, 1000)
+	if ok, rehash := verifyPassword(weak+b64.EncodeToString(k2), "weak but right"); !ok || !rehash {
+		t.Fatalf("weak hash: ok=%v rehash=%v", ok, rehash)
+	}
 	if ok, _ := verifyPassword(old, "wrong"); ok {
 		t.Fatal("wrong password verified")
 	}
@@ -284,4 +289,39 @@ func TestConcurrentRegistrationsDoNotLoseWrites(t *testing.T) {
 		}
 		return nil
 	})
+}
+
+func TestEnableDoesNotSkipApproval(t *testing.T) {
+	h := newHarness(t)
+	h.do("POST", "/api/account/register", `{"username":"waiting","password":"a long enough password"}`, "")
+	if err := setStatus(h.st, "enable", "waiting"); err == nil {
+		t.Fatal("enable activated a pending account")
+	}
+	if err := setStatus(h.st, "approve", "waiting"); err != nil {
+		t.Fatal(err)
+	}
+	setStatus(h.st, "disable", "waiting")
+	if err := setStatus(h.st, "approve", "waiting"); err == nil {
+		t.Fatal("approve re-enabled a disabled account")
+	}
+	if err := setStatus(h.st, "enable", "waiting"); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestLimiterStaysBounded(t *testing.T) {
+	l := newLimiter()
+	now := time.Now()
+	l.now = func() time.Time { return now }
+	for i := 0; i < maxKeys+500; i++ {
+		l.fail("login-ip:" + itoa(i))
+	}
+	if len(l.hits) > maxKeys {
+		t.Fatalf("%d keys", len(l.hits))
+	}
+	now = now.Add(time.Hour) // every entry expires; the next failure sweeps them
+	l.fail("login-ip:fresh")
+	if len(l.hits) != 1 {
+		t.Fatalf("after sweep: %d keys", len(l.hits))
+	}
 }

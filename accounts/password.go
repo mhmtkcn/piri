@@ -50,14 +50,15 @@ func hashPassword(password string) (string, error) {
 }
 
 // verifyPassword reports whether password matches the stored hash, and whether the hash
-// should be replaced because it uses fewer iterations than the current setting.
+// should be replaced because it uses fewer iterations than the current setting. Weak hashes
+// still verify, so their owners can sign in, and are upgraded at that moment.
 func verifyPassword(stored, password string) (ok, rehash bool) {
 	parts := strings.Split(stored, "$")
 	if len(parts) != 4 || parts[0] != hashScheme {
 		return false, false
 	}
 	iter, err := strconv.Atoi(parts[1])
-	if err != nil || iter < 100_000 || iter > 10_000_000 {
+	if err != nil || iter < 1 || iter > 10_000_000 {
 		return false, false
 	}
 	salt, err1 := b64.DecodeString(parts[2])

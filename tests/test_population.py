@@ -76,6 +76,17 @@ class PopulationBuildTests(unittest.TestCase):
                 self.assertEqual(r.get(3,4,3),tiles[(3,4,3)])
 
 
+class DownloadCheckTests(unittest.TestCase):
+    def test_truncated_zip_is_rejected(self):
+        import zipfile
+        with tempfile.TemporaryDirectory() as td:
+            z=pathlib.Path(td)/'s.zip'
+            with zipfile.ZipFile(z,'w',zipfile.ZIP_DEFLATED) as f:f.writestr('grid.tif',bytes(range(256))*4000)
+            self.assertTrue(population.zip_ok(z))
+            data=z.read_bytes();z.write_bytes(data[:len(data)//2])
+            self.assertFalse(population.zip_ok(z))
+
+
 class PopulationContractTests(unittest.TestCase):
     def test_blue_factor_is_never_zero(self):
         # MapLibre's color-relief divides by the smallest channel factor when it packs the colour stops.

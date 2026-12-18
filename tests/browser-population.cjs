@@ -49,6 +49,10 @@ const server=http.createServer((req,res)=>{
   withData=true;
   const {page,errors}=await open();
   await page.waitForSelector('#population-toggle:not([hidden])',{timeout:10000});
+  // On then off before the archive is ready: the last click wins.
+  await page.evaluate(()=>{const b=document.getElementById('population');b.click();b.click()});
+  await page.waitForTimeout(1500);
+  assert.equal(await page.evaluate(()=>{const l=window.__map.getLayer('population-density');return !l||window.__map.getLayoutProperty('population-density','visibility')==='none'}),true,'quick on/off leaves the layer hidden');
   await page.locator('#population').check();
   await page.waitForFunction(()=>window.__map.getLayer('population-density'),{},{timeout:15000});
   const state=()=>page.evaluate(()=>{const m=window.__map,ids=m.getStyle().layers.map(l=>l.id),src=m.getStyle().sources.population;

@@ -395,13 +395,18 @@ func itoa(n int) string {
 	return string(b)
 }
 
-// limiter allows a fixed number of failures per key in a sliding window.
+// limiter allows a fixed number of failures per key in a sliding window. Memory and work stay
+// bounded under a flood from many addresses: expired keys are swept at most every 30 seconds, and
+// beyond maxKeys new keys are not recorded (existing ones, including per-username keys, still count).
 type limiter struct {
-	mu    sync.Mutex
-	hits  map[string][]time.Time
-	rules map[string]rule
-	now   func() time.Time
+	mu        sync.Mutex
+	hits      map[string][]time.Time
+	rules     map[string]rule
+	now       func() time.Time
+	lastSweep time.Time
 }
+
+const maxKeys = 100_000
 
 type rule struct {
 	max    int
@@ -455,13 +460,17 @@ func (l *limiter) fail(keys ...string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := l.now()
-	for _, k := range keys {
-		l.hits[k] = append(l.recent(k, now), now)
-	}
-	if len(l.hits) > 50_000 { // memory bound under a flood of distinct keys
+	if len(l.hits) > maxKeys/2 && now.Sub(l.lastSweep) > 30*time.Second {
+		l.lastSweep = now
 		for k := range l.hits {
 			l.recent(k, now)
 		}
+	}
+	for _, k := range keys {
+		if _, known := l.hits[k]; !known && len(l.hits) >= maxKeys {
+			continue
+		}
+		l.hits[k] = append(l.recent(k, now), now)
 	}
 }
 
