@@ -22,7 +22,8 @@ class EntityTests(unittest.TestCase):
         assign(docs(a),{});assign(docs(b),{})
         self.assertEqual(a['properties']['entity_id'],b['properties']['entity_id'])
         self.assertEqual(a['properties']['entity_id'],entity_id('peeringdb:facility:1'))
-        self.assertEqual(compact(a,'facilities',0)['properties']['entity_id'],a['properties']['entity_id'])
+        # The compact catalog leaves the ID out (the browser never reads it); detail records and canonical files keep it.
+        self.assertNotIn('entity_id',compact(a,'facilities',0)['properties'])
 
     def test_namespace_and_native_ids(self):
         a,b=fac(1),fac('operator:1')

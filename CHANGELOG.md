@@ -2,6 +2,12 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.0.14 (2026-12-18)
+
+- **Cables and sites appear much sooner.** They used to be drawn only after the background map had finished loading and a large catalog file had arrived. Now they are drawn as soon as the map style is ready, straight from the map tiles, while the catalog downloads alongside. Names, counts, search and filters fill in when the catalog arrives, as before.
+- **A smaller catalog.** The catalog that feeds search, counts and filters no longer carries an internal ID for every record, which the browser never read. That makes the download about 40% smaller. The IDs are still in each record's detail file and in the canonical data files.
+- **Slow connections get more time.** The catalog download now has 20 seconds instead of 10 before the map switches to the larger fallback files.
+
 ## v1.0.13 (2026-12-18)
 
 - **Population density.** A new option in Map views shades the land by people per km², from the European Commission's GHSL 2025 estimate. It sits under the cables, data centers and exchanges, and city names stay readable on top. Night and Day each have their own colours, and a scale shows what they mean. The grid is built on the server from the 1 km GHSL data into map tiles, so nothing leaves piri.akcin.net. The option only appears once that build has run.

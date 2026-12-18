@@ -22,10 +22,14 @@ async function prepare(){
  try{
   const m=await json('/data/tile-manifest.json',{cache:'no-cache',signal:AbortSignal.timeout(5000)});
   if(!valid(m))throw Error('Invalid tile manifest');
-  const [catalog]=await Promise.all([json(m.catalog,{signal:AbortSignal.timeout(10000)}),loadScript(),...keys.map(k=>range(m.layers[k]))]);
-  if(!keys.every(k=>catalog[k]?.type==='FeatureCollection'&&Array.isArray(catalog[k].features)))throw Error('Incomplete compact catalog');
+  // The catalog downloads alongside and is not awaited here: the map can draw from the archives without it.
+  const catalog=json(m.catalog,{signal:AbortSignal.timeout(20000)}).then(c=>{
+   if(!keys.every(k=>c[k]?.type==='FeatureCollection'&&Array.isArray(c[k].features)))throw Error('Incomplete compact catalog');
+   return c});
+  catalog.catch(()=>{});
+  await Promise.all([loadScript(),...keys.map(k=>range(m.layers[k]))]);
   if(!protocol){protocol=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',protocol.tile)}
-  manifest=m;return catalog;
+  manifest=m;return {catalog};
  }catch(e){console.warn('PIRI tile mode unavailable; using GeoJSON',e);manifest=null;return null}
 }
 function source(kind,fallback){return manifest?{type:'vector',url:'pmtiles://'+location.origin+manifest.layers[kind],...(fallback.attribution?{attribution:fallback.attribution}:{})}:fallback}
