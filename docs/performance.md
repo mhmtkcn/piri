@@ -15,3 +15,6 @@ Download the piri-performance-report Actions artifact. Compare on similar runner
 - With vector tiles, infrastructure sources and layers are added when the map style is ready and the tile archive headers have been checked. They no longer wait for the base map's `load` event or for the compact catalog. The catalog downloads in parallel and feeds counts, search, filters and the cloud/AI data center marker when it arrives; interactions are wired at `load`, as before. If the catalog fails, records fall back to the GeoJSON files while the map keeps drawing from tiles.
 - The compact catalog no longer carries `entity_id` (unused by the browser; still in detail shards and canonical files). On the 2026-12-18 data this took the catalog from 613 KB to about 372 KB with zstd.
 - Measured on the live site in headless Chromium at 10 Mbps and 60 ms latency before the change: style ready at 0.8 s, catalog at 3.9 s, base map `load` at 5.9 s, infrastructure layers added at 6.0 s.
+
+## v1.0.15 startup order
+- Counts, search, filters, interactions and link restore now start when the style is ready and the records have arrived, instead of at the base map's `load` event. View changes that need a fully loaded style (globe, terrain) still wait for it in `js/world.js`.
