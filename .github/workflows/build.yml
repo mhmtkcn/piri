@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: pip install -r requirements.txt
+      - run: pip install -r requirements.txt -r requirements-population.txt
       - run: python -m unittest discover -s tests -v
       - run: python -m py_compile scripts/*.py
       - run: for f in web/*.js js/*.js; do node --check "$f"; done
@@ -30,3 +30,18 @@ jobs:
         with:
           name: piri-web
           path: web/
+  accounts:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: accounts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+          cache: false
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test -race -count=1 ./...
+      - run: go build -trimpath -o piri-accounts .

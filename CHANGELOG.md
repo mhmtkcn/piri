@@ -2,6 +2,12 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.0.13 (2026-12-18)
+
+- **Population density.** A new option in Map views shades the land by people per km², from the European Commission's GHSL 2025 estimate. It sits under the cables, data centers and exchanges, and city names stay readable on top. Night and Day each have their own colours, and a scale shows what they mean. The grid is built on the server from the 1 km GHSL data into map tiles, so nothing leaves piri.akcin.net. The option only appears once that build has run.
+- **Optional sign-in.** piri now has accounts, for features that will need one later. Nothing on the map needs an account today. You get an account with an invite code, or by asking for access and waiting for approval. piri keeps only the username, a password hash and sign-in dates; there are no email addresses. The sign-in service is a small program in `accounts/`, written in Go with no outside libraries, and it runs on the same server. Setup and admin commands are in [docs/accounts.md](docs/accounts.md).
+- **Security checks for the new code.** The weekly audit now also runs `govulncheck` on the sign-in service and `pip-audit` on the population build's Python packages.
+
 ## v1.0.12 (2026-12-17)
 
 - **Security update: MapLibre GL JS 5.6.0 to 5.24.2.** Version 5.6.0 has a published critical advisory (CVE-2026-85061, GHSA-jrc7-96c5-q579): its HTML sanitizer could let a crafted map attribution run script. On piri the risk was low. Every attribution is our own fixed text plus the OpenFreeMap basemap's, and the site's Content Security Policy already blocks inline event handlers, which the attack needs. 5.24.2 is the patched release in the same major version, so no code changes were needed.

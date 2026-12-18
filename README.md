@@ -19,6 +19,7 @@ An open map of the internet's physical layer: data centers, subsea cables, terre
 | Landing stations | TeleGeography | Click one to highlight every cable that lands there |
 | Data centers | [PeeringDB](https://www.peeringdb.com/) facilities | Sized by number of networks present |
 | Internet exchanges | PeeringDB IXPs | Placed at their most central facility, sized by member networks; click one to draw lines to its facilities |
+| Population density (optional, off by default) | [GHSL GHS-POP R2023A](https://human-settlement.emergency.copernicus.eu/ghs_pop2023.php), European Commission JRC | People per km² for 2025 as a heat map under the infrastructure, with city names on top; in Map views |
 | Earth & space (optional, off by default) | USGS, NASA EONET, CelesTrak, GCAT | Earthquakes, storms, wildfires, floods, volcanoes; satellites by constellation, operator and hardware |
 
 Views: globe (the default), flat, tilted perspective, NASA Blue Marble imagery and Mapterhorn terrain, each with a day or night base map. Search covers every cable, IXP, data center (by name, operator, city or country) and landing station.
@@ -27,7 +28,7 @@ What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 
 ## How it works
 
-A static site: `index.html`, `css/`, `js/app.js`, `js/world.js` and pre-built data in `data/`. The map uses [MapLibre GL JS](https://maplibre.org/) 5.6 (vendored in `vendor/`) with [OpenFreeMap](https://openfreemap.org/) base map tiles. No backend.
+A static site: `index.html`, `css/`, `js/app.js`, `js/world.js` and pre-built data in `data/`. The map uses [MapLibre GL JS](https://maplibre.org/) 5.24 (vendored in `vendor/`) with [OpenFreeMap](https://openfreemap.org/) base map tiles. The map needs no backend. Optional sign-in is a small separate service in `accounts/`; see [docs/accounts.md](docs/accounts.md).
 
 `scripts/fetch_data.py` (Python standard library only) downloads the infrastructure sources, checks them and writes `data/cables.geojson`, `data/landing-points.geojson`, `data/fibre.geojson` (AfTerFibre, with contributor names and emails dropped), `data/facilities.geojson`, `data/ixps.geojson` and `data/meta.json`. A source that fails, comes back empty or loses more than 30% of its records keeps its previous file, and the footer says so.
 
@@ -82,6 +83,8 @@ Set `PEERINGDB_API_KEY` to avoid PeeringDB's anonymous rate limits. Run the test
 `scripts/deploy.sh` builds `build.json`, installs the Earth imagery and terrain tile caches (`PIRI_INSTALL_EARTH=0` skips them) and copies the site to `/var/www/piri`, which Caddy serves as `piri.akcin.net`.
 
 After publishing, it runs `scripts/check_tiles_live.py` against the live site and exits with an error if vector tiles are not being served or do not match the data just deployed (visitors still get the GeoJSON fallback). `PIRI_TILES_STRICT=0` turns the failure into a warning; `PIRI_PUBLIC_URL` checks another address. You can also run the check by hand: `python3 scripts/check_tiles_live.py`.
+
+The population layer is built on the server by `scripts/population.py` from the GHSL 2025 grid (a download of several hundred MB, cached in `data/population-cache/`). It needs `pip install -r requirements-population.txt`; without those packages the deploy skips the layer with a warning and the toggle stays hidden. `PIRI_ENABLE_POPULATION=0` turns the step off.
 
 ## Licence
 
