@@ -2,6 +2,10 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.0.15 (2026-12-18)
+
+- **Search, counts and filters are ready sooner.** They used to wait until the background map had finished loading, even when their data was already there. Now they start as soon as the records arrive. On a slow connection that is a few seconds earlier.
+
 ## v1.0.14 (2026-12-18)
 
 - **Cables and sites appear much sooner.** They used to be drawn only after the background map had finished loading and a large catalog file had arrived. Now they are drawn as soon as the map style is ready, straight from the map tiles, while the catalog downloads alongside. Names, counts, search and filters fill in when the catalog arrives, as before.

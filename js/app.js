@@ -180,9 +180,11 @@
     addLayer({ id: 'ixps-hl', type: 'circle', source: 'ixps', filter: ['==', ['get', 'id'], -1],
       paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-radius': 12, 'circle-stroke-color': COLORS.hl, 'circle-stroke-width': 2.5 } });
   }
-  Promise.all([new Promise(r=>map.once('style.load',r)),tiles]).then(([,t])=>{if(t)draw()}).catch(e=>console.error(e));
+  const styled=new Promise(r=>map.once('style.load',r));
+  Promise.all([styled,tiles]).then(([,t])=>{if(t)draw()}).catch(e=>console.error(e));
 
-  map.on('load', async () => {
+  // Counts, search, filters and interactions need the records, not the finished base map.
+  styled.then(async () => {
     try { await loaded; } catch (e) { console.error(e); window.PiriMenu?.error(); return; }
     // Layers drawn early used plain data center markers; the catalog says which sites get the cloud and AI marker.
     if(drawn)map.setLayoutProperty('facilities','icon-image',window.PiriMarkers.facilityLayout(data.facilities.features)['icon-image']);
