@@ -8,7 +8,7 @@ test('ranking and visibility',()=>{
 });
 test('network name and ASN search',()=>{
  const n=[['asn','7195','AS7195 · EdgeUno','edgeuno','edgeuno'],['org','1','EdgeUno · Organization','edgeuno','edgeuno']];
- assert.equal(s.network(n,'AS7195')[0].key,'7195');assert.equal(s.network(n,'edgeuno')[0].kind,'org');
+ assert.equal(s.network(n,'AS7195')[0].key,'7195');assert.equal(s.network(n,'AS0007195')[0].key,'7195');assert.equal(s.network(n,'edgeuno')[0].kind,'org');
 });
 test('compact network index expands to search rows',()=>{
  const n=s.expand({asn:[[3,'Massachusetts Institute of Technology','MIT'],[7195,'EdgeUno']],org:[['1','EdgeUno']]});
