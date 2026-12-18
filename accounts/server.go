@@ -1,0 +1,472 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"log"
+	"mime"
+	"net"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+)
+
+const cookieName = "__Host-piri_session"
+
+type Server struct {
+	store  *Store
+	origin string // e.g. https://piri.akcin.net; state-changing requests must come from it
+	now    func() time.Time
+	limits *limiter
+	secure bool // Secure cookies; off only for local tests over plain HTTP
+}
+
+func NewServer(store *Store, origin string) *Server {
+	return &Server{store: store, origin: strings.TrimRight(origin, "/"), now: time.Now, limits: newLimiter(), secure: true}
+}
+
+func (s *Server) Handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/account/me", s.me)
+	mux.HandleFunc("POST /api/account/login", s.post(s.login))
+	mux.HandleFunc("POST /api/account/logout", s.post(s.logout))
+	mux.HandleFunc("POST /api/account/register", s.post(s.register))
+	mux.HandleFunc("POST /api/account/password", s.post(s.password))
+	mux.HandleFunc("/api/account/", func(w http.ResponseWriter, r *http.Request) { reply(w, http.StatusNotFound, msg("Not found.")) })
+	return headers(mux)
+}
+
+func headers(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Cache-Control", "no-store")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+		h.Set("Referrer-Policy", "no-referrer")
+		next.ServeHTTP(w, r)
+	})
+}
+
+type body map[string]any
+
+func msg(text string) body { return body{"error": text} }
+
+func reply(w http.ResponseWriter, code int, b body) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(code)
+	if b != nil {
+		json.NewEncoder(w).Encode(b)
+	}
+}
+
+func internal(w http.ResponseWriter, err error) {
+	log.Printf("error: %v", err)
+	reply(w, http.StatusInternalServerError, msg("Something went wrong. Try again in a minute."))
+}
+
+// post guards every state-changing endpoint: same-origin JSON only, small bodies, no unknown fields.
+// SameSite=Strict cookies plus this Origin check stop cross-site request forgery.
+func (s *Server) post(fn func(http.ResponseWriter, *http.Request, []byte)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if o := r.Header.Get("Origin"); o == "" || o != s.origin {
+			reply(w, http.StatusForbidden, msg("This request must come from the piri site."))
+			return
+		}
+		if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
+			reply(w, http.StatusUnsupportedMediaType, msg("Send JSON."))
+			return
+		}
+		b, err := io.ReadAll(io.LimitReader(r.Body, 4097))
+		if err != nil || len(b) > 4096 {
+			reply(w, http.StatusRequestEntityTooLarge, msg("Request too large."))
+			return
+		}
+		fn(w, r, b)
+	}
+}
+
+func decode(b []byte, v any) error {
+	dec := json.NewDecoder(strings.NewReader(string(b)))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(v); err != nil {
+		return err
+	}
+	if dec.More() {
+		return errors.New("trailing data")
+	}
+	return nil
+}
+
+// clientIP trusts X-Forwarded-For only from the local reverse proxy, and only its last entry,
+// which is the address Caddy itself saw.
+func clientIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() {
+		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+			parts := strings.Split(xff, ",")
+			if p := strings.TrimSpace(parts[len(parts)-1]); net.ParseIP(p) != nil {
+				return p
+			}
+		}
+	}
+	return host
+}
+
+func (s *Server) setCookie(w http.ResponseWriter, token string, maxAge int) {
+	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: token, Path: "/", MaxAge: maxAge,
+		HttpOnly: true, Secure: s.secure, SameSite: http.SameSiteStrictMode})
+}
+
+func sessionToken(r *http.Request) string {
+	c, err := r.Cookie(cookieName)
+	if err != nil {
+		return ""
+	}
+	return c.Value
+}
+
+func (s *Server) me(w http.ResponseWriter, r *http.Request) {
+	var user string
+	var ok bool
+	err := s.store.View(func(d *Data) error {
+		user, _, ok = d.sessionUser(sessionToken(r), s.now())
+		return nil
+	})
+	if err != nil {
+		internal(w, err)
+		return
+	}
+	if !ok {
+		reply(w, http.StatusUnauthorized, body{"user": nil})
+		return
+	}
+	reply(w, http.StatusOK, body{"user": user})
+}
+
+var errWrong = errors.New("Wrong username or password.")
+
+type credentials struct {
+	Username string `json:"username"`
+	Password string `json:"password"`
+	Invite   string `json:"invite,omitempty"`
+}
+
+func (s *Server) login(w http.ResponseWriter, r *http.Request, raw []byte) {
+	var c credentials
+	if decode(raw, &c) != nil || c.Invite != "" {
+		reply(w, http.StatusBadRequest, msg("Send a username and a password."))
+		return
+	}
+	ip := clientIP(r)
+	user, _ := normalizeUsername(c.Username)
+	if wait := s.limits.blocked("login-ip:"+ip, "login-user:"+user); wait > 0 {
+		tooMany(w, wait)
+		return
+	}
+	var stored, status string
+	if err := s.store.View(func(d *Data) error {
+		if u, ok := d.Users[user]; ok {
+			stored, status = u.Hash, u.Status
+		}
+		return nil
+	}); err != nil {
+		internal(w, err)
+		return
+	}
+	// Hash outside the lock. Unknown users are checked against a dummy hash so timing gives nothing away.
+	ok, rehash := verifyPassword(stored, c.Password)
+	if stored == "" {
+		verifyPassword(dummyHash, c.Password)
+		ok = false
+	}
+	if !ok || status == statusDisabled {
+		s.limits.fail("login-ip:"+ip, "login-user:"+user)
+		reply(w, http.StatusUnauthorized, msg(errWrong.Error()))
+		return
+	}
+	if status == statusPending {
+		reply(w, http.StatusForbidden, body{"error": "Your account is waiting for approval.", "status": statusPending})
+		return
+	}
+	newHash := ""
+	if rehash {
+		newHash, _ = hashPassword(c.Password)
+	}
+	token, err := newSessionToken()
+	if err != nil {
+		internal(w, err)
+		return
+	}
+	now := s.now()
+	err = s.store.Update(func(d *Data) error {
+		u, ok := d.Users[user]
+		// The account may have changed while the password was being checked.
+		if !ok || u.Hash != stored || u.Status != statusActive {
+			return errWrong
+		}
+		if newHash != "" {
+			u.Hash = newHash
+		}
+		u.LastLogin = now
+		d.addSession(user, token, now)
+		return nil
+	})
+	if errors.Is(err, errWrong) {
+		reply(w, http.StatusUnauthorized, msg(errWrong.Error()))
+		return
+	}
+	if err != nil {
+		internal(w, err)
+		return
+	}
+	s.limits.clear("login-user:" + user)
+	s.setCookie(w, token, int(sessionLifetime/time.Second))
+	reply(w, http.StatusOK, body{"user": user})
+}
+
+func (s *Server) logout(w http.ResponseWriter, r *http.Request, _ []byte) {
+	if tok := sessionToken(r); tok != "" {
+		if err := s.store.Update(func(d *Data) error { delete(d.Sessions, digest(tok)); return nil }); err != nil {
+			internal(w, err)
+			return
+		}
+	}
+	s.setCookie(w, "", -1)
+	reply(w, http.StatusOK, body{"user": nil})
+}
+
+type inputError struct {
+	code int
+	text string
+}
+
+func (e inputError) Error() string { return e.text }
+
+func (s *Server) register(w http.ResponseWriter, r *http.Request, raw []byte) {
+	var c credentials
+	if decode(raw, &c) != nil {
+		reply(w, http.StatusBadRequest, msg("Send a username and a password."))
+		return
+	}
+	ip := clientIP(r)
+	if wait := s.limits.blocked("register-ip:" + ip); wait > 0 {
+		tooMany(w, wait)
+		return
+	}
+	// Every attempt counts, successful or not: requests create rows an admin has to read.
+	s.limits.fail("register-ip:" + ip)
+	user, err := normalizeUsername(c.Username)
+	if err != nil {
+		reply(w, http.StatusBadRequest, msg(err.Error()))
+		return
+	}
+	if err := checkPasswordRules(user, c.Password); err != nil {
+		reply(w, http.StatusBadRequest, msg(err.Error()))
+		return
+	}
+	hash, err := hashPassword(c.Password)
+	if err != nil {
+		internal(w, err)
+		return
+	}
+	token, err := newSessionToken()
+	if err != nil {
+		internal(w, err)
+		return
+	}
+	now := s.now()
+	status := statusPending
+	err = s.store.Update(func(d *Data) error {
+		if _, taken := d.Users[user]; taken {
+			return inputError{http.StatusConflict, "That username is taken."}
+		}
+		u := &User{Hash: hash, Status: statusPending, Created: now}
+		if strings.TrimSpace(c.Invite) != "" {
+			id, ok := d.redeem(c.Invite, now)
+			if !ok {
+				return inputError{http.StatusBadRequest, "That invite code is not valid or has been used."}
+			}
+			u.Status, u.Approved, u.Invite, u.LastLogin = statusActive, now, id, now
+		} else if d.pendingCount() >= maxPending {
+			return inputError{http.StatusServiceUnavailable, "New requests are paused. Ask for an invite code instead."}
+		}
+		d.Users[user] = u
+		if u.Status == statusActive {
+			d.addSession(user, token, now)
+		}
+		status = u.Status
+		return nil
+	})
+	var ie inputError
+	if errors.As(err, &ie) {
+		reply(w, ie.code, msg(ie.text))
+		return
+	}
+	if err != nil {
+		internal(w, err)
+		return
+	}
+	if status == statusActive {
+		log.Printf("account created with invite: %s", user)
+		s.setCookie(w, token, int(sessionLifetime/time.Second))
+		reply(w, http.StatusCreated, body{"user": user, "status": status})
+		return
+	}
+	log.Printf("access requested: %s (approve with: piri-accounts approve %s)", user, user)
+	reply(w, http.StatusAccepted, body{"user": nil, "status": status})
+}
+
+func (s *Server) password(w http.ResponseWriter, r *http.Request, raw []byte) {
+	var c struct {
+		Current string `json:"current"`
+		New     string `json:"new"`
+	}
+	if decode(raw, &c) != nil {
+		reply(w, http.StatusBadRequest, msg("Send the current and the new password."))
+		return
+	}
+	var user, key, stored string
+	var ok bool
+	if err := s.store.View(func(d *Data) error {
+		user, key, ok = d.sessionUser(sessionToken(r), s.now())
+		if ok {
+			stored = d.Users[user].Hash
+		}
+		return nil
+	}); err != nil {
+		internal(w, err)
+		return
+	}
+	if !ok {
+		reply(w, http.StatusUnauthorized, msg("Sign in first."))
+		return
+	}
+	if wait := s.limits.blocked("password-user:" + user); wait > 0 {
+		tooMany(w, wait)
+		return
+	}
+	if good, _ := verifyPassword(stored, c.Current); !good {
+		s.limits.fail("password-user:" + user)
+		reply(w, http.StatusBadRequest, msg("The current password is wrong."))
+		return
+	}
+	if err := checkPasswordRules(user, c.New); err != nil {
+		reply(w, http.StatusBadRequest, msg(err.Error()))
+		return
+	}
+	hash, err := hashPassword(c.New)
+	if err != nil {
+		internal(w, err)
+		return
+	}
+	err = s.store.Update(func(d *Data) error {
+		u, ok := d.Users[user]
+		if !ok || u.Hash != stored {
+			return inputError{http.StatusConflict, "The password changed meanwhile. Sign in again."}
+		}
+		u.Hash = hash
+		d.endSessions(user, key) // sign out everywhere else
+		return nil
+	})
+	var ie inputError
+	if errors.As(err, &ie) {
+		reply(w, ie.code, msg(ie.text))
+		return
+	}
+	if err != nil {
+		internal(w, err)
+		return
+	}
+	reply(w, http.StatusOK, body{"user": user})
+}
+
+func tooMany(w http.ResponseWriter, wait time.Duration) {
+	w.Header().Set("Retry-After", itoa(int(wait.Seconds())+1))
+	reply(w, http.StatusTooManyRequests, msg("Too many attempts. Wait a few minutes and try again."))
+}
+
+func itoa(n int) string {
+	b, _ := json.Marshal(n)
+	return string(b)
+}
+
+// limiter allows a fixed number of failures per key in a sliding window.
+type limiter struct {
+	mu    sync.Mutex
+	hits  map[string][]time.Time
+	rules map[string]rule
+	now   func() time.Time
+}
+
+type rule struct {
+	max    int
+	window time.Duration
+}
+
+func newLimiter() *limiter {
+	return &limiter{hits: map[string][]time.Time{}, now: time.Now, rules: map[string]rule{
+		"login-ip":      {20, 15 * time.Minute},
+		"login-user":    {8, 15 * time.Minute},
+		"register-ip":   {5, time.Hour},
+		"password-user": {5, 15 * time.Minute},
+	}}
+}
+
+func (l *limiter) rule(key string) rule { return l.rules[key[:strings.IndexByte(key, ':')]] }
+
+func (l *limiter) recent(key string, now time.Time) []time.Time {
+	r := l.rule(key)
+	keep := l.hits[key][:0]
+	for _, t := range l.hits[key] {
+		if now.Sub(t) < r.window {
+			keep = append(keep, t)
+		}
+	}
+	if len(keep) == 0 {
+		delete(l.hits, key)
+		return nil
+	}
+	l.hits[key] = keep
+	return keep
+}
+
+func (l *limiter) blocked(keys ...string) time.Duration {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now := l.now()
+	var wait time.Duration
+	for _, k := range keys {
+		r, hits := l.rule(k), l.recent(k, now)
+		if len(hits) >= r.max {
+			if w := r.window - now.Sub(hits[0]); w > wait {
+				wait = w
+			}
+		}
+	}
+	return wait
+}
+
+func (l *limiter) fail(keys ...string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now := l.now()
+	for _, k := range keys {
+		l.hits[k] = append(l.recent(k, now), now)
+	}
+	if len(l.hits) > 50_000 { // memory bound under a flood of distinct keys
+		for k := range l.hits {
+			l.recent(k, now)
+		}
+	}
+}
+
+func (l *limiter) clear(key string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	delete(l.hits, key)
+}

@@ -38,3 +38,8 @@ private-data/
 /data/tile-cache/
 
 /data/network-search.json
+# Population layer: downloaded source and built archive (scripts/population.py)
+data/population-cache/
+data/population/
+data/population.json
+accounts/piri-accounts
