@@ -12,7 +12,7 @@ const PLAIN={ø:'o',đ:'d',ð:'d',ł:'l',ß:'ss',æ:'ae',œ:'oe',þ:'th',ı:'i'}
 const norm=v=>String(v||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[øđðłßæœþı]/g,c=>PLAIN[c]).trim();
 function network(rows,q){
  const t=norm(q),a=/^(?:as\s*)?(\d+)$/.exec(t);
- if(a){const n=rows.find(r=>r[0]==='asn'&&r[1]===a[1]);return n?[{kind:n[0],key:n[1],label:n[2]}]:[]}
+ if(a){const key=a[1].replace(/^0+(?=\d)/,'');const n=rows.find(r=>r[0]==='asn'&&r[1]===key);return n?[{kind:n[0],key:n[1],label:n[2]}]:[]}
  if(t.length<2)return [];
  return rows.filter(r=>r[3].includes(t)).map(r=>({kind:r[0],key:r[1],label:r[2],score:r[4]===t?(r[0]==='org'?-1:0):(r[0]==='org'?1:2)}))
  .sort((a,b)=>a.score-b.score||a.label.localeCompare(b.label)).slice(0,50);
