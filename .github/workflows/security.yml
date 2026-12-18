@@ -3,7 +3,8 @@ name: Security audit of bundled libraries
 # The site ships a vendored copy of MapLibre GL JS and fetches a pinned PMTiles
 # at build time, so Dependabot cannot see either. This job audits the exact versions that ship, every week
 # and whenever they change. JavaScript: fails on any high or critical advisory. Python: pip-audit has no
-# severity filter, so it fails on any known advisory for a package in requirements.txt.
+# severity filter, so it fails on any known advisory for a package in requirements*.txt. Go: govulncheck
+# fails when the accounts service calls a vulnerable function in the Go version it is built with.
 on:
   schedule:
     - cron: '23 9 * * 1'
@@ -12,13 +13,15 @@ on:
     paths:
       - 'vendor/**'
       - 'scripts/vendor_*.sh'
-      - 'requirements.txt'
+      - 'requirements*.txt'
+      - 'accounts/**'
       - '.github/workflows/security.yml'
   pull_request:
     paths:
       - 'vendor/**'
       - 'scripts/vendor_*.sh'
-      - 'requirements.txt'
+      - 'requirements*.txt'
+      - 'accounts/**'
       - '.github/workflows/security.yml'
 
 permissions:
@@ -55,4 +58,17 @@ jobs:
       - name: Audit Python requirements
         run: |
           python -m pip install --quiet pip-audit
-          pip-audit --requirement requirements.txt --strict
+          pip-audit --requirement requirements.txt --requirement requirements-population.txt --strict
+  accounts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: accounts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: false
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...

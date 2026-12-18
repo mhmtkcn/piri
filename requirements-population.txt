@@ -1,0 +1,5 @@
+# Build tools for the population density layer (scripts/population.py), needed on the build host only.
+rasterio>=1.4,<2
+pmtiles>=3.4,<4
+pillow>=11,<14
+numpy>=2,<3

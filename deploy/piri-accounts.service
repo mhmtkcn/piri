@@ -1,0 +1,49 @@
+# /etc/systemd/system/piri-accounts.service
+# Sign-in service for piri.akcin.net. Listens on loopback only; Caddy proxies /api/account/* to it.
+# Setup and admin commands: docs/accounts.md
+[Unit]
+Description=piri accounts (sign-in service)
+After=network.target
+
+[Service]
+Type=simple
+User=piri-accounts
+Group=piri-accounts
+ExecStart=/usr/local/bin/piri-accounts serve -listen 127.0.0.1:8790 -origin https://piri.akcin.net -store /var/lib/piri-accounts/accounts.json
+Restart=on-failure
+RestartSec=2
+
+StateDirectory=piri-accounts
+StateDirectoryMode=0700
+UMask=0077
+
+# Hardening: the service needs its state directory and a loopback socket, nothing else.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

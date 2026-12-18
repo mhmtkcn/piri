@@ -8,7 +8,7 @@ import shutil
 
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 REQUIRED=(
-    'index.html','css/style.css','js/app.js','js/runtime-policy.js','js/search-engine.js','js/world.js','js/city.js','js/markers.js','js/satellite-filters.js','js/menu.js','js/tiles.js','js/network-intelligence.js',
+    'index.html','css/style.css','js/app.js','js/runtime-policy.js','js/search-engine.js','js/world.js','js/city.js','js/markers.js','js/satellite-filters.js','js/menu.js','js/tiles.js','js/population.js','js/account.js','js/network-intelligence.js',
     'vendor/maplibre-gl/maplibre-gl.js','vendor/maplibre-gl/maplibre-gl.css',
     'vendor/maplibre-gl/LICENSE.txt','data/cables.geojson','data/facilities.geojson',
     'data/ixps.geojson','data/fibre.geojson','data/landing-points.geojson',
@@ -56,7 +56,18 @@ def candidates(root):
         for p in (root/prefix/'details').rglob('*'):
             rel=p.relative_to(root).as_posix()
             if re.fullmatch(re.escape(prefix)+r'details/(cables|landing|facilities|ixps|fibre)/[0-9]+\.json(?:\.gz)?',rel):names.add(rel)
+    if safe(root,'data/population.json'):
+        names.update(population_release(root))
     return sorted(name for name in names if safe(root,name))
+def population_release(root):
+    """Files of the population layer, after checking its manifest points at one versioned archive."""
+    doc=json.loads((root/'data/population.json').read_text())
+    url=doc.get('url','');m=re.fullmatch(r'/data/population/([a-f0-9]{20})/population\.pmtiles',url if isinstance(url,str) else '')
+    enc=doc.get('encoding') or {}
+    if doc.get('schema')!=1 or not m or doc.get('revision')!=m[1] or enc.get('redFactor')!=256 or enc.get('greenFactor')!=1 or enc.get('blueFactor')!=1/256:raise ValueError('Invalid population manifest')
+    required=[url.lstrip('/'),'vendor/pmtiles/pmtiles.js','vendor/pmtiles/LICENSE']
+    if not all(safe(root,p) for p in required):raise ValueError('Incomplete population release')
+    return {'data/population.json',*required}
 def stage(root,dest):
     root=pathlib.Path(root);dest=pathlib.Path(dest)
     if dest.resolve().is_relative_to(root.resolve()):raise ValueError('Stage outside source checkout')
