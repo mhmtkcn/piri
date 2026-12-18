@@ -82,9 +82,12 @@
     } catch(e) { unavailable.add(key);console.warn('Infrastructure layer unavailable',key,e);return EMPTY; }
   }
   const metaPending=fetchJSON('data/meta.json').catch(()=>null);
-  const geography=window.PiriTiles.prepare().then(c=>c?[c.cables,c.landing,c.facilities,c.ixps,c.fibre]:Promise.all([
+  // With vector tiles the map draws from the archives; the catalog (names, search, filters) arrives alongside.
+  const tiles=window.PiriTiles.prepare();
+  const layerFiles=()=>Promise.all([
     layerFile('cables','cables.geojson'),layerFile('landing','landing-points.geojson'),
-    layerFile('facilities','facilities.geojson'),layerFile('ixps','ixps.geojson'),layerFile('fibre','fibre.geojson')]));
+    layerFile('facilities','facilities.geojson'),layerFile('ixps','ixps.geojson'),layerFile('fibre','fibre.geojson')]);
+  const geography=tiles.then(t=>t?t.catalog.then(c=>[c.cables,c.landing,c.facilities,c.ixps,c.fibre],e=>{console.warn('Catalog unavailable; using GeoJSON records',e);return layerFiles()}):layerFiles());
   const loaded=geography.then(([cables,landing,facilities,ixps,fibre])=>{
     if(unavailable.size===5)throw Error('All infrastructure layers unavailable');
     Object.assign(data,{cables,landing,facilities,ixps,fibre});
@@ -98,9 +101,11 @@
     metaPending.then(meta=>{data.meta=meta;showFreshness();});
   });
 
-  map.on('load', async () => {
-    try { await loaded; } catch (e) { console.error(e); window.PiriMenu?.error(); return; }
-
+  // Infrastructure sources and layers. With vector tiles this runs as soon as the style is ready,
+  // without waiting for the catalog or for the base map to finish loading.
+  let drawn=false;
+  function draw(){
+    if(drawn)return;drawn=true;
     window.PiriMarkers.install(map);
     map.addSource('cables', window.PiriTiles.active()?window.PiriTiles.source('cables', {attribution:'© TeleGeography (CC BY-NC-SA 3.0)'}):{ type: 'geojson', data: renderData(data.cables,'id,name,color'.split(',')), tolerance: 0.65, attribution: '© <a href="https://www.submarinecablemap.com/">TeleGeography</a> (CC BY-NC-SA 3.0)' });
     map.addSource('landing', window.PiriTiles.active()?window.PiriTiles.source('landing', {attribution:'© TeleGeography (CC BY-NC-SA 3.0)'}):{ type: 'geojson', data: renderData(data.landing,'id,name'.split(',')), maxzoom:12 });
@@ -155,7 +160,7 @@
     const THIN={'icon-allow-overlap':['step',['zoom'],false,4,true],'icon-ignore-placement':['step',['zoom'],false,4,true],'symbol-sort-key':['-',0,['coalesce',['get','nets'],0]]};
     // Documented cloud, AI and hyperscale facilities share a gold hexagon; all others use blue squares.
     addLayer({ id: 'facilities', type: 'symbol', source: 'facilities',
-      layout: Object.assign(window.PiriMarkers.facilityLayout(data.facilities.features,['interpolate',['linear'],['zoom'],
+      layout: Object.assign(window.PiriMarkers.facilityLayout(data.facilities?.features||[],['interpolate',['linear'],['zoom'],
         1,['interpolate',['linear'],['coalesce',['get','nets'],0],0,.40,100,.52,500,.72],
         8,['interpolate',['linear'],['coalesce',['get','nets'],0],0,.60,100,.85,500,1.15]]),THIN),
       paint:{'icon-opacity':['interpolate',['linear'],['zoom'],1.5,.12,2.6,.35,3.6,.96]} });
@@ -174,7 +179,14 @@
       paint:{'icon-opacity':['interpolate',['linear'],['zoom'],1.5,.3,2.6,.55,3.6,.98]} });
     addLayer({ id: 'ixps-hl', type: 'circle', source: 'ixps', filter: ['==', ['get', 'id'], -1],
       paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-radius': 12, 'circle-stroke-color': COLORS.hl, 'circle-stroke-width': 2.5 } });
+  }
+  Promise.all([new Promise(r=>map.once('style.load',r)),tiles]).then(([,t])=>{if(t)draw()}).catch(e=>console.error(e));
 
+  map.on('load', async () => {
+    try { await loaded; } catch (e) { console.error(e); window.PiriMenu?.error(); return; }
+    // Layers drawn early used plain data center markers; the catalog says which sites get the cloud and AI marker.
+    if(drawn)map.setLayoutProperty('facilities','icon-image',window.PiriMarkers.facilityLayout(data.facilities.features)['icon-image']);
+    else draw();
     wireInteractions();
     setupFilters();
     setupList();

@@ -92,6 +92,19 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.locator('#layer-warning').isVisible(),true);
   await page.locator('#q').fill('2Africa');await page.locator('#q').press('Enter');
   await page.waitForFunction(()=>document.getElementById('detail').querySelector('h2')?.textContent.includes('2Africa'),{},{timeout:15000});
+  // The map must draw from the archives without waiting for the catalog: hold the catalog back and expect real tile requests.
+  const early=await browser.newPage({viewport:{width:1280,height:800}});let release;const held=new Promise(r=>release=r);
+  await early.route('https://tiles.openfreemap.org/styles/**',r=>r.fulfill({json:{version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':'#172638'}}]}}));
+  await early.route('https://**/*',r=>r.request().url().startsWith('https://tiles.openfreemap.org/styles/')?r.fallback():r.abort());
+  await early.route('**/catalog.json',async r=>{await held;r.fallback()});
+  const tileRequest=early.waitForRequest(r=>r.url().endsWith('.pmtiles')&&(r.headers().range||'')!=='bytes=0-126',{timeout:30000});
+  await early.goto(url);await tileRequest;
+  assert.equal(await early.evaluate(()=>performance.getEntriesByName('piri-infrastructure-ready').length),0,'Tiles requested before the catalog arrived');
+  release();
+  await early.waitForFunction(()=>performance.getEntriesByName('piri-first-idle').length>0,{},{timeout:45000});
+  assert.equal(await early.evaluate(()=>document.documentElement.dataset.delivery),'tiles');
+  assert.ok(parseInt((await early.locator('#n-cables').textContent()).replaceAll(',',''))>0,'Catalog still fills the counts');
+  await early.close();
   console.log('Progressive range requests, lazy detail, partial failure and fallback verified');
  }finally{await browser?.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

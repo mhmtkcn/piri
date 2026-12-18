@@ -45,7 +45,7 @@ def bounds(geom):
     west=(start+180)%360-180
     return [[west,min(ys)],[west+360-gap,max(ys)]]
 def compact(feature,kind,shard):
-    p=feature['properties'];q={k:p[k] for k in (INDEX[kind]+' entity_id').split() if k in p};q['_detail']=shard
+    p=feature['properties'];q={k:p[k] for k in INDEX[kind].split() if k in p};q['_detail']=shard
     g=feature['geometry']
     if g['type']!='Point':
         q['_bounds']=bounds(g)
