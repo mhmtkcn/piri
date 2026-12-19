@@ -28,7 +28,7 @@ Use log rotation. Keep the existing full application deployment until verified, 
 
 ## Safety
 
-- Data groups are allowlisted; candidate hashes are checked before publication. No private data or arbitrary files are copied from Git.
+- Data groups are allowlisted. The publisher copies the prepared directory into a private one first, then checks hashes and publishes from that copy, so later changes to the prepared files have no effect. Links and special files are refused. No private data or arbitrary files are copied from Git.
 - Unchanged inputs skip preparation and publication. A core change uses the existing tile layer cache. The deployed application build identity is never changed by data-only publication.
 - The current live directory is hardlinked into a staging directory, changed files are atomically replaced (never edited through hardlinks), and the existing Linux atomic directory exchange and shared deployment lock are used. HTTP checks run after activation and failure restores the prior directory. Previous tile revisions retain their normal grace period. Requires a compatible local filesystem.
 - A full software deploy retains newer/broader world snapshots and refuses to downgrade core/network freshness. Intentional data removal, license revocation or rollback to an earlier source requires a separately reviewed operator procedure.
