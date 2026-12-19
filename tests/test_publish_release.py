@@ -78,6 +78,43 @@ class PublishTests(unittest.TestCase):
                 publish(new, old, 'https://example.test', verify=lambda *args: None)
             self.assertEqual((old / 'index.html').read_text(), 'old')
 
+    def test_special_mode_bits_rejected(self):
+        for mode in (0o4755, 0o2755, 0o1755):
+            with self.subTest(oct(mode)), tempfile.TemporaryDirectory() as d:
+                top = pathlib.Path(d)
+                new = stage(top / 'stage')
+                (new / 'index.html').chmod(mode)
+                with self.assertRaisesRegex(ValueError, 'index.html'):
+                    publish(new, top / 'live', 'https://example.test', verify=lambda *args: None)
+                self.assertEqual([p.name for p in top.iterdir() if p.is_dir()], ['stage'])
+
+    def test_staged_modes_are_not_kept(self):
+        with tempfile.TemporaryDirectory() as d:
+            top = pathlib.Path(d)
+            new = stage(top / 'stage')
+            (new / 'index.html').chmod(0o777)
+            (new / 'data').chmod(0o777)
+            publish(new, top / 'live', 'https://example.test', verify=lambda *args: None)
+            self.assertEqual((top / 'live/index.html').stat().st_mode & 0o7777, 0o644)
+            self.assertEqual((top / 'live/data').stat().st_mode & 0o7777, 0o755)
+
+    def test_stage_changed_after_the_checks_is_not_published(self):
+        from unittest.mock import patch
+        import publish_release
+        with tempfile.TemporaryDirectory() as d:
+            top = pathlib.Path(d)
+            new = stage(top / 'stage')
+            secret = top / 'secret'
+            secret.write_text('secret')
+            real = publish_release.revision
+            def swap(root):
+                (new / 'index.html').unlink()
+                (new / 'index.html').symlink_to(secret)
+                return real(root)
+            with patch('publish_release.revision', side_effect=swap):
+                publish(new, top / 'live', 'https://example.test', verify=lambda *args: None)
+            self.assertEqual((top / 'live/index.html').read_text(), 'new')
+
     def test_grace_and_bounded_retention(self):
         import os
         with tempfile.TemporaryDirectory() as d:

@@ -16,7 +16,7 @@ import tempfile
 from canonical import ROOT,SOURCES,SUPPLEMENTS,write as canonical_write
 from data_release import encoded,inventory,release_id,verify as verify_bundle
 from observation_delivery import FILES,read,validate,prefer,put,atomic_bytes,timestamp,MAX_BYTES,check_freshness
-from public_assets import safe,REQUIRED
+from public_assets import safe,snapshot,REQUIRED
 from publish_release import exchange,retain_tiles,revision,live_check
 from check_tiles_live import request
 from dataset_manifest import generate as dataset_manifest
@@ -181,7 +181,15 @@ def verify_http(candidate,url,changed,group):
 
 
 def publish(prepared,live,url,verify=verify_http):
-    prepared,live=pathlib.Path(prepared),pathlib.Path(live).absolute()
+    live=pathlib.Path(live).absolute()
+    # The prepared directory belongs to an unprivileged user who can still change it.
+    # Check and publish a private copy, so what was checked is what goes live.
+    with tempfile.TemporaryDirectory(prefix='.'+live.name+'-prepared-',dir=live.parent) as private:
+        snapshot(pathlib.Path(prepared).resolve(),private)
+        return publish_snapshot(pathlib.Path(private),live,url,verify)
+
+
+def publish_snapshot(prepared,live,url,verify):
     if not safe(prepared,'plan.json'):
         raise ValueError('Missing prepared release plan')
     plan=json.loads((prepared/'plan.json').read_text())
