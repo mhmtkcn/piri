@@ -32,9 +32,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # Only consume available artifacts that pass the complete integrity check.
-          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=piri-infrastructure-data&per_page=100" --jq '[.artifacts[] | select(.expired == false)] | sort_by(.created_at) | last | .workflow_run.id // empty')
+          # Only trust a previous release this workflow made on main. Pull request runs, forks'
+          # included, can upload an artifact with the same name, and the bundle's own hashes
+          # don't say who built it.
+          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/data-release.yml/runs?branch=main&status=success&per_page=100" --jq '[.workflow_runs[] | select((.event == "schedule" or .event == "workflow_dispatch") and .head_repository.full_name == env.GITHUB_REPOSITORY)] | sort_by(.created_at) | last | .id // empty')
+          available=0
           if [ -n "$run_id" ]; then
+            available=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts?name=piri-infrastructure-data" --jq '[.artifacts[] | select(.expired == false)] | length')
+          fi
+          if [ "$available" -gt 0 ]; then
             gh run download "$run_id" --name piri-infrastructure-data --dir "$RUNNER_TEMP/piri-previous"
             python scripts/data_release.py verify "$RUNNER_TEMP/piri-previous"
             python scripts/data_release.py install "$RUNNER_TEMP/piri-previous" --root "$GITHUB_WORKSPACE"
