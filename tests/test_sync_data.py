@@ -84,6 +84,22 @@ class DataOnlyTests(unittest.TestCase):
             file(out,rel,observation(OLD))
             with self.assertRaisesRegex(ValueError,'SHA-256'):
                 publish(out,live,'http://example.test',verify=lambda *a:None)
+    def test_file_swapped_after_validation_is_not_published(self):
+        import sync_data
+        with tempfile.TemporaryDirectory() as d:
+            top=pathlib.Path(d);live=stage(top/'live','old');source=top/'source';out=top/'prepared'
+            rel='data/world-satellites.json'
+            file(live,rel,observation(OLD));file(source,rel,observation(NEW))
+            secret=file(top,'secret',b'secret')
+            prepare('world',out,live,source=source)
+            real=sync_data.prefer
+            def swap(*args):
+                (out/rel).unlink();(out/rel).symlink_to(secret)
+                return real(*args)
+            with patch('sync_data.prefer',side_effect=swap):
+                publish(out,live,'http://example.test',verify=lambda *a:None)
+            self.assertEqual((live/rel).read_bytes(),observation(NEW))
+            self.assertFalse(list(top.glob('.live-*-*')))
     def test_older_core_data_rejected(self):
         with tempfile.TemporaryDirectory() as d:
             top=pathlib.Path(d);a=top/'new';b=top/'old'

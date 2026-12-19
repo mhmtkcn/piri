@@ -2,9 +2,11 @@
 """Stage only intentional public assets; never copy arbitrary files from data/."""
 import argparse
 import json
+import os
 import pathlib
 import re
 import shutil
+import stat
 
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 REQUIRED=(
@@ -25,6 +27,35 @@ TILES=re.compile(r'data/(earth/([0-4])/([0-9]+)/([0-9]+)\.jpeg|terrain/([0-4])/(
 def safe(root,rel):
     p=root/rel
     return p.is_file() and not any((root/q).is_symlink() for q in pathlib.Path(rel).parents if str(q)!='.') and not p.is_symlink() and p.resolve().is_relative_to(root.resolve())
+def snapshot(src,dest):
+    """Copy a tree that its owner may still be changing into dest, an empty private directory.
+
+    The publishers run as root on files an unprivileged user prepared, so they check and
+    publish this copy, never the original. Each entry is opened once without following links,
+    only plain files and directories are accepted, and modes are fixed instead of copied.
+    """
+    flags=os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK
+    def copy(fd,target,prefix):
+        for name in sorted(os.listdir(fd)):
+            rel=prefix+name
+            try:child=os.open(name,flags,dir_fd=fd)
+            except OSError as exc:raise ValueError('Not a readable plain file or directory: '+rel) from exc
+            try:
+                info=os.fstat(child)
+                if info.st_mode&(stat.S_ISUID|stat.S_ISGID|stat.S_ISVTX) and not stat.S_ISDIR(info.st_mode):raise ValueError('Special mode bits: '+rel)
+                if stat.S_ISDIR(info.st_mode):
+                    (target/name).mkdir();(target/name).chmod(0o755)
+                    copy(child,target/name,rel+'/')
+                elif stat.S_ISREG(info.st_mode) and info.st_nlink==1:
+                    with open(child,'rb',closefd=False) as source,(target/name).open('xb') as out:
+                        shutil.copyfileobj(source,out,1<<20)
+                    (target/name).chmod(0o644)
+                    os.utime(target/name,ns=(info.st_atime_ns,info.st_mtime_ns))
+                else:raise ValueError('Not a plain file or directory: '+rel)
+            finally:os.close(child)
+    top=os.open(src,flags|os.O_DIRECTORY)
+    try:copy(top,pathlib.Path(dest),'')
+    finally:os.close(top)
 def tile_path(rel):
     m=TILES.fullmatch(rel)
     if not m:return False
