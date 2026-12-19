@@ -15,3 +15,13 @@ test('dimming keeps zoom expressions top-level',()=>{
   assert.deepEqual(dimOpacity(['step',['zoom'],.2,4,.8],.5),['step',['zoom'],.1,4,.4]);
   assert.deepEqual(dimOpacity(['interpolate',['linear'],['get','n'],0,.2,9,1],.5),['*',['interpolate',['linear'],['get','n'],0,.2,9,1],.5]);
 });
+
+test('network lookup agrees before and after loading the full catalog',()=>{
+ const search=require('../js/search-engine.js');
+ const index=search.expand({asn:[[7195,'Køge Networks','']],org:[[9,'Iğdır']]});
+ const full=model({schema:1,networks:[[7195,'Køge Networks',9,'','',[],[]]],organizations:{9:{name:'Iğdır'}},facilities:{},exchanges:{}});
+ for(const term of ['koge','igdir','AS007195']){
+  assert.equal(search.network(index,term).length,1);
+  assert.deepEqual(full.search(term),search.network(index,term));
+ }
+});
