@@ -12,6 +12,8 @@
   night:['rgba(0,0,0,0)','#3d1a78','#6a2c91','#9b3a8f','#cc4778','#f0605d','#fd9a6a','#fcfdbf'],
   day:['rgba(255,255,255,0)','#fff1b8','#fed976','#feb24c','#fd8d3c','#f03b20','#bd0026','#67000d'],
  };
+ // The grid is 1 km: strong across countries, faint by street level so streets and sites stay readable.
+ const OPACITY=['interpolate',['linear'],['zoom'],5,0.78,9,0.5,12,0.28,15,0.16];
  let map=null,doc=null,ready=null;
  const theme=()=>document.documentElement.dataset.theme==='day'?'day':'night';
  const ramp=()=>['interpolate',['linear'],['elevation'],...STOPS.flatMap((s,i)=>[value(s),RAMPS[theme()][i]])];
@@ -31,7 +33,7 @@
   if(!map.getSource(SOURCE))map.addSource(SOURCE,{type:'raster-dem',url:'pmtiles://'+location.origin+doc.url,encoding:'custom',
    ...ENCODING,
    tileSize:256,maxzoom:doc.maxzoom,attribution:doc.attribution});
-  if(!map.getLayer(LAYER))map.addLayer({id:LAYER,type:'color-relief',source:SOURCE,paint:{'color-relief-color':ramp(),'color-relief-opacity':0.78}},beforeId());
+  if(!map.getLayer(LAYER))map.addLayer({id:LAYER,type:'color-relief',source:SOURCE,paint:{'color-relief-color':ramp(),'color-relief-opacity':OPACITY}},beforeId());
  }
  function apply(on){
   if(on){addLayer();map.setLayoutProperty(LAYER,'visibility','visible')}
