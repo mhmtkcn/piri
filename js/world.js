@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id),fc=features=>({type:'FeatureCollection',
 const C=n=>window.PiriRuntime.color(n);
 const colors=['match',['get','category'],'earthquake',C('quake'),'severeStorms',C('storm'),'wildfires',C('fire'),'floods',C('flood'),'volcanoes',C('volcano'),C('event')];
 const layers=['quake-seismic','hazard-point','hazard-line','hazard-area','starlink-point'];
-let map,mode='globe', snapshots={},config={},popup,busy=false,waiting=false,configLoaded=false,updateKey='',lastLoad={},errors={},pending=false;
+let map,mode='globe',wanted='globe', snapshots={},config={},popup,busy=false,waiting=false,configLoaded=false,updateKey='',lastLoad={},errors={},pending=false;
 const wants=()=>({quakes:!!document.querySelector('[data-hazard="earthquake"]:checked'),events:!!document.querySelector('[data-hazard]:not([data-hazard="earthquake"]):checked'),satellites:$('satellites').checked});
 const get=async name=>{try{const r=await fetch('data/'+name+'.json',{cache:'no-cache',signal:AbortSignal.timeout(12000)});if(!r.ok){errors[name]=r.status===404?'snapshot not installed':'HTTP '+r.status;return null}const doc=await r.json();delete errors[name];return doc}catch{errors[name]='network or invalid JSON response';return null}};
 function missing(k){return errors['world-'+k]||'snapshot not yet available'}
@@ -14,7 +14,8 @@ const hours=t=>Number.isFinite(Date.parse(t))?Math.max(0,(Date.now()-Date.parse(
 const stamp=t=>Number.isFinite(Date.parse(t))?new Date(t).toISOString().slice(0,16).replace('T',' ')+' UTC':'unavailable';
 const local=s=>typeof s==='string'&&/^\/[^/]/.test(s)&&!s.includes('..')&&!s.includes('\\');
 function buttons(){for(const b of document.querySelectorAll('[data-view]')){b.setAttribute('aria-pressed',String(b.dataset.view===mode));b.disabled=(b.dataset.view==='earth'&&!config.imagery)||(b.dataset.view==='terrain'&&!config.terrain)||(b.dataset.view==='globe'&&typeof map.setProjection!=='function')}}
-function view(next,move=true,center=null){if(!map.isStyleLoaded()){map.once('idle',()=>view(next,move,center));return}
+function view(next,move=true,center=null){if(!(next==='earth'&&!config.imagery||next==='terrain'&&!config.terrain))wanted=next;// A view still waiting for the map to settle is dropped if a newer one was chosen meanwhile.
+if(!map.isStyleLoaded()){map.once('idle',()=>{if(wanted===next)view(next,move,center)});return}
 if(next==='earth'&&!config.imagery||next==='terrain'&&!config.terrain)return;
 try{if(typeof map.setProjection==='function'){const type=['globe','earth'].includes(next)?'globe':'mercator';if(map.getProjection()?.type!==type)map.setProjection({type})}
 if(map.getLayer('world-earth'))map.setLayoutProperty('world-earth','visibility',next==='earth'?'visible':'none');
@@ -121,6 +122,7 @@ function updatePopup(shown){
 function pointer(e){const w=wants();map.getCanvas().classList.toggle('over-world',(w.quakes||w.events||w.satellites)&&hits(e.point).length>0)}
 function hits(p){const l=layers.filter(x=>map.getLayer(x));return l.length?map.queryRenderedFeatures(p,{layers:l}):[]}
 function show(e){if(window.PiriIntelligence?.hasHit(e.point))return;const f=hits(e.point)[0];if(!f)return;const el=document.createElement('div');el.className='world-popup';el.append(...popupLines(f.properties));popup?.remove();popup=new maplibregl.Popup().setLngLat(e.lngLat).setDOMContent(el).addTo(map);popupFor={key:featureKey(f.properties),el}}
-window.PiriWorld={projection:()=>['globe','earth'].includes(mode)?'globe':'mercator',hasHit:p=>!!map&&hits(p).length>0,inspectBuilding:e=>mode==='city'&&!!window.PiriCity?.inspect(map,e),attach(m){map=m;
+// The view asked for, even while it waits for the map to settle, so a Day/Night switch keeps it.
+window.PiriWorld={projection:()=>['globe','earth'].includes(wanted)?'globe':'mercator',hasHit:p=>!!map&&hits(p).length>0,inspectBuilding:e=>mode==='city'&&!!window.PiriCity?.inspect(map,e),attach(m){map=m;
 const metro=$('metro');for(const [i,city] of (window.PiriCity?.metros||[]).entries()){const opt=document.createElement('option');opt.value=String(i);opt.textContent=city[0];metro.append(opt)}metro.onchange=()=>{if(metro.value==='')return;const city=window.PiriCity.metros[Number(metro.value)];if(city)view('city',true,city.slice(1))};for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>view(b.dataset.view);for(const x of document.querySelectorAll('[data-hazard],#hazard-age,#hazard-mag,#satellites,#satellite-category'))x.onchange=()=>{refresh();load()};for(const id of Object.values(satFields).concat('sat-altitude'))$(id).onchange=refresh;let satSearchTimer;$('sat-search').oninput=()=>{clearTimeout(satSearchTimer);satSearchTimer=setTimeout(refresh,120)};$('sat-clear').onclick=()=>{$('satellite-category').value='all';for(const id of Object.values(satFields).concat('sat-altitude','sat-search'))$(id).value='';refresh()};map.on('style.load',install);map.on('click',show);map.on('mousemove',pointer);buttons();install();load();setInterval(()=>load(),65000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()})}};
 })();

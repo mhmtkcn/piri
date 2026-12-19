@@ -2,6 +2,11 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.1.1 (2026-12-19)
+
+- **The network profile stays in view.** If you had picked a site and the "On the map now" list was open, opening a network could push its profile out of sight. The list grows as the map moves to the network's footprint. The Networks section now moves to the top of the menu and stays there while the map settles.
+- **Flat stays flat.** Picking Flat right after the page loaded could be undone a moment later by the opening globe view. Switching Day or Night while a view change was still settling could do the same. The view you pick now wins.
+
 ## v1.1.0 (2026-12-19)
 
 - **No leftover selection.** Opening a network, organization or country used to keep the data center you had picked before: its ring stayed on the map and it stayed in the link, even after you pressed Clear. Now the new view replaces it, and Clear leaves a clean link and an empty search box.

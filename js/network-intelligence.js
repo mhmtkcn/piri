@@ -82,7 +82,20 @@ function resetLookup(value=''){
  $('ni-results').replaceChildren();
 }
 function clear(writeLink=true){token++;resetLookup();if(writeLink)window.PiriLink?.set({asn:null,org:null,country:null});ctx?.focusCables?.([]);focus=EMPTY;focusActive=false;focusName='';focusHover?.remove();ctx?.map.getSource('intelligence-focus')?.setData(focus);updateFocusBar();applyDimming();$('ni-profile').replaceChildren();$('ni-results').replaceChildren();$('ni-list').replaceChildren();$('ni-list-controls').hidden=true;lastList=[];note('')}
-function open(){ $('section-networks').open=true;window.PiriMenu?.showDetail();$('section-networks').scrollIntoView({block:'nearest'}); }
+// Bring the Networks section to the top of the menu and hold it there while the map settles:
+// sections above it (such as the "On the map now" list) grow when the map moves to a footprint.
+let unpin=null;
+function open(){
+ const el=$('section-networks'),panel=$('panel');el.open=true;window.PiriMenu?.showDetail();
+ unpin?.();
+ const pin=()=>{const top=$('panel-top'),sticky=top&&getComputedStyle(top).position==='sticky';const head=sticky?top.getBoundingClientRect().bottom:panel.getBoundingClientRect().top;panel.scrollTop+=el.getBoundingClientRect().top-head-8};
+ pin();
+ if(typeof ResizeObserver!=='function')return;
+ const ro=new ResizeObserver(pin),stop=()=>{ro.disconnect();clearTimeout(timer);for(const t of ['wheel','touchstart','pointerdown','keydown'])panel.removeEventListener(t,stop);if(unpin===stop)unpin=null};
+ for(const s of panel.querySelectorAll(':scope > details'))if(s!==el&&s.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING)ro.observe(s);
+ for(const t of ['wheel','touchstart','pointerdown','keydown'])panel.addEventListener(t,stop,{passive:true});
+ const timer=setTimeout(stop,4000);unpin=stop;
+}
 async function loadSearch(){
  if(db)return null;
  if(searchRows)return searchRows;
