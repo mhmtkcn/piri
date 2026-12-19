@@ -2,6 +2,17 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.1.0 (2026-12-19)
+
+- **No leftover selection.** Opening a network, organization or country used to keep the data center you had picked before: its ring stayed on the map and it stayed in the link, even after you pressed Clear. Now the new view replaces it, and Clear leaves a clean link and an empty search box.
+- **The globe stays a globe.** The map used to open flat and turn into a globe a moment later, and switching between Day and Night could drop it back to a flat map. It now opens in your view and keeps it through theme switches. Flat stays flat too.
+- **Clearer counts for a network.** A network's panel said "Mapped highlights 66" next to 50 facilities and 25 exchanges, which didn't add up. It now says "Sites on the map: 66 of 75" and explains that 9 reported sites have no map coordinates in this snapshot. The gold hexagon key only appears for organizations that list their own sites.
+- **Population shading fades as you zoom in.** The 1 km population grid was as strong at street level as at country level, which hid streets and markers in big cities. It now fades from about country zoom to street zoom.
+- **Scale bar.** The scale label no longer gets cut off at the edge of the screen ("1000 kr"). It is hidden while you look at the whole globe, where one bar can't give a true distance, and comes back as you zoom in.
+- **Missing basemap icons.** The base map asked for two icons it doesn't include ("circle-11" and "wood-pattern"), which showed warnings in the browser console. piri now supplies simple stand-ins.
+- **Lists come into view.** Choosing Facilities, Exchanges or Networks for a network now scrolls the list into view instead of opening it below the fold.
+- **South American Crossing owner.** SAC now lists Cirion Technologies as its reported owner, from Cirion's November 2024 announcement.
+
 ## v1.0.16 (2026-12-19)
 
 - **Back and Forward work again.** Opening a network, organization, country or selection now adds a step to your browser history, so the Back button returns to what you were looking at before, keeping the map where you left it.

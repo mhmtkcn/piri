@@ -67,10 +67,27 @@
     fadeDuration: window.PiriRuntime.settings.fadeDuration,
   });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
-  map.addControl(new maplibregl.ScaleControl(), 'bottom-right');
+  // Wide enough that "1000 km" fits inside the bar at the menu's text size.
+  map.addControl(new maplibregl.ScaleControl({ maxWidth: 140 }), 'bottom-right');
   window.PiriMenu?.attach(map);
-  map.on('styleimagemissing', e => window.PiriMarkers.install(map,e.id));
-  map.on('style.load', () => window.PiriMarkers.install(map));
+  map.on('styleimagemissing', e => {
+    window.PiriMarkers.install(map,e.id);
+    if(!map.hasImage(e.id))map.addImage(e.id,window.PiriMarkers.standIn(e.id),{pixelRatio:2});
+  });
+  // Open in the chosen view (globe by default) instead of drawing flat first and switching a moment later.
+  // Runs on every style load, so a Day/Night switch keeps the view too.
+  map.on('style.load', () => {
+    window.PiriMarkers.install(map);
+    const want=window.PiriWorld?.projection?.()||'globe';
+    try{if(typeof map.setProjection==='function'&&map.getProjection()?.type!==want)map.setProjection({type:want})}catch(e){console.warn('Projection unavailable',e)}
+    updateScale();
+  });
+  // One bar can't measure a globe seen whole: the distance it shows is true only at the centre.
+  function updateScale(){
+    const el=document.querySelector('.maplibregl-ctrl-scale');if(!el)return;
+    el.style.visibility=map.getProjection?.()?.type==='globe'&&map.getZoom()<5?'hidden':'';
+  }
+  map.on('zoomend',updateScale);map.on('projectiontransition',updateScale);
 
   const data = {};
   let searchIndex = [],searchClient=null;
@@ -206,7 +223,7 @@
     setupThemes();
     window.PiriWorld?.attach(map);
     window.PiriPopulation?.attach(map);
-    window.PiriIntelligence?.attach({map,data,focusCables:ids=>{countryCables=ids;applyCountryCables()},find:(kind,id)=>byKey.get(kind+':'+id),select:(kind,id)=>{const f=byKey.get(kind+':'+id);if(f)select(kind,f.properties.id);else{const n=document.getElementById('ni-status');if(n)n.textContent='This reported site has no map coordinates in the current snapshot.'}}});
+    window.PiriIntelligence?.attach({map,data,focusCables:ids=>{countryCables=ids;applyCountryCables()},find:(kind,id)=>byKey.get(kind+':'+id),clearSelection:()=>{if(selected||!$('detail').hidden)clearSelection()},select:(kind,id)=>{const f=byKey.get(kind+':'+id);if(f)select(kind,f.properties.id);else{const n=document.getElementById('ni-status');if(n)n.textContent='This reported site has no map coordinates in the current snapshot.'}}});
     performance.mark('piri-infrastructure-ready');
     map.once('idle',()=>{performance.mark('piri-first-idle');performance.measure('piri-map-ready-to-idle','piri-infrastructure-ready','piri-first-idle')});
     // Delivery mode is for maintainers and tests, not visitors: a data attribute and the version tooltip.
@@ -778,7 +795,7 @@
     document.querySelectorAll('[data-fac-preset]').forEach(b=>b.onclick=()=>{for(const k of facFields)$(k).value='';$('fac-area').checked=false;const v=b.dataset.facPreset;$(v==='review'?'fac-confidence':'fac-status').value=v;filterFacilities()});
     map.on('moveend',()=>{if($('fac-area').checked)filterFacilities()});filterCables();filterFacilities();
   }
-  function setupThemes(){let busy=false;for(const t of ['day','night'])$(t).onclick=async()=>{if(busy||theme===t)return;busy=true;for(const x of ['day','night'])$(x).disabled=true;try{const next=await fetchJSON(themeURL(t)),prev=map.getStyle(),names=new Set(['cables','landing','facilities','ixps','fibre','ix-links','intelligence-focus','population']);map.setStyle({...next,sources:{...next.sources,...Object.fromEntries(Object.entries(prev.sources).filter(([k])=>names.has(k)))},layers:[...next.layers,...prev.layers.filter(l=>names.has(l.source))]},{diff:false});theme=t;reflectTheme();const repaint=()=>{try{applyMapTheme()}catch(e){console.error(e)}};if(map.isStyleLoaded())repaint();map.once('style.load',repaint);map.once('idle',repaint);try{localStorage.setItem('piri-theme',t)}catch{}}catch(e){console.error('Theme switch failed',e)}finally{busy=false;for(const x of ['day','night'])$(x).disabled=false}};}
+  function setupThemes(){let busy=false;for(const t of ['day','night'])$(t).onclick=async()=>{if(busy||theme===t)return;busy=true;for(const x of ['day','night'])$(x).disabled=true;try{const next=await fetchJSON(themeURL(t)),prev=map.getStyle(),names=new Set(['cables','landing','facilities','ixps','fibre','ix-links','intelligence-focus','population']);map.setStyle({...next,...(prev.projection?{projection:prev.projection}:{}),sources:{...next.sources,...Object.fromEntries(Object.entries(prev.sources).filter(([k])=>names.has(k)))},layers:[...next.layers,...prev.layers.filter(l=>names.has(l.source))]},{diff:false});theme=t;reflectTheme();const repaint=()=>{try{applyMapTheme()}catch(e){console.error(e)}};if(map.isStyleLoaded())repaint();map.once('style.load',repaint);map.once('idle',repaint);try{localStorage.setItem('piri-theme',t)}catch{}}catch(e){console.error('Theme switch failed',e)}finally{busy=false;for(const x of ['day','night'])$(x).disabled=false}};}
   fetchJSON('build.json').then(b=>{$('version').textContent='v'+b.version+(b.commit?' · '+b.commit.slice(0,7):'');$('build-date').textContent='Built '+b.built_at.slice(0,10)+' UTC';$('build-date').title=b.built_at}).catch(()=>{});
 
   window.addEventListener('pagehide',()=>{cancelSearch();searchClient?.stop()});

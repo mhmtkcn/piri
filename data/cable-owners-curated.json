@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "reviewed_at": "2026-12-12",
+  "reviewed_at": "2026-12-18",
   "meaning": "Dated independently reported ownership evidence, not a complete current legal ownership register.",
   "records": {
     "2africa": {
@@ -206,6 +206,15 @@
       "reference": "https://vtal.com/wp-content/uploads/2025/12/Global-Data-Protection-Policy-V.tal-EN.pdf",
       "evidence_type": "Operator group ownership disclosure",
       "ownership_note": "GlobeNet describes its wholly owned cable system; V.tal is its controlling shareholder."
+    },
+    "south-american-crossing-sac": {
+      "owners": [
+        "Cirion Technologies"
+      ],
+      "evidence_date": "2024-11-12",
+      "evidence_type": "operator ownership disclosure",
+      "reference": "https://press.ciriontechnologies.com/en/2024/11/12/new-subsea-cable-route-sac-2/",
+      "ownership_note": "Cirion describes SAC as one of its existing subsea systems; not a legal title or share register."
     }
   }
 }

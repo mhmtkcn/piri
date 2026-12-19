@@ -44,6 +44,14 @@ function image(kind){
  }
  return {width,height,data};
 }
+// The basemap style names a few icons its sprite doesn't carry ("circle-11", "wood-pattern").
+// A plain dot stands in for circle icons; anything else gets a transparent pixel, which is what was drawn anyway.
+function standIn(id){
+ if(!/^circle(?:-|$)/.test(id))return {width:1,height:1,data:new Uint8Array(4)};
+ const size=22,data=new Uint8Array(size*size*4),r=size/2;
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){const d=Math.hypot(x+.5-r,y+.5-r),i=(y*size+x)*4,a=Math.max(0,Math.min(1,r*.55-d+.5));if(a){data[i]=148;data[i+1]=163;data[i+2]=184;data[i+3]=Math.round(a*200)}}
+ return {width:size,height:size,data};
+}
 function install(map,only){
  for(const kind of Object.keys(styles)){
   const id=styles[kind].id;
@@ -63,6 +71,6 @@ function facilityLayout(features,size){
  if(ids.length)l['icon-image']=['case',['in',['to-string',['get','id']],['literal',ids]],styles.advanced.id,styles.facility.id];
  return l;
 }
-const api={styles,image,install,layout,contains,facilityLayout,isAdvanced,colorOf};
+const api={styles,image,install,standIn,layout,contains,facilityLayout,isAdvanced,colorOf};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else window.PiriMarkers=api;
 })();
