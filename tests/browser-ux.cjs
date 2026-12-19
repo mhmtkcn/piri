@@ -79,7 +79,8 @@ const server=http.createServer((req,res)=>{
   await page.waitForFunction(()=>!document.getElementById('ni-focus-bar').hidden,{},{timeout:20000});
   assert.equal(new URL(page.url()).searchParams.get('asn'),String(network[0]));
 
-  const other=await page.evaluate(()=>fetch('data/network-search.json').then(r=>r.json()).then(d=>d.asn[1][0]));
+  // The second network must have mapped sites, so the footprint bar (and its Clear button) shows.
+  const other=await page.evaluate(n=>fetch('data/network-catalog.json').then(r=>r.json()).then(d=>d.networks.find(x=>x[0]!==n&&x[5].length>=3)[0]),network[0]);
   const query=page.locator('#q');
   await query.fill('AS'+other);
   await query.press('Enter');

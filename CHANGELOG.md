@@ -2,6 +2,13 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.0.16 (2026-12-19)
+
+- **Back and Forward work again.** Opening a network, organization, country or selection now adds a step to your browser history, so the Back button returns to what you were looking at before, keeping the map where you left it.
+- **Network search stays in sync.** Looking up a network no longer leaves an old result or an old country choice in the Networks panel. Typing an AS number with leading zeros, such as AS015169, now finds the network, and the arrow keys keep their place when a network suggestion appears in the search list.
+- **Same accents everywhere.** Network names are matched with the same rules as the main search, so letters like ø and ł match their plain forms in both.
+- **Project overview link.** The README and llms.txt now link to the project overview on the maintainer's site.
+
 ## v1.0.15 (2026-12-18)
 
 - **Search, counts and filters are ready sooner.** They used to wait until the background map had finished loading, even when their data was already there. Now they start as soon as the records arrive. On a slow connection that is a few seconds earlier.
