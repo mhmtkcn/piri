@@ -8,12 +8,16 @@ import (
 	"mime"
 	"net"
 	"net/http"
+	"net/netip"
 	"strings"
 	"sync"
 	"time"
 )
 
-const cookieName = "__Host-piri_session"
+const (
+	cookieName       = "__Host-piri_session"
+	deviceCookieName = "__Host-piri_device"
+)
 
 type Server struct {
 	store  *Store
@@ -100,7 +104,8 @@ func decode(b []byte, v any) error {
 }
 
 // clientIP trusts X-Forwarded-For only from the local reverse proxy, and only its last entry,
-// which is the address Caddy itself saw.
+// which is the address Caddy itself saw. IPv6 addresses are grouped by their /64, since one
+// home or server usually holds a whole /64 and could otherwise use a new address per attempt.
 func clientIP(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
@@ -110,11 +115,28 @@ func clientIP(r *http.Request) string {
 		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
 			parts := strings.Split(xff, ",")
 			if p := strings.TrimSpace(parts[len(parts)-1]); net.ParseIP(p) != nil {
-				return p
+				return limitKey(p)
 			}
 		}
 	}
-	return host
+	return limitKey(host)
+}
+
+// limitKey is the rate-limit key of an address: IPv4 as is, IPv6 as its /64 network.
+func limitKey(host string) string {
+	a, err := netip.ParseAddr(host)
+	if err != nil {
+		return host
+	}
+	a = a.Unmap().WithZone("")
+	if a.Is4() {
+		return a.String()
+	}
+	p, err := a.Prefix(64)
+	if err != nil {
+		return host
+	}
+	return p.String()
 }
 
 func (s *Server) setCookie(w http.ResponseWriter, token string, maxAge int) {
@@ -122,13 +144,22 @@ func (s *Server) setCookie(w http.ResponseWriter, token string, maxAge int) {
 		HttpOnly: true, Secure: s.secure, SameSite: http.SameSiteStrictMode})
 }
 
-func sessionToken(r *http.Request) string {
-	c, err := r.Cookie(cookieName)
+// setDeviceCookie marks this browser as one the account has signed in from. It is not a
+// session: it signs nobody in, it only keeps this browser's sign-ins out of the shared limit.
+func (s *Server) setDeviceCookie(w http.ResponseWriter, token string) {
+	http.SetCookie(w, &http.Cookie{Name: deviceCookieName, Value: token, Path: "/", MaxAge: int(deviceLifetime / time.Second),
+		HttpOnly: true, Secure: s.secure, SameSite: http.SameSiteStrictMode})
+}
+
+func cookieValue(r *http.Request, name string) string {
+	c, err := r.Cookie(name)
 	if err != nil {
 		return ""
 	}
 	return c.Value
 }
+
+func sessionToken(r *http.Request) string { return cookieValue(r, cookieName) }
 
 func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 	var user string
@@ -164,28 +195,43 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request, raw []byte) {
 	}
 	ip := clientIP(r)
 	user, _ := normalizeUsername(c.Username)
-	if wait := s.limits.blocked("login-ip:"+ip, "login-user:"+user); wait > 0 {
-		tooMany(w, wait)
-		return
-	}
+	device := cookieValue(r, deviceCookieName)
+	now := s.now()
 	var stored, status string
+	var trusted bool
 	if err := s.store.View(func(d *Data) error {
 		if u, ok := d.Users[user]; ok {
 			stored, status = u.Hash, u.Status
 		}
+		trusted = d.deviceTrusted(device, user, now)
 		return nil
 	}); err != nil {
 		internal(w, err)
 		return
 	}
+	// Failed sign-ins count per address and per account. A browser this account has signed in
+	// from before gets its own count instead of the account's, so someone guessing, or trying to
+	// lock the owner out, from elsewhere can't stop the owner signing in from their own browser.
+	userKey := "login-user:" + user
+	if trusted {
+		userKey = "login-device:" + digest(device)
+	}
+	if wait := s.limits.blocked("login-ip:"+ip, userKey); wait > 0 {
+		tooMany(w, wait)
+		return
+	}
 	// Hash outside the lock. Unknown users are checked against a dummy hash so timing gives nothing away.
-	ok, rehash := verifyPassword(stored, c.Password)
+	ok, rehash, err := verifyPassword(stored, c.Password)
 	if stored == "" {
-		verifyPassword(dummyHash, c.Password)
+		_, _, err = verifyPassword(dummyHash, c.Password)
 		ok = false
 	}
+	if errors.Is(err, errBusy) {
+		busy(w)
+		return
+	}
 	if !ok || status == statusDisabled {
-		s.limits.fail("login-ip:"+ip, "login-user:"+user)
+		s.limits.fail("login-ip:"+ip, userKey)
 		reply(w, http.StatusUnauthorized, msg(errWrong.Error()))
 		return
 	}
@@ -195,14 +241,20 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request, raw []byte) {
 	}
 	newHash := ""
 	if rehash {
-		newHash, _ = hashPassword(c.Password)
+		newHash, _ = hashPassword(c.Password) // if busy, upgrade at a later sign-in
 	}
 	token, err := newSessionToken()
 	if err != nil {
 		internal(w, err)
 		return
 	}
-	now := s.now()
+	newDevice := ""
+	if !trusted {
+		if newDevice, err = newSessionToken(); err != nil {
+			internal(w, err)
+			return
+		}
+	}
 	err = s.store.Update(func(d *Data) error {
 		u, ok := d.Users[user]
 		// The account may have changed while the password was being checked.
@@ -214,6 +266,9 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request, raw []byte) {
 		}
 		u.LastLogin = now
 		d.addSession(user, token, now)
+		if newDevice != "" {
+			d.addDevice(user, newDevice, now)
+		}
 		return nil
 	})
 	if errors.Is(err, errWrong) {
@@ -224,8 +279,11 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request, raw []byte) {
 		internal(w, err)
 		return
 	}
-	s.limits.clear("login-user:" + user)
+	s.limits.clear(userKey)
 	s.setCookie(w, token, int(sessionLifetime/time.Second))
+	if newDevice != "" {
+		s.setDeviceCookie(w, newDevice)
+	}
 	reply(w, http.StatusOK, body{"user": user})
 }
 
@@ -270,11 +328,20 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request, raw []byte) {
 		return
 	}
 	hash, err := hashPassword(c.Password)
+	if errors.Is(err, errBusy) {
+		busy(w)
+		return
+	}
 	if err != nil {
 		internal(w, err)
 		return
 	}
 	token, err := newSessionToken()
+	if err != nil {
+		internal(w, err)
+		return
+	}
+	device, err := newSessionToken()
 	if err != nil {
 		internal(w, err)
 		return
@@ -298,6 +365,7 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request, raw []byte) {
 		d.Users[user] = u
 		if u.Status == statusActive {
 			d.addSession(user, token, now)
+			d.addDevice(user, device, now)
 		}
 		status = u.Status
 		return nil
@@ -314,6 +382,7 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request, raw []byte) {
 	if status == statusActive {
 		log.Printf("account created with invite: %s", user)
 		s.setCookie(w, token, int(sessionLifetime/time.Second))
+		s.setDeviceCookie(w, device)
 		reply(w, http.StatusCreated, body{"user": user, "status": status})
 		return
 	}
@@ -350,7 +419,12 @@ func (s *Server) password(w http.ResponseWriter, r *http.Request, raw []byte) {
 		tooMany(w, wait)
 		return
 	}
-	if good, _ := verifyPassword(stored, c.Current); !good {
+	good, _, err := verifyPassword(stored, c.Current)
+	if errors.Is(err, errBusy) {
+		busy(w)
+		return
+	}
+	if !good {
 		s.limits.fail("password-user:" + user)
 		reply(w, http.StatusBadRequest, msg("The current password is wrong."))
 		return
@@ -360,6 +434,10 @@ func (s *Server) password(w http.ResponseWriter, r *http.Request, raw []byte) {
 		return
 	}
 	hash, err := hashPassword(c.New)
+	if errors.Is(err, errBusy) {
+		busy(w)
+		return
+	}
 	if err != nil {
 		internal(w, err)
 		return
@@ -383,6 +461,12 @@ func (s *Server) password(w http.ResponseWriter, r *http.Request, raw []byte) {
 		return
 	}
 	reply(w, http.StatusOK, body{"user": user})
+}
+
+// busy answers when no password-hashing slot came free in time. It doesn't count as a failure.
+func busy(w http.ResponseWriter) {
+	w.Header().Set("Retry-After", "5")
+	reply(w, http.StatusServiceUnavailable, msg("Sign-in is busy right now. Try again in a few seconds."))
 }
 
 func tooMany(w http.ResponseWriter, wait time.Duration) {
@@ -417,6 +501,7 @@ func newLimiter() *limiter {
 	return &limiter{hits: map[string][]time.Time{}, now: time.Now, rules: map[string]rule{
 		"login-ip":      {20, 15 * time.Minute},
 		"login-user":    {8, 15 * time.Minute},
+		"login-device":  {8, 15 * time.Minute},
 		"register-ip":   {5, time.Hour},
 		"password-user": {5, 15 * time.Minute},
 	}}

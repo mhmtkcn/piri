@@ -2,6 +2,11 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## Unreleased
+
+- **Nobody can lock you out of your account.** Eight wrong passwords for a username, sent from anywhere, used to block sign-in for that username for 15 minutes, even with the right password from your own browser. Now a browser you have signed in from before keeps its own limit, so attempts from elsewhere can't block it.
+- **Sign-in stays responsive under a flood.** When many sign-ins arrive at once, the extra ones now get a quick "busy, try again" answer instead of waiting in line, and IPv6 addresses count by network for the sign-in limits, so one network can't get around them by changing addresses.
+
 ## v1.1.1 (2026-12-19)
 
 - **The network profile stays in view.** If you had picked a site and the "On the map now" list was open, opening a network could push its profile out of sight. The list grows as the map moves to the network's footprint. The Networks section now moves to the top of the menu and stays there while the map settles.

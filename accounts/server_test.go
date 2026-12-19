@@ -257,15 +257,15 @@ func TestOldHashesAreUpgraded(t *testing.T) {
 	salt := []byte("0123456789abcdef")
 	key, _ := derive("upgrade me please", salt, 200_000)
 	old := hashScheme + "$200000$" + b64.EncodeToString(salt) + "$" + b64.EncodeToString(key)
-	if ok, rehash := verifyPassword(old, "upgrade me please"); !ok || !rehash {
+	if ok, rehash, _ := verifyPassword(old, "upgrade me please"); !ok || !rehash {
 		t.Fatalf("ok=%v rehash=%v", ok, rehash)
 	}
 	weak := hashScheme + "$1000$" + b64.EncodeToString(salt) + "$"
 	k2, _ := derive("weak but right", salt, 1000)
-	if ok, rehash := verifyPassword(weak+b64.EncodeToString(k2), "weak but right"); !ok || !rehash {
+	if ok, rehash, _ := verifyPassword(weak+b64.EncodeToString(k2), "weak but right"); !ok || !rehash {
 		t.Fatalf("weak hash: ok=%v rehash=%v", ok, rehash)
 	}
-	if ok, _ := verifyPassword(old, "wrong"); ok {
+	if ok, _, _ := verifyPassword(old, "wrong"); ok {
 		t.Fatal("wrong password verified")
 	}
 }

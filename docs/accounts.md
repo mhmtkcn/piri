@@ -8,16 +8,19 @@ When the service isn't running, `/api/account/me` returns the site's normal 404 
 
 ## What it stores
 
-One JSON file, `/var/lib/piri-accounts/accounts.json`, mode 0600, holding for each account the username, a PBKDF2-SHA256 password hash (600,000 iterations, random salt), its status (active, pending or disabled), and when it was created, approved and last signed in. There are no email addresses and no names. Session tokens and invite codes are stored only as SHA-256 hashes, so a copy of the file can't be used to sign in or to redeem an invite. Client IP addresses are held in memory for rate limiting and never written to disk. The service logs, to the systemd journal, the username when an account is created or access is requested.
+One JSON file, `/var/lib/piri-accounts/accounts.json`, mode 0600, holding for each account the username, a PBKDF2-SHA256 password hash (600,000 iterations, random salt), its status (active, pending or disabled), and when it was created, approved and last signed in. There are no email addresses and no names. Session tokens, device tokens and invite codes are stored only as SHA-256 hashes, so a copy of the file can't be used to sign in or to redeem an invite. Client IP addresses are held in memory for rate limiting and never written to disk. The service logs, to the systemd journal, the username when an account is created or access is requested.
 
 Password hashing uses PBKDF2 because it is in Go's standard library; Argon2id would need a third-party module. Hashes record their iteration count, so the work factor can be raised later: older hashes are upgraded at the next sign-in.
 
 ## Security
 
 - Cookie `__Host-piri_session`: HttpOnly, Secure, SameSite=Strict, path `/`, 30 days. Each account keeps at most 10 sessions.
+- Cookie `__Host-piri_device`: same attributes, one year. It marks a browser the account has signed in from before. It signs nobody in; it only gives that browser its own sign-in limit (see below). Each account remembers at most 10 browsers. An admin password reset, disable or delete forgets them all.
 - State-changing requests must be JSON, from the configured origin, and at most 4 KB, with no unknown fields. Together with SameSite=Strict this blocks cross-site request forgery.
 - Wrong username and wrong password get the same answer and take the same time.
-- Rate limits: 8 failed sign-ins per username and 20 per IP address per 15 minutes; 5 sign-up attempts per IP per hour; 5 wrong current passwords per account per 15 minutes. At most 100 requests can wait for approval at once.
+- Rate limits: 8 failed sign-ins per username and 20 per address per 15 minutes; 5 sign-up attempts per address per hour; 5 wrong current passwords per account per 15 minutes. At most 100 requests can wait for approval at once. IPv6 addresses count by their /64 network.
+- A browser the account has signed in from before has its own limit of 8 failures per 15 minutes instead of the username's. So failed attempts from elsewhere, whether someone guessing or someone trying to lock the owner out, never stop the owner signing in from a browser they have used. A new browser still waits out the username limit.
+- At most 2 passwords are hashed at once. A request that can't get a slot within 3 seconds gets a quick "busy" answer (HTTP 503, `Retry-After: 5`) instead of queueing, and it doesn't count as a failed attempt.
 - Changing a password signs out the account's other sessions. Disabling or deleting an account signs it out everywhere.
 - The service refuses to listen on anything but a loopback address, and only trusts `X-Forwarded-For` (last entry) from loopback.
 - Passwords must be 12 to 256 characters and differ from the username. There are no composition rules.
