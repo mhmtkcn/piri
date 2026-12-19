@@ -272,3 +272,7 @@ PIRI adds ASN and organization search, IXP members, reported network footprints 
 
 ## Footprint focus (v0.8.1)
 Select an ASN or organization to automatically fit its documented mapped presence; unrelated infrastructure fades, and highlighted points remain independently visible even when ordinary layer filters hide them. Hover for names, click for details, and use the map focus bar to refit or clear. Organization-listed facilities are separate from network presence, and do not establish verified legal ownership. No inferred routes or sites are added. For future compute catalog entries, prioritize public disclosures by the actual owner, operator, developer or builder, retain source links, dates and original capacity basis; distinguish announced, development, construction and operating status. Use public planning records or independent sources only with clear attribution and lawful reuse; do not copy restricted commercial databases.
+
+## Project information
+
+Project overview: [piri](https://mehmet.akcin.net/tools/piri/), an open-source project by [Mehmet Akcin](https://mehmet.akcin.net/).
