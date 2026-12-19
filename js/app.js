@@ -21,9 +21,20 @@
     return Math.max(1.2,Math.min(2.6,Math.log2(0.9*side*Math.PI/512)));
   }
   // Shareable state lives in the query string; MapLibre keeps the camera in the hash.
+  let browsing=false, lastSearch=location.search;
   const link$={
     get:k=>new URLSearchParams(location.search).get(k),
-    set(changes){const u=new URL(location.href);for(const [k,v] of Object.entries(changes)){if(v==null||v==='')u.searchParams.delete(k);else u.searchParams.set(k,String(v))}history.replaceState(history.state,'',u.pathname+u.search+u.hash)},
+    set(changes){
+      const u=new URL(location.href);
+      for(const [k,v] of Object.entries(changes)){
+        if(v==null||v==='')u.searchParams.delete(k);
+        else u.searchParams.set(k,String(v));
+      }
+      if(u.search===location.search)return;
+      const method=browsing?'pushState':'replaceState';
+      history[method](history.state,'',u.pathname+u.search+u.hash);
+      lastSearch=u.search;
+    },
   };
   window.PiriLink=link$;
   // Read once at start-up: filter setup clears the selection (and its link) before restore runs.
@@ -212,7 +223,21 @@
     }
     window.PiriMenu?.ready();
     window.PiriMenu?.counts();
-    restoreFromLink();
+    restoreFromLink(initialLink,initialHash);
+    browsing=true;
+    window.addEventListener('popstate',()=>{
+      if(lastSearch===location.search)return;
+      lastSearch=location.search;
+      const target=location.href;
+      map.stop();
+      if(location.href!==target)history.replaceState(history.state,'',target);
+      cancelSearch();
+      results.hidden=true;
+      q.value='';
+      clearSelection(false);
+      window.PiriIntelligence?.clear(false);
+      restoreFromLink(new URLSearchParams(location.search),location.hash.slice(1));
+    });
   });
 
   window.addEventListener('keydown',e=>{
@@ -223,12 +248,12 @@
   /* ---------- shareable links ---------- */
 
   // ?sel=cable:2africa  ?asn=7195  ?org=123  ?country=BR  (+ the camera in the hash)
-  function restoreFromLink(){
-    const kept=!!initialHash,get=k=>initialLink.get(k);
+  function restoreFromLink(params,hash){
+    const kept=/^\d+(?:\.\d+)?\//.test(hash),get=k=>params.get(k);
     const asn=get('asn'),org=get('org'),country=get('country');
-    if(asn&&/^\d+$/.test(asn))window.PiriIntelligence?.profile('asn',asn);
-    else if(org&&/^\d+$/.test(org))window.PiriIntelligence?.profile('org',org);
-    else if(country&&/^[A-Z]{2}$/.test(country))window.PiriIntelligence?.country(country);
+    if(asn&&/^\d+$/.test(asn))window.PiriIntelligence?.profile('asn',asn,!kept);
+    else if(org&&/^\d+$/.test(org))window.PiriIntelligence?.profile('org',org,!kept);
+    else if(country&&/^[A-Z]{2}$/.test(country))window.PiriIntelligence?.country(country,!kept);
     const sel=/^(cable|landing|fac|ix|fibre):(.+)$/.exec(get('sel')||'');
     if(sel){const f=byKey.get(sel[1]+':'+sel[2]);if(f)select(sel[1],f.properties.id,!kept)}
     if(get('sel')&&!selected)link$.set({sel:null});
@@ -297,7 +322,7 @@
   }
 
   let selectionToken=0,selected=null;
-  function clearSelection() {
+  function clearSelection(writeLink=true) {
     selectionToken++;selected=null;
     if (!map.getLayer('cables-hl')) return;
     map.setFilter('cables-hl', ['==', ['get', 'id'], '']);
@@ -306,7 +331,7 @@
     map.setFilter('ixps-hl', ['==', ['get', 'id'], -1]);
     map.setFilter('facilities-hl', ['in', ['get', 'id'], ['literal', []]]);
     document.getElementById('detail').hidden = true;
-    link$.set({sel:null});
+    if(writeLink)link$.set({sel:null});
   }
 
   let flyToSelection=null;
@@ -320,7 +345,7 @@
   async function select(kind, id, fly = true) {
     const f = byKey.get(`${kind}:${id}`);
     if (!f) return;
-    clearSelection();
+    clearSelection(false);
     link$.set({sel:kind+':'+id});
     selected={kind,id};
     // A selection is always drawn, even when its layer is switched off.
@@ -644,7 +669,11 @@
     const row=n=>`<li role="option" data-kind="network" data-net="${esc(n.kind+':'+n.key)}">${esc(n.label.replace(/ · Organization$/,''))}<small>${n.kind==='org'?'Organization':'Network'}</small></li>`;
     if(isAsn){
       const li=results.querySelector('li[data-kind="network"]');if(!li)return;
-      if(found&&found.length)li.outerHTML=row(found[0]);
+      if(found&&found.length){
+        const next=document.createElement('template');
+        next.innerHTML=row(found[0]);
+        li.replaceChildren(...next.content.firstElementChild.childNodes);
+      }
       else li.querySelector('small').textContent=found?'Not in this PeeringDB snapshot':'Network lookup';
       return;
     }
@@ -655,8 +684,11 @@
   q.addEventListener('keydown', (e) => {
     if(e.key==='Escape'){cancelSearch();results.hidden=true;e.preventDefault();return}
     if(e.key==='Enter'&&(searchTimer||results.hidden)&&q.value.trim().length>=2){cancelSearch();runSearch(true)}
+    if(results.hidden||q.value.trim().length<2)return;
     const items = [...results.querySelectorAll('li[data-kind]')];
     if (!items.length) return;
+    // Suggestions may have been inserted above the highlighted row.
+    active=items.findIndex(item=>item.classList.contains('active'));
     if (e.key === 'ArrowDown') active = Math.min(active + 1, items.length - 1);
     else if (e.key === 'ArrowUp') active = Math.max(active - 1, 0);
     else if (e.key === 'Enter') { e.preventDefault();pick(items[Math.max(active, 0)]); return; }
