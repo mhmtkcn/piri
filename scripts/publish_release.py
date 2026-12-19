@@ -19,7 +19,7 @@ import tempfile
 import time
 
 from check_tiles_live import check, request
-from public_assets import safe, REQUIRED
+from public_assets import safe, snapshot, REQUIRED
 from observation_delivery import retain_observations, check_freshness
 
 REV = re.compile(r'[a-f0-9]{20}')
@@ -123,21 +123,21 @@ def publish(stage, live, url, strict=True, verify=live_check):
         fcntl.flock(handle, fcntl.LOCK_EX)
         if live.is_symlink() or (live.exists() and not live.is_dir()):
             raise ValueError('Live root must be a real directory or absent')
-        if any(p.is_symlink() for p in stage.rglob('*')):
-            raise ValueError('Stage contains symlinks')
-        if not all(safe(stage, rel) for rel in (*REQUIRED, 'build.json')):
-            raise ValueError('Incomplete staged release')
-        expected = json.loads((stage / 'build.json').read_text())
-        if not isinstance(expected, dict) or not expected.get('built_at') or not expected.get('version'):
-            raise ValueError('Invalid build metadata')
-        rev = revision(stage)
         candidate = pathlib.Path(tempfile.mkdtemp(prefix='.' + live.name + '-release-', dir=live.parent))
         had_live = live.exists()
         old_identity = (live.stat().st_dev, live.stat().st_ino) if had_live else None
         verified = False
         preserve = False
         try:
-            shutil.copytree(stage, candidate, dirs_exist_ok=True)
+            # The stage belongs to an unprivileged user who can still change it, so
+            # every check below reads the private copy that gets published.
+            snapshot(stage, candidate)
+            if not all(safe(candidate, rel) for rel in (*REQUIRED, 'build.json')):
+                raise ValueError('Incomplete staged release')
+            expected = json.loads((candidate / 'build.json').read_text())
+            if not isinstance(expected, dict) or not expected.get('built_at') or not expected.get('version'):
+                raise ValueError('Invalid build metadata')
+            rev = revision(candidate)
             candidate.chmod(0o755)
             if had_live:
                 # Do not replace independently published newer infrastructure or topology.
