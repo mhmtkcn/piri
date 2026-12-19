@@ -79,6 +79,27 @@ const server=http.createServer((req,res)=>{
   await page.waitForFunction(()=>!document.getElementById('ni-focus-bar').hidden,{},{timeout:20000});
   assert.equal(new URL(page.url()).searchParams.get('asn'),String(network[0]));
 
+  const other=await page.evaluate(()=>fetch('data/network-search.json').then(r=>r.json()).then(d=>d.asn[1][0]));
+  const query=page.locator('#q');
+  await query.fill('AS'+other);
+  await query.press('Enter');
+  const expectNetwork=async asn=>{
+    await page.waitForFunction(n=>document.getElementById('ni-query').value==='AS'+n,asn);
+    assert.equal(new URL(page.url()).searchParams.get('asn'),String(asn));
+    assert.equal(await page.locator('#ni-results button').count(),0);
+    assert.equal(await page.locator('#ni-country').inputValue(),'');
+  };
+  await expectNetwork(other);
+  await page.goBack();
+  await expectNetwork(network[0]);
+  await page.goForward();
+  await expectNetwork(other);
+  await query.fill('AS'+network[0]);
+  await page.locator('#results li[data-kind="network"]').first().waitFor({state:'visible'});
+  await query.fill('');
+  await query.press('Enter');
+  await expectNetwork(other);
+
   // Country view: linked, synced select, cables lit, and it zooms without pressing Fit.
   await page.locator('#ni-focus-clear').click();
   assert.equal(new URL(page.url()).searchParams.get('asn'),null);
