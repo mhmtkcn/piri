@@ -24,6 +24,8 @@ const (
 
 	sessionLifetime    = 30 * 24 * time.Hour
 	maxSessionsPerUser = 10
+	deviceLifetime     = 365 * 24 * time.Hour
+	maxDevicesPerUser  = 10
 	maxPending         = 100
 )
 
@@ -50,13 +52,18 @@ type Session struct {
 	Expires time.Time `json:"expires"`
 }
 
-// Data is the whole account file. Invite codes and session tokens are stored only as SHA-256 hashes,
+// Device is a browser an account has signed in from before. It doesn't sign anyone in: it only
+// lets that browser keep its own sign-in limit, so failed attempts from elsewhere can't lock it out.
+type Device = Session
+
+// Data is the whole account file. Invite codes, session and device tokens are stored only as SHA-256 hashes,
 // so a copy of the file cannot be used to sign in or to redeem an invite.
 type Data struct {
 	Version  int                 `json:"version"`
 	Users    map[string]*User    `json:"users"`
 	Invites  map[string]*Invite  `json:"invites"`
 	Sessions map[string]*Session `json:"sessions"`
+	Devices  map[string]*Device  `json:"devices,omitempty"`
 }
 
 // Store keeps every operation on the JSON file under an exclusive lock, so the running
@@ -81,7 +88,7 @@ func (s *Store) lock() (*os.File, error) {
 }
 
 func (s *Store) load() (*Data, error) {
-	d := &Data{Version: 1, Users: map[string]*User{}, Invites: map[string]*Invite{}, Sessions: map[string]*Session{}}
+	d := &Data{Version: 1, Users: map[string]*User{}, Invites: map[string]*Invite{}, Sessions: map[string]*Session{}, Devices: map[string]*Device{}}
 	b, err := os.ReadFile(s.path)
 	if errors.Is(err, os.ErrNotExist) {
 		return d, nil
@@ -104,14 +111,19 @@ func (s *Store) load() (*Data, error) {
 	if d.Sessions == nil {
 		d.Sessions = map[string]*Session{}
 	}
+	if d.Devices == nil {
+		d.Devices = map[string]*Device{}
+	}
 	return d, nil
 }
 
 func (s *Store) save(d *Data) error {
 	now := time.Now()
-	for k, v := range d.Sessions {
-		if _, ok := d.Users[v.User]; !ok || now.After(v.Expires) {
-			delete(d.Sessions, k)
+	for _, m := range []map[string]*Session{d.Sessions, d.Devices} {
+		for k, v := range m {
+			if _, ok := d.Users[v.User]; !ok || now.After(v.Expires) {
+				delete(m, k)
+			}
 		}
 	}
 	b, err := json.MarshalIndent(d, "", " ")
@@ -247,24 +259,53 @@ func (d *Data) pendingCount() int {
 // addSession stores a new session and drops the user's oldest ones beyond the limit.
 func (d *Data) addSession(user, token string, now time.Time) {
 	d.Sessions[digest(token)] = &Session{User: user, Created: now, Expires: now.Add(sessionLifetime)}
+	keepNewest(d.Sessions, user, maxSessionsPerUser)
+}
+
+// addDevice remembers a browser the user has signed in from, keeping the newest few.
+func (d *Data) addDevice(user, token string, now time.Time) {
+	d.Devices[digest(token)] = &Device{User: user, Created: now, Expires: now.Add(deviceLifetime)}
+	keepNewest(d.Devices, user, maxDevicesPerUser)
+}
+
+// deviceTrusted reports whether token belongs to a browser user has signed in from before.
+func (d *Data) deviceTrusted(token, user string, now time.Time) bool {
+	if token == "" || len(token) > 100 || user == "" {
+		return false
+	}
+	dv, ok := d.Devices[digest(token)]
+	return ok && dv.User == user && !now.After(dv.Expires)
+}
+
+// endDevices forgets every browser of a user, for when an admin resets, disables or deletes it.
+func (d *Data) endDevices(user string) {
+	for k, dv := range d.Devices {
+		if dv.User == user {
+			delete(d.Devices, k)
+		}
+	}
+}
+
+// keepNewest drops a user's oldest entries beyond limit.
+func keepNewest(m map[string]*Session, user string, limit int) {
 	type kv struct {
 		k string
 		t time.Time
 	}
 	var mine []kv
-	for k, s := range d.Sessions {
+	for k, s := range m {
 		if s.User == user {
 			mine = append(mine, kv{k, s.Created})
 		}
 	}
-	for len(mine) > maxSessionsPerUser {
+	for len(mine) > limit {
 		oldest := 0
 		for i := range mine {
 			if mine[i].t.Before(mine[oldest].t) {
 				oldest = i
 			}
 		}
-		delete(d.Sessions, mine[oldest].k)
+		delete(m, mine[oldest].k)
 		mine = append(mine[:oldest], mine[oldest+1:]...)
 	}
 }

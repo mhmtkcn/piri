@@ -205,9 +205,11 @@ func setStatus(st *Store, cmd, name string) error {
 		case "disable":
 			u.Status = statusDisabled
 			d.endSessions(user, "")
+			d.endDevices(user)
 		case "delete":
 			delete(d.Users, user)
 			d.endSessions(user, "")
+			d.endDevices(user)
 		}
 		return nil
 	})
@@ -254,6 +256,7 @@ func setPassword(st *Store, name string) error {
 		}
 		u.Hash = hash
 		d.endSessions(user, "")
+		d.endDevices(user)
 		return nil
 	})
 	if err == nil {
