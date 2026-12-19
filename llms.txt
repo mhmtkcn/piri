@@ -47,6 +47,7 @@
 
 ## More
 
+- [Project overview by Mehmet Akcin](https://mehmet.akcin.net/tools/piri/)
 - [Data credits](https://piri.akcin.net/web/credits.html)
 - [Source code (MIT)](https://github.com/mhmtkcn/piri)
 - [Changelog](https://github.com/mhmtkcn/piri/blob/main/CHANGELOG.md)
