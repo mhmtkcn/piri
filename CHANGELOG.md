@@ -2,10 +2,11 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
-## Unreleased
+## v1.1.2 (2026-12-19)
 
 - **Nobody can lock you out of your account.** Eight wrong passwords for a username, sent from anywhere, used to block sign-in for that username for 15 minutes, even with the right password from your own browser. Now a browser you have signed in from before keeps its own limit, so attempts from elsewhere can't block it.
 - **Sign-in stays responsive under a flood.** When many sign-ins arrive at once, the extra ones now get a quick "busy, try again" answer instead of waiting in line, and IPv6 addresses count by network for the sign-in limits, so one network can't get around them by changing addresses.
+- **Tile checks run again.** Since v1.0.14 the automatic check of the map tiles failed, because it looked for an ID that the smaller catalog no longer carries. It now checks for the ID where it lives.
 
 ## v1.1.1 (2026-12-19)
 
