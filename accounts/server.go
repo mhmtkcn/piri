@@ -220,6 +220,12 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request, raw []byte) {
 		tooMany(w, wait)
 		return
 	}
+	// Every attempt that gets this far costs a password hash, right or wrong, so each address
+	// has an allowance of those too.
+	if wait := s.limits.take("login-try:" + ip); wait > 0 {
+		tooMany(w, wait)
+		return
+	}
 	// Hash outside the lock. Unknown users are checked against a dummy hash so timing gives nothing away.
 	ok, rehash, err := verifyPassword(stored, c.Password)
 	if stored == "" {
@@ -236,6 +242,8 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request, raw []byte) {
 		return
 	}
 	if status == statusPending {
+		// Anyone can request an account, so signing in to one that isn't approved yet counts like a failure.
+		s.limits.fail("login-ip:"+ip, userKey)
 		reply(w, http.StatusForbidden, body{"error": "Your account is waiting for approval.", "status": statusPending})
 		return
 	}
@@ -349,9 +357,8 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request, raw []byte) {
 	now := s.now()
 	status := statusPending
 	err = s.store.Update(func(d *Data) error {
-		if _, taken := d.Users[user]; taken {
-			return inputError{http.StatusConflict, "That username is taken."}
-		}
+		// Check the invite and the queue before the username, so a request that can't succeed
+		// gets the same answer whether or not the name exists.
 		u := &User{Hash: hash, Status: statusPending, Created: now}
 		if strings.TrimSpace(c.Invite) != "" {
 			id, ok := d.redeem(c.Invite, now)
@@ -361,6 +368,9 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request, raw []byte) {
 			u.Status, u.Approved, u.Invite, u.LastLogin = statusActive, now, id, now
 		} else if d.pendingCount() >= maxPending {
 			return inputError{http.StatusServiceUnavailable, "New requests are paused. Ask for an invite code instead."}
+		}
+		if _, taken := d.Users[user]; taken {
+			return inputError{http.StatusConflict, "That username is taken."} // nothing is saved, so the invite stays unused
 		}
 		d.Users[user] = u
 		if u.Status == statusActive {
@@ -482,9 +492,12 @@ func itoa(n int) string {
 // limiter allows a fixed number of failures per key in a sliding window. Memory and work stay
 // bounded under a flood from many addresses: expired keys are swept at most every 30 seconds, and
 // beyond maxKeys new keys are not recorded (existing ones, including per-username keys, still count).
+// Each rule has its own maxKeys, so cheap requests such as malformed registrations can't use up
+// the room for failed sign-ins. Those cost a password hash each, which is too slow to fill it.
 type limiter struct {
 	mu        sync.Mutex
 	hits      map[string][]time.Time
+	count     map[string]int // keys in hits per rule name
 	rules     map[string]rule
 	now       func() time.Time
 	lastSweep time.Time
@@ -498,7 +511,8 @@ type rule struct {
 }
 
 func newLimiter() *limiter {
-	return &limiter{hits: map[string][]time.Time{}, now: time.Now, rules: map[string]rule{
+	return &limiter{hits: map[string][]time.Time{}, count: map[string]int{}, now: time.Now, rules: map[string]rule{
+		"login-try":     {40, 15 * time.Minute},
 		"login-ip":      {20, 15 * time.Minute},
 		"login-user":    {8, 15 * time.Minute},
 		"login-device":  {8, 15 * time.Minute},
@@ -507,7 +521,16 @@ func newLimiter() *limiter {
 	}}
 }
 
-func (l *limiter) rule(key string) rule { return l.rules[key[:strings.IndexByte(key, ':')]] }
+func ruleName(key string) string { return key[:strings.IndexByte(key, ':')] }
+
+func (l *limiter) rule(key string) rule { return l.rules[ruleName(key)] }
+
+func (l *limiter) drop(key string) {
+	if _, known := l.hits[key]; known {
+		delete(l.hits, key)
+		l.count[ruleName(key)]--
+	}
+}
 
 func (l *limiter) recent(key string, now time.Time) []time.Time {
 	r := l.rule(key)
@@ -518,7 +541,7 @@ func (l *limiter) recent(key string, now time.Time) []time.Time {
 		}
 	}
 	if len(keep) == 0 {
-		delete(l.hits, key)
+		l.drop(key)
 		return nil
 	}
 	l.hits[key] = keep
@@ -528,6 +551,22 @@ func (l *limiter) recent(key string, now time.Time) []time.Time {
 func (l *limiter) blocked(keys ...string) time.Duration {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	return l.wait(keys...)
+}
+
+// take records one use of key, or returns how long to wait if its allowance is used up.
+// Checking and recording in one step keeps parallel requests from slipping past the limit.
+func (l *limiter) take(key string) time.Duration {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if wait := l.wait(key); wait > 0 {
+		return wait
+	}
+	l.record(key)
+	return 0
+}
+
+func (l *limiter) wait(keys ...string) time.Duration {
 	now := l.now()
 	var wait time.Duration
 	for _, k := range keys {
@@ -544,6 +583,10 @@ func (l *limiter) blocked(keys ...string) time.Duration {
 func (l *limiter) fail(keys ...string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	l.record(keys...)
+}
+
+func (l *limiter) record(keys ...string) {
 	now := l.now()
 	if len(l.hits) > maxKeys/2 && now.Sub(l.lastSweep) > 30*time.Second {
 		l.lastSweep = now
@@ -552,15 +595,19 @@ func (l *limiter) fail(keys ...string) {
 		}
 	}
 	for _, k := range keys {
-		if _, known := l.hits[k]; !known && len(l.hits) >= maxKeys {
-			continue
+		hits := l.recent(k, now)
+		if hits == nil {
+			if l.count[ruleName(k)] >= maxKeys {
+				continue
+			}
+			l.count[ruleName(k)]++
 		}
-		l.hits[k] = append(l.recent(k, now), now)
+		l.hits[k] = append(hits, now)
 	}
 }
 
 func (l *limiter) clear(key string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	delete(l.hits, key)
+	l.drop(key)
 }
