@@ -17,7 +17,7 @@ REQUIRED=(
     'data/meta.json','data/cable-owners-curated.json','web/credits.html','web/page.css',
 )
 OPTIONAL=(
-    'favicon.ico','icon.svg','apple-touch-icon.png','og.png','robots.txt','sitemap.xml',
+    'favicon.ico','icon.svg','apple-touch-icon.png','icon-192.png','icon-512.png','og.png','robots.txt','sitemap.xml',
     'llms.txt','site.webmanifest','404.html','build.json','vendor/maplibre-gl/VERSION','vendor/pmtiles/pmtiles.js','vendor/pmtiles/LICENSE','vendor/pmtiles/VERSION',
     'data/cable-enrichment.json','data/cable-ownership.json','data/cable-owners-wikidata.json','data/facility-evidence.json',
     'data/world-config.json','data/world-quakes.json','data/world-events.json',
