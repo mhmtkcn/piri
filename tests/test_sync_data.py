@@ -56,6 +56,8 @@ class ObservationTests(unittest.TestCase):
 
 
 class DataOnlyTests(unittest.TestCase):
+    # Publishing exchanges the live root with Linux renameat2, which macOS lacks; CI runs Linux.
+    @unittest.skipUnless(sys.platform == 'linux', 'publish needs Linux renameat2')
     def test_world_preserves_build_and_rolls_back(self):
         with tempfile.TemporaryDirectory() as d:
             top=pathlib.Path(d);live=stage(top/'live','old')
@@ -84,6 +86,7 @@ class DataOnlyTests(unittest.TestCase):
             file(out,rel,observation(OLD))
             with self.assertRaisesRegex(ValueError,'SHA-256'):
                 publish(out,live,'http://example.test',verify=lambda *a:None)
+    @unittest.skipUnless(sys.platform == 'linux', 'publish needs Linux renameat2')
     def test_file_swapped_after_validation_is_not_published(self):
         import sync_data
         with tempfile.TemporaryDirectory() as d:
@@ -107,6 +110,7 @@ class DataOnlyTests(unittest.TestCase):
             file(b,'data/meta.json',encoded({'last_success':{'PeeringDB':NEW}}))
             with self.assertRaisesRegex(ValueError,'PeeringDB'):
                 check_freshness('core',a,b)
+    @unittest.skipUnless(sys.platform == 'linux', 'publish needs Linux renameat2')
     def test_core_data_only_without_tiles(self):
         with tempfile.TemporaryDirectory() as d:
             top=pathlib.Path(d);live=stage(top/'live');source=top/'source';out=top/'prepared'
