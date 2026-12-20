@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id),fc=features=>({type:'FeatureCollection',
 const C=n=>window.PiriRuntime.color(n);
 const colors=['match',['get','category'],'earthquake',C('quake'),'severeStorms',C('storm'),'wildfires',C('fire'),'floods',C('flood'),'volcanoes',C('volcano'),C('event')];
 const layers=['quake-seismic','hazard-point','hazard-line','hazard-area','starlink-point'];
-let map,mode='globe',wanted='globe', snapshots={},config={},popup,busy=false,waiting=false,configLoaded=false,updateKey='',lastLoad={},errors={},pending=false;
+let map,mode='flat',wanted='flat', snapshots={},config={},popup,busy=false,waiting=false,configLoaded=false,updateKey='',lastLoad={},errors={},pending=false;
 const wants=()=>({quakes:!!document.querySelector('[data-hazard="earthquake"]:checked'),events:!!document.querySelector('[data-hazard]:not([data-hazard="earthquake"]):checked'),satellites:$('satellites').checked});
 const get=async name=>{try{const r=await fetch('data/'+name+'.json',{cache:'no-cache',signal:AbortSignal.timeout(12000)});if(!r.ok){errors[name]=r.status===404?'snapshot not installed':'HTTP '+r.status;return null}const doc=await r.json();delete errors[name];return doc}catch{errors[name]='network or invalid JSON response';return null}};
 function missing(k){return errors['world-'+k]||'snapshot not yet available'}

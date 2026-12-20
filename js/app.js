@@ -15,10 +15,10 @@
   };
 
   const $ = id => document.getElementById(id);
-  // Size the opening globe to about 90% of the map's shorter side (globe diameter is 512*2^z/pi px).
+  // Size the opening flat map so the whole world fits across the map (world width is 512*2^z px).
   function openingZoom(){
-    const el=document.getElementById('map'),side=Math.min(el?.clientWidth||innerWidth,el?.clientHeight||innerHeight);
-    return Math.max(1.2,Math.min(2.6,Math.log2(0.9*side*Math.PI/512)));
+    const el=document.getElementById('map'),width=el?.clientWidth||innerWidth;
+    return Math.max(1,Math.min(2.4,Math.log2(width/512)));
   }
   // Shareable state lives in the query string; MapLibre keeps the camera in the hash.
   let browsing=false, lastSearch=location.search;
@@ -40,7 +40,7 @@
   // Read once at start-up: filter setup clears the selection (and its link) before restore runs.
   const initialLink=new URLSearchParams(location.search),initialHash=location.hash.replace('#','');
   let theme = 'night';
-  try { theme = localStorage.getItem('piri-theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'day' : 'night'); } catch {}
+  try { theme = localStorage.getItem('piri-theme') || 'day'; } catch {}
   if (!['day','night'].includes(theme)) theme='night';
   const themeURL = t => 'https://tiles.openfreemap.org/styles/'+(t==='day'?'positron':'dark');
   // Repaint the infrastructure layers after a theme switch; they keep their paint when the basemap changes.
@@ -74,7 +74,7 @@
     window.PiriMarkers.install(map,e.id);
     if(!map.hasImage(e.id))map.addImage(e.id,window.PiriMarkers.standIn(e.id),{pixelRatio:2});
   });
-  // Open in the chosen view (globe by default) instead of drawing flat first and switching a moment later.
+  // Open in the chosen view (flat by default) instead of drawing flat first and switching a moment later.
   // Runs on every style load, so a Day/Night switch keeps the view too.
   map.on('style.load', () => {
     window.PiriMarkers.install(map);
@@ -594,7 +594,7 @@
     $('section-list').addEventListener('toggle',()=>{if($('section-list').open)renderListView()});
     document.querySelectorAll('#layers input').forEach(cb=>cb.addEventListener('change',scheduleList));
     map.on('moveend',()=>{listPage=0;scheduleList()});
-    // The map starts flat and becomes a globe without moving; what's in view changes with it.
+    // Switching to the globe changes what is in view; refresh the list when the projection changes.
     map.on('projectiontransition',scheduleList);
     map.on('idle',()=>{if(listDirty){listDirty=false;updateList()}});
     updateList();announceReady=true;

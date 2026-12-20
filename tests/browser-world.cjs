@@ -76,7 +76,8 @@ const server=http.createServer((req,res)=>{
   await page.locator('#detail .close').click();
 
   // The list counts every cable on screen, also where the globe fills the window (it said 58 of 351).
-  await page.evaluate(()=>testMap.jumpTo({center:[25,10],zoom:2.69}));
+  // The site opens flat now; this check is about the globe.
+  await page.evaluate(()=>{testMap.setProjection({type:'globe'});testMap.jumpTo({center:[25,10],zoom:2.69})});
   await page.waitForFunction(()=>{const n=Number(/([\d,]+) cables/.exec(document.getElementById('list-summary').textContent)?.[1]);return n>330&&n<370},{},{timeout:90000,polling:500});
 
   // The list is made again when the map changes shape without moving, as it does while loading.

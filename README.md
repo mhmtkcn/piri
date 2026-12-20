@@ -22,7 +22,7 @@ An open map of the internet's physical layer: data centers, subsea cables, terre
 | Population density (optional, off by default) | [GHSL GHS-POP R2023A](https://human-settlement.emergency.copernicus.eu/ghs_pop2023.php), European Commission JRC | People per km² for 2025 as a heat map under the infrastructure, with city names on top; in Map views |
 | Earth & space (optional, off by default) | USGS, NASA EONET, CelesTrak, GCAT | Earthquakes, storms, wildfires, floods, volcanoes; satellites by constellation, operator and hardware |
 
-Views: globe (the default), flat, tilted perspective, NASA Blue Marble imagery and Mapterhorn terrain, each with a day or night base map. Search covers every cable, IXP, data center (by name, operator, city or country) and landing station.
+Views: flat (the default), globe, tilted perspective, NASA Blue Marble imagery and Mapterhorn terrain, each with a day or night base map. Search covers every cable, IXP, data center (by name, operator, city or country) and landing station.
 
 What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 
