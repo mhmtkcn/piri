@@ -672,7 +672,7 @@
       results.innerHTML=`<li role="option" data-kind="network" data-net="asn:${asn[1]}">AS${asn[1]}<small>Network · looking up…</small></li>`;
     }else{
       results.innerHTML = hits.length
-        ? hits.map(({ r }, i) => `<li role="option" data-i="${i}" data-kind="${r.kind}" data-id="${esc(String(r.id))}">${esc(r.name)}<small>${r.label}</small></li>`).join('')
+        ? hits.map(({ r }, i) => `<li role="option" data-i="${i}" data-kind="${r.kind}" data-id="${esc(String(r.id))}">${esc(r.name)}<small>${esc(r.label)}</small></li>`).join('')
         : '<li role="presentation"><small>No infrastructure matches</small></li>';
       results.insertAdjacentHTML('beforeend', '<li role="option" data-kind="network-search" data-id="">Search networks &amp; companies<small>ASN / company</small></li>');
     }

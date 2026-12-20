@@ -32,6 +32,8 @@ def tiles(root, rev):
 
 
 class PublishTests(unittest.TestCase):
+    # publish_exchange uses Linux renameat2, which does not exist on macOS; CI runs Linux.
+    @unittest.skipUnless(sys.platform == 'linux', 'publish needs Linux renameat2')
     def test_replace_and_keep_previous_tile_urls(self):
         with tempfile.TemporaryDirectory() as d:
             top = pathlib.Path(d)
@@ -47,6 +49,7 @@ class PublishTests(unittest.TestCase):
             publish(new, old, 'https://example.test', verify=verify)
             self.assertEqual((old / 'index.html').read_text(), 'new')
 
+    @unittest.skipUnless(sys.platform == 'linux', 'publish needs Linux renameat2')
     def test_live_failure_rolls_back(self):
         with tempfile.TemporaryDirectory() as d:
             top = pathlib.Path(d)
