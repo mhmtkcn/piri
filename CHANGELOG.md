@@ -2,6 +2,10 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.1.4 (2026-12-20)
+
+- **piri opens in Day and Flat.** New visitors now see the light theme and the flat map, sized so the whole world fits across the window. Your own choice of Day or Night, and of view, still wins once you have made one.
+
 ## v1.1.3 (2026-12-20)
 
 - **A new logo.** piri has a new icon: a "p" whose ring is a cable core. It appears in the menu, the browser tab and when the site is shared or added to a home screen. At night the logo now has a thin outline so it doesn't vanish into the dark menu.
