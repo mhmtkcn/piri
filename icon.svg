@@ -1,11 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#0b1020"/>
-  <circle cx="32" cy="32" r="21" fill="none" stroke="#24304f" stroke-width="2.5"/>
-  <ellipse cx="32" cy="32" rx="9" ry="21" fill="none" stroke="#24304f" stroke-width="2"/>
-  <path d="M14 26 C 24 18, 40 44, 50 36" fill="none" stroke="#2fd3c6" stroke-width="3" stroke-linecap="round"/>
-  <path d="M16 42 C 26 36, 36 22, 48 22" fill="none" stroke="#2fd3c6" stroke-width="2" stroke-linecap="round" opacity=".6"/>
-  <circle cx="14" cy="26" r="3.5" fill="#f5c542"/>
-  <circle cx="50" cy="36" r="3.5" fill="#f5c542"/>
-  <circle cx="32" cy="31" r="4.5" fill="#ff5c8a"/>
-  <circle cx="48" cy="22" r="3" fill="#6c8cff"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><title>piri app icon</title>
+<rect width="256" height="256" rx="56" fill="#0b1020"/>
+<g transform="translate(38 24) scale(.72)">
+<path fill="#2fd3c6" fill-rule="evenodd" d="M128 24a82 82 0 1 0 .001 0Z M128 62a44 44 0 1 1-.001 0Z"/>
+<rect fill="#2fd3c6" x="46" y="106" width="38" height="130"/>
+<circle fill="#f5c542" cx="128" cy="106" r="28"/>
+</g></svg>
