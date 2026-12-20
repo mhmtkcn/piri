@@ -2,6 +2,12 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.1.3 (2026-12-20)
+
+- **A new logo.** piri has a new icon: a "p" whose ring is a cable core. It appears in the menu, the browser tab and when the site is shared or added to a home screen. At night the logo now has a thin outline so it doesn't vanish into the dark menu.
+- **Selected buttons look the same everywhere.** Day and Night, the map views (Globe, Flat and the rest) and the "On the map now" tabs each showed the selected choice differently. They now share one look: teal outline, teal text and a light tint.
+- **Small fixes.** On a phone the minimize button on the bottom sheet points down instead of left. Checkboxes, the text cursor and highlighted text use piri's teal instead of the browser's blue. With large text, the hidden "Skip to search" link no longer peeks out at the top of the screen.
+
 ## v1.1.2 (2026-12-19)
 
 - **Nobody can lock you out of your account.** Eight wrong passwords for a username, sent from anywhere, used to block sign-in for that username for 15 minutes, even with the right password from your own browser. Now a browser you have signed in from before keeps its own limit, so attempts from elsewhere can't block it.
