@@ -2,6 +2,11 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.1.5 (2026-12-21)
+
+- **piri keeps working when something it depends on fails.** If the base map can't load (offline, blocked or the provider is down), cables, sites and search now load on a plain background with a note, instead of waiting forever. If the browser has no WebGL, the menu says why the map can't start. A blocked or unreadable saved theme opens Day.
+- **Cleaner shared links.** Link values that can't be used, like a country or network number that isn't valid, are dropped from the address. The search box accepts up to 200 characters.
+
 ## v1.1.4 (2026-12-20)
 
 - **piri opens in Day and Flat.** New visitors now see the light theme and the flat map, sized so the whole world fits across the window. Your own choice of Day or Night, and of view, still wins once you have made one.
