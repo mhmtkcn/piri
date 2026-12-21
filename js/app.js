@@ -39,9 +39,9 @@
   window.PiriLink=link$;
   // Read once at start-up: filter setup clears the selection (and its link) before restore runs.
   const initialLink=new URLSearchParams(location.search),initialHash=location.hash.replace('#','');
-  let theme = 'night';
+  let theme = 'day';
   try { theme = localStorage.getItem('piri-theme') || 'day'; } catch {}
-  if (!['day','night'].includes(theme)) theme='night';
+  if (!['day','night'].includes(theme)) theme='day';
   const themeURL = t => 'https://tiles.openfreemap.org/styles/'+(t==='day'?'positron':'dark');
   // Repaint the infrastructure layers after a theme switch; they keep their paint when the basemap changes.
   function applyMapTheme(){
@@ -55,7 +55,12 @@
   }
   function reflectTheme(){document.documentElement.dataset.theme=theme;for(const t of ['day','night'])$(t).setAttribute('aria-pressed',String(t===theme));}
   reflectTheme();
-  const map = new maplibregl.Map({
+  // Without WebGL there is no map; say why instead of leaving "Loading infrastructure…" up.
+  const webgl=(()=>{try{const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'))}catch{return false}})();
+  const noMap=()=>window.PiriMenu?.error("The map can't start: this browser has WebGL turned off or doesn't support it. Turn on hardware acceleration or try another browser.");
+  if(!webgl){noMap();return}
+  let map;
+  try{map = new maplibregl.Map({
     container: 'map',
     style: themeURL(theme),
     center: [10, 30],
@@ -65,7 +70,19 @@
     maxTileCacheSize: window.PiriRuntime.settings.tileCache,
     pixelRatio: window.PiriRuntime.settings.pixelRatio,
     fadeDuration: window.PiriRuntime.settings.fadeDuration,
-  });
+  })}catch(e){console.error(e);noMap();return}
+  // If the base map can't load (OpenFreeMap down, blocked or offline), draw the infrastructure on a plain background.
+  let basemapLost=false;
+  const plainStyle=()=>({version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':theme==='day'?'#e9eef3':'#0e1a28'}}]});
+  function loseBasemap(){
+    if(basemapLost||map.isStyleLoaded())return;
+    basemapLost=true;clearTimeout(basemapTimer);console.warn('Base map unavailable; using a plain background');
+    map.setStyle(plainStyle());
+    const n=$('basemap-note');n.textContent="The base map didn't load, so countries and coastlines are missing. Cables, sites and search still work. Refresh to try again.";n.hidden=false;
+  }
+  const basemapTimer=setTimeout(loseBasemap,20000);
+  map.once('style.load',()=>clearTimeout(basemapTimer));
+  map.on('error',e=>{const u=e?.error?.url||e?.error?.message||'';if(!map.isStyleLoaded()&&/\/styles\//.test(u))loseBasemap()});
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
   // Wide enough that "1000 km" fits inside the bar at the menu's text size.
   map.addControl(new maplibregl.ScaleControl({ maxWidth: 140 }), 'bottom-right');
@@ -274,6 +291,7 @@
     const sel=/^(cable|landing|fac|ix|fibre):(.+)$/.exec(get('sel')||'');
     if(sel){const f=byKey.get(sel[1]+':'+sel[2]);if(f)select(sel[1],f.properties.id,!kept)}
     if(get('sel')&&!selected)link$.set({sel:null});
+    for(const [k,ok] of [['asn',/^\d+$/],['org',/^\d+$/],['country',/^[A-Z]{2}$/]])if(get(k)!==null&&!ok.test(get(k)))link$.set({[k]:null});
   }
   async function copyLink(button){
     const url=location.href,label=button.textContent;
@@ -600,6 +618,7 @@
     updateList();announceReady=true;
   }
   // One polite status region for changes that happen away from the control the user is on.
+  function announceNow(text){const el=$('announce');el.textContent='';requestAnimationFrame(()=>{el.textContent=text})}
   function announce(text){if(!announceReady)return;const el=$('announce');el.textContent='';requestAnimationFrame(()=>{el.textContent=text})}
 
   /* ---------- search ---------- */
@@ -795,7 +814,7 @@
     document.querySelectorAll('[data-fac-preset]').forEach(b=>b.onclick=()=>{for(const k of facFields)$(k).value='';$('fac-area').checked=false;const v=b.dataset.facPreset;$(v==='review'?'fac-confidence':'fac-status').value=v;filterFacilities()});
     map.on('moveend',()=>{if($('fac-area').checked)filterFacilities()});filterCables();filterFacilities();
   }
-  function setupThemes(){let busy=false;for(const t of ['day','night'])$(t).onclick=async()=>{if(busy||theme===t)return;busy=true;for(const x of ['day','night'])$(x).disabled=true;try{const next=await fetchJSON(themeURL(t)),prev=map.getStyle(),names=new Set(['cables','landing','facilities','ixps','fibre','ix-links','intelligence-focus','population']);map.setStyle({...next,...(prev.projection?{projection:prev.projection}:{}),sources:{...next.sources,...Object.fromEntries(Object.entries(prev.sources).filter(([k])=>names.has(k)))},layers:[...next.layers,...prev.layers.filter(l=>names.has(l.source))]},{diff:false});theme=t;reflectTheme();const repaint=()=>{try{applyMapTheme()}catch(e){console.error(e)}};if(map.isStyleLoaded())repaint();map.once('style.load',repaint);map.once('idle',repaint);try{localStorage.setItem('piri-theme',t)}catch{}}catch(e){console.error('Theme switch failed',e)}finally{busy=false;for(const x of ['day','night'])$(x).disabled=false}};}
+  function setupThemes(){let busy=false;for(const t of ['day','night'])$(t).onclick=async()=>{if(busy||theme===t)return;busy=true;for(const x of ['day','night'])$(x).disabled=true;try{const next=await fetchJSON(themeURL(t)),prev=map.getStyle(),names=new Set(['cables','landing','facilities','ixps','fibre','ix-links','intelligence-focus','population']);map.setStyle({...next,...(prev.projection?{projection:prev.projection}:{}),sources:{...next.sources,...Object.fromEntries(Object.entries(prev.sources).filter(([k])=>names.has(k)))},layers:[...next.layers,...prev.layers.filter(l=>names.has(l.source))]},{diff:false});theme=t;reflectTheme();const repaint=()=>{try{applyMapTheme()}catch(e){console.error(e)}};if(map.isStyleLoaded())repaint();map.once('style.load',repaint);map.once('idle',repaint);try{localStorage.setItem('piri-theme',t)}catch{}}catch(e){console.error('Theme switch failed',e);if(basemapLost){theme=t;reflectTheme();if(map.getLayer('background'))map.setPaintProperty('background','background-color',plainStyle().layers[0].paint['background-color']);applyMapTheme();try{localStorage.setItem('piri-theme',t)}catch{}}else announceNow("Couldn't load the "+(t==='day'?'Day':'Night')+' base map. Check your connection and try again.')}finally{busy=false;for(const x of ['day','night'])$(x).disabled=false}};}
   fetchJSON('build.json').then(b=>{$('version').textContent='v'+b.version+(b.commit?' · '+b.commit.slice(0,7):'');$('build-date').textContent='Built '+b.built_at.slice(0,10)+' UTC';$('build-date').title=b.built_at}).catch(()=>{});
 
   window.addEventListener('pagehide',()=>{cancelSearch();searchClient?.stop()});

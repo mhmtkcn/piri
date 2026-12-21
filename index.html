@@ -47,11 +47,11 @@
     </header>
 
     <div class="search">
-      <input id="q" type="search" placeholder="Search cables, ASNs, companies…  ( / )" autocomplete="off" aria-label="Search infrastructure" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="results">
+      <input id="q" type="search" maxlength="200" placeholder="Search cables, ASNs, companies…  ( / )" autocomplete="off" aria-label="Search infrastructure" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="results">
       <ul id="results" role="listbox" aria-label="Search results" hidden></ul>
     </div>
     <button id="ni-open" type="button" class="ni-entry">Explore networks, companies &amp; countries</button>
-    <p id="map-ready" role="status" class="world-note">Loading infrastructure…</p><p id="world-health" class="world-note" role="status" aria-live="polite" hidden></p>
+    <p id="map-ready" role="status" class="world-note">Loading infrastructure…</p><p id="world-health" class="world-note" role="status" aria-live="polite" hidden></p><p id="basemap-note" class="world-note" role="status" aria-live="polite" hidden></p>
     </div>
     <div id="detail" hidden aria-label="Selected infrastructure"></div>
     <details id="section-infrastructure" class="filter-group panel-section" open><summary><h2 class="section-title">Infrastructure</h2></summary><fieldset id="layers">
