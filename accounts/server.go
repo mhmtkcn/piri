@@ -453,6 +453,10 @@ func (s *Server) password(w http.ResponseWriter, r *http.Request, raw []byte) {
 		return
 	}
 	err = s.store.Update(func(d *Data) error {
+		activeUser, activeKey, active := d.sessionUser(sessionToken(r), s.now())
+		if !active || activeUser != user || activeKey != key {
+			return inputError{http.StatusUnauthorized, "Sign in first."}
+		}
 		u, ok := d.Users[user]
 		if !ok || u.Hash != stored {
 			return inputError{http.StatusConflict, "The password changed meanwhile. Sign in again."}
