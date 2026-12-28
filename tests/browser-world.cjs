@@ -80,12 +80,30 @@ const server=http.createServer((req,res)=>{
   await page.evaluate(()=>{testMap.setProjection({type:'globe'});testMap.jumpTo({center:[25,10],zoom:2.69})});
   await page.waitForFunction(()=>{const n=Number(/([\d,]+) cables/.exec(document.getElementById('list-summary').textContent)?.[1]);return n>330&&n<370},{},{timeout:90000,polling:500});
 
-  // The list is made again when the map changes shape without moving, as it does while loading.
-  const summary=()=>page.locator('#list-summary').textContent(),globe=await summary();
-  await page.evaluate(()=>testMap.setProjection({type:'mercator'}));
-  await page.waitForFunction(t=>document.getElementById('list-summary').textContent!==t,globe,{timeout:60000,polling:500});
-  await page.evaluate(()=>testMap.setProjection({type:'globe'}));
-  await page.waitForFunction(t=>document.getElementById('list-summary').textContent===t,globe,{timeout:60000,polling:500});
+  // The list is made again when the map changes shape without moving. Tile loading can
+  // change counts for other layers, so do not require an identical aggregate string.
+  const summary=()=>page.locator('#list-summary').textContent();
+  const switchProjection=async(type,previous)=>{
+   await page.evaluate(type=>{
+    window.testListObserver?.disconnect();window.testListRefreshes=0;
+    window.testListObserver=new MutationObserver(()=>window.testListRefreshes++);
+    window.testListObserver.observe(document.getElementById('list-summary'),{childList:true,characterData:true,subtree:true});
+    testMap.setProjection({type});
+   },type);
+   try{
+    await page.waitForFunction(({type,previous})=>{
+     const current=document.getElementById('list-summary').textContent;
+     const count=Number(/([\\d,]+) cables/.exec(current)?.[1]?.replaceAll(',',''));
+     return testMap.getProjection()?.type===type&&window.testListRefreshes>0&&current!==previous&&
+      (type!=='globe'||(count>330&&count<370));
+    },{type,previous},{timeout:60000,polling:500});
+   }catch(e){
+    const state=await page.evaluate(()=>({projection:testMap.getProjection(),summary:document.getElementById('list-summary').textContent,refreshes:window.testListRefreshes}));
+    throw new Error('Projection list check failed: '+JSON.stringify({type,previous,state}),{cause:e});
+   }finally{await page.evaluate(()=>window.testListObserver?.disconnect())}
+  };
+  await switchProjection('mercator',await summary());
+  await switchProjection('globe',await summary());
 
   // Hazard dots: pointer cursor, no "null" depth, and the popup closes with its layer.
   await page.locator('[data-hazard="earthquake"]').check();
