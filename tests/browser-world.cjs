@@ -93,7 +93,7 @@ const server=http.createServer((req,res)=>{
    try{
     await page.waitForFunction(({type,previous})=>{
      const current=document.getElementById('list-summary').textContent;
-     const count=Number(/([\\d,]+) cables/.exec(current)?.[1]?.replaceAll(',',''));
+     const count=Number(/([0-9,]+) cables/.exec(current)?.[1]?.replaceAll(',',''));
      return testMap.getProjection()?.type===type&&window.testListRefreshes>0&&current!==previous&&
       (type!=='globe'||(count>330&&count<370));
     },{type,previous},{timeout:60000,polling:500});
