@@ -2,6 +2,11 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.1.7 (2027-01-01)
+
+- **Updates reach the map within minutes.** New code now goes live by itself shortly after its checks pass on GitHub, instead of waiting for one of two daily updates. If the new version doesn't work on the live site, the previous one is put back. Builds also run in a more restricted account on the server.
+- **Corrected docs.** The machine-readable summary said earthquakes and natural events reach the map twice a day. It's every 30 minutes, as it has been since v1.0.9.
+
 ## v1.1.6 (2027-01-01)
 
 - **The map views work with Population density on.** With that layer ticked, Globe, Perspective, Earth imagery, Terrain and 3D city could do nothing when clicked. The population data has no map tile where nobody lives, such as the Arctic, and the map kept waiting for those tiles. Empty areas now load as empty, and the view buttons no longer wait for every tile to arrive. Earthquakes, natural events and satellites used the same wait, so they are fixed too.
