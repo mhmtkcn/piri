@@ -2,6 +2,10 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.1.6 (2027-01-01)
+
+- **The map views work with Population density on.** With that layer ticked, Globe, Perspective, Earth imagery, Terrain and 3D city could do nothing when clicked. The population data has no map tile where nobody lives, such as the Arctic, and the map kept waiting for those tiles. Empty areas now load as empty, and the view buttons no longer wait for every tile to arrive. Earthquakes, natural events and satellites used the same wait, so they are fixed too.
+
 ## v1.1.5 (2026-12-21)
 
 - **piri keeps working when something it depends on fails.** If the base map can't load (offline, blocked or the provider is down), cables, sites and search now load on a plain background with a note, instead of waiting forever. If the browser has no WebGL, the menu says why the map can't start. A blocked or unreadable saved theme opens Day.
