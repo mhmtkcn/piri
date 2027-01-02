@@ -289,10 +289,14 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius
 #detail a[data-go]{display:inline-block;padding:3px 0}
 @media (pointer:coarse){#detail a[data-go]{padding:10px 0}}
 /* Phone sheet: a handle to raise or lower it; selections open it low so the map stays in view. */
-.sheet-handle{display:none}
+.sheet-bar,.sheet-handle{display:none}
 @media(max-width:700px){
- .sheet-handle{display:flex;justify-content:center;align-items:center;position:sticky;top:-10px;z-index:6;margin:-10px -10px 0;height:28px;min-height:28px;border:0;background:var(--bg);cursor:pointer;flex:none}
+ .sheet-bar{display:flex;align-items:center;position:sticky;top:-10px;z-index:6;margin:-10px -10px 0;padding:0 6px 0 12px;height:44px;background:var(--bg);flex:none}
+ .sheet-brand{display:flex;align-items:center;gap:6px;font-weight:700;font-size:0.875rem;color:var(--text);min-width:64px}
+ .sheet-brand img{border-radius:4px}
+ .sheet-handle{display:flex;flex:1;justify-content:center;align-items:center;height:44px;min-height:44px;border:0;background:none;cursor:pointer}
  .sheet-handle span{width:40px;height:4px;border-radius:2px;background:var(--muted)}
+ .sheet-search{display:flex;align-items:center;justify-content:center;width:44px;height:44px;min-height:44px;border:0;background:none;color:var(--text);cursor:pointer;font-size:1.25rem}
  :root.sheet-peek #panel{max-height:36vh;max-height:36dvh}
  :root.sheet-peek:not(.menu-collapsed) .maplibregl-ctrl-bottom-left,:root.sheet-peek:not(.menu-collapsed) .maplibregl-ctrl-bottom-right{bottom:calc(36vh + 12px);bottom:calc(36dvh + 12px)}
  /* The footprint name gets its own row so it is never cut short. */
@@ -313,3 +317,47 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius
 #panel p,#panel dd,.about p{text-wrap:pretty}
 /* The layer list sits inset from its section's edges. */
 #section-infrastructure #layers{padding:2px 0}
+
+/* Results use the height the window has. */
+#results{max-height:min(calc(100vh - 190px),640px);max-height:min(calc(100dvh - 190px),640px)}
+/* Chosen options in a group are filled, not just tinted, so the current choice is obvious. */
+.theme-switch button[aria-pressed=true],#world-views button[aria-pressed=true],#list-tabs button[aria-pressed=true],.segmented button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+/* Tabs are one joined control. */
+.segmented{gap:0}
+.segmented button{border-radius:0;margin-left:-1px}
+.segmented button:first-child{border-radius:7px 0 0 7px;margin-left:0}
+.segmented button:last-child{border-radius:0 7px 7px 0}
+.segmented button:focus-visible{position:relative;z-index:1}
+/* Profile lists: plain rows; the panel does the scrolling, with the pager after the list. */
+.ni-list{max-height:none;overflow:visible;gap:0}
+.ni-list button{border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:none!important;padding:9px 10px!important;font-size:0.8125rem!important}
+.ni-list button:hover,.ni-list button:focus-visible{background:var(--hover)!important}
+.ni-pager{margin-top:6px}
+.ni-picker{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+#ni-profile:empty+#ni-list-controls+#ni-list+.ni-pager+.ni-picker{border-top:0;margin-top:0;padding-top:0}
+/* Card actions line up: the source link is as tall as the buttons. */
+#detail .detail-actions a{display:inline-flex;align-items:center}
+#detail .detail-actions{align-items:stretch}
+/* Legend: cables have many colours. */
+.sw-cable{background:linear-gradient(90deg,#2fd3c6 0 25%,#b56aee 25% 50%,#f472b6 50% 75%,#3185e6 75%)}
+/* Footer: version and Changelog stay on one line. */
+.nowrap-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* The side panel sits on the page itself; only its sections are boxed. */
+#panel{border-color:transparent}
+/* Broken-link note can be dismissed. */
+.link-note{display:flex;gap:8px;align-items:flex-start}
+.link-note-close{flex:none;margin-left:auto;border:0;background:none;color:var(--muted);cursor:pointer;padding:2px;min-width:28px;min-height:28px}
+@media (pointer:coarse){.link-note-close{min-width:44px;min-height:44px}}
+/* Shortcuts dialog reuses the account dialog's frame. */
+#shortcuts{width:min(360px,calc(100vw - 32px));padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text)}
+#shortcuts::backdrop{background:#0006}
+.shortcut-list{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:8px 0 0;font-size:0.875rem}
+.shortcut-list dt{margin:0}.shortcut-list dd{margin:0;color:var(--muted)}
+kbd{display:inline-block;min-width:24px;padding:2px 6px;border:1px solid var(--control-border);border-radius:5px;background:var(--input);font:600 0.8125rem/1.3 ui-monospace,monospace;text-align:center}
+/* Map controls follow the theme and are big enough to tap. */
+:root:not([data-theme=day]) .maplibregl-ctrl-group{background:var(--input)}
+:root:not([data-theme=day]) .maplibregl-ctrl-group button+button{border-top-color:var(--line)}
+:root:not([data-theme=day]) .maplibregl-ctrl-icon{filter:invert(1) hue-rotate(180deg)}
+:root:not([data-theme=day]) .maplibregl-ctrl-scale{background:var(--panel);color:var(--text);border-color:var(--text)}
+:root:not([data-theme=day]) .maplibregl-ctrl-attrib-button{filter:invert(1) hue-rotate(180deg)}
+@media (pointer:coarse){.maplibregl-ctrl-group button{width:44px;height:44px}.maplibregl-ctrl-attrib-button{width:44px!important;height:44px!important;background-repeat:no-repeat!important;background-position:center!important}}

@@ -28,7 +28,7 @@ Success: a visitor finds the infrastructure, network or country they came for wi
 - Used on desktop at work beside other tools (PeeringDB, looking-glass and BGP tools, operator documentation), and on phones when a link is shared.
 - Deep links are a core workflow: `?sel=cable:2africa`, `?asn=7195`, `?country=BR`.
 - Day and night base maps, chosen by the visitor (new visitors start in Day), and several views: flat (default), globe, perspective, Earth imagery, terrain and 3D city.
-- Keyboard use matters: `/` focuses search and Escape dismisses results or the menu.
+- Keyboard use matters: `/` focuses search, Escape dismisses results or the menu, and `z`, `c`, `t` and `?` zoom, copy a link, switch theme and list the shortcuts.
 
 ## Capabilities and Constraints
 

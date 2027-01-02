@@ -59,7 +59,7 @@ const server=http.createServer((req,res)=>{
   await page.waitForFunction(n=>testMap.queryRenderedFeatures({layers:['cables-country-hl']}).length<n,all,{timeout:30000,polling:300});
   await page.locator('#clear-cable').click();
   await page.waitForFunction(n=>testMap.queryRenderedFeatures({layers:['cables-country-hl']}).length>=n,all,{timeout:30000,polling:300});
-  await page.locator('#ni-clear').click();
+  await page.locator('#ni-focus-clear').click();
 
   // Names, not codes.
   const countries=await page.locator('#fac-country option').allInnerTexts();

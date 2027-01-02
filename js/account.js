@@ -41,7 +41,11 @@
  const values=form=>Object.fromEntries(new FormData(form).entries());
 
  async function submit(form,fn){
-  if(!form.reportValidity())return;
+  // Say what's missing in the form's own message line (read out by screen readers), not in a browser bubble.
+  for(const f of form.elements)f.removeAttribute?.('aria-invalid');
+  const bad=[...form.elements].find(f=>f.willValidate&&!f.checkValidity());
+  if(bad){bad.setAttribute('aria-invalid','true');const name=bad.closest('label')?.firstChild?.textContent?.trim()||'This field';
+   form.querySelector('.acct-msg').textContent=name+': '+(bad.validity.valueMissing?'please fill this in.':bad.validationMessage);bad.focus();return}
   const v=values(form); // read before disabling: disabled fields are left out of FormData
   busy(form,true);
   try{await fn(v)}finally{busy(form,false)}

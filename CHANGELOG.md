@@ -2,6 +2,20 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.3.0 (2027-01-02)
+
+- **Highlights no longer get in the way.** After looking at a country or network, picking something unrelated used to leave that highlight on and grey out what you just picked. Now the highlight clears when you pick something outside it. Markers outside a highlight keep their shapes, and a selected data center has a clearer ring.
+- **Network links open on the profile.** On a phone, a shared link to a network now shows its profile at the top of the menu, with the country picker below. The menu's top bar shows the piri name, a handle and a search button. Zoom to keeps the whole footprint clear of the bar at the top.
+- **Search puts companies first when the name matches.** Typing "Equinix" lists the company and its networks right after countries, instead of near the bottom. Results use the window's height, and the "all networks and companies" row only shows when there are some.
+- **Fewer repeated buttons.** Zoom to and Clear now live in the footprint bar only, and the "Explore networks, companies & countries" button is gone (search does the same). Network profiles open on their data centers instead of a list of one network.
+- **Tidier lists and tabs.** Lists in profiles are plain rows that scroll with the menu, with Previous and Next below them, shown only when there is more than one page. Tabs look like one control, and the chosen one is filled in.
+- **Calmer map.** Turning on satellites no longer buries the map at world zoom: dots are smaller and fainter until you zoom in. Landing stations are smaller at world zoom. Picking a cable fades the others. The cable legend shows several colours, because each cable has its own.
+- **Map controls fit the theme and the finger.** Zoom buttons and the attribution follow Night, and are 44 pixels on touch screens.
+- **Keyboard shortcuts.** Press ? for the list: / search, z zoom to, c copy link, t switch Day and Night, Esc close. "Reset map" in the footer clears everything in one go.
+- **Kinder dead ends.** The page-not-found page has the piri logo, a Search the map button and example links. A note about a broken link can be closed, and opens matching search results. The account form says which field needs attention in its own words.
+- **Clearer words.** Country profiles say "Cables landing or listed here" and "Highlighted on the map", and say terrestrial fibre is mapped in Africa only instead of showing 0. Satellite filters say "Hardware type" and "Owner country". The search box drops its keyboard hint on touch screens, and the footer keeps the version and Changelog on one line.
+- **Sign-in fix.** Visitors who aren't signed in no longer cause an error in the browser console.
+
 ## v1.2.1 (2027-01-02)
 
 - **Buttons and boxes are easier to see.** The outlines of buttons, search boxes and menus were so faint they were hard to make out, in both Day and Night. They are now clearly visible, meeting the contrast accessibility guidelines ask for.

@@ -24,6 +24,8 @@ An open map of the internet's physical layer: data centers, subsea cables, terre
 
 Views: flat (the default), globe, tilted perspective, NASA Blue Marble imagery and Mapterhorn terrain, each with a day or night base map. Search covers every cable, internet exchange, data center (by name, operator, city or country), landing station, country, AS number and network or company, with results grouped by type.
 
+Keyboard: `/` search, `z` zoom to the selection or highlight, `c` copy a link, `t` switch Day and Night, `Esc` close, `?` list these. "Reset map" in the footer clears selections, highlights and extra layers.
+
 What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 
 ## How it works

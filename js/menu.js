@@ -11,6 +11,21 @@ function resize(){if(resizeQueued)return;resizeQueued=true;requestAnimationFrame
 const handle=$('sheet-handle');
 function setPeek(peek){document.documentElement.classList.toggle('sheet-peek',peek);handle.setAttribute('aria-expanded',String(!peek));handle.setAttribute('aria-label',peek?'Show more of the menu':'Show less of the menu');resize()}
 handle.onclick=()=>setPeek(!document.documentElement.classList.contains('sheet-peek'));
+// The sheet's search button works from any scroll position: raise the sheet and go to the search box.
+$('sheet-search').onclick=()=>{setPeek(false);panel.scrollTop=0;$('q').focus()};
+// Reset: drop everything in the address (selection, highlight, view position) and extra layers; theme and menu layout stay.
+$('map-reset').onclick=()=>{try{localStorage.removeItem('piri-population')}catch{}location.assign(location.pathname)};
+const help=$('shortcuts');
+function showHelp(){if(!help.open)help.showModal()}
+$('shortcuts-open').onclick=showHelp;
+help.querySelector('[data-close]').onclick=()=>help.close();
+help.addEventListener('click',e=>{if(e.target===help)help.close()});
+// Zoom and copy act on whatever is in focus: the footprint bar first, then the open card.
+function act(name){
+ const bar=$('ni-focus-bar');
+ if(!bar.hidden){(name==='zoom'?$('ni-focus-fit'):$('ni-focus-copy')).click();return}
+ const d=$('detail');if(!d.hidden)d.querySelector(name==='zoom'?'[data-act="zoom"]':'[data-act="copy"]')?.click();
+}
 function setOpen(open,focus=false,remember=true){
  panel.classList.toggle('collapsed',!open);document.documentElement.classList.toggle('menu-collapsed',!open);
  toggle.setAttribute('aria-expanded',String(open));toggle.hidden=open;
@@ -41,6 +56,11 @@ document.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented)return;
  const editing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable;
  if(e.key==='/'&&!editing){e.preventDefault();setOpen(true);$('q').focus()}
+ if(editing||document.querySelector('dialog[open]'))return;
+ if(e.key==='?'){e.preventDefault();showHelp()}
+ else if(e.key==='z')act('zoom');
+ else if(e.key==='c')act('copy');
+ else if(e.key==='t')$(document.documentElement.dataset.theme==='day'?'night':'day').click();
  if(e.key==='Escape'&&!editing&&!panel.classList.contains('collapsed'))setOpen(false,true);
 });
 restore();counts();
