@@ -31,7 +31,7 @@ const server=http.createServer((req,res)=>{
   await page.goto(url);await ready();
 
   // Infrastructure comes first in the menu.
-  assert.equal(await page.locator('#panel > details').first().getAttribute('id'),'section-infrastructure');
+  assert.equal(await page.locator('#panel > details').first().getAttribute('id'),'section-incidents');
 
   // Selecting a cable writes a link; the card has actions and linked landing stations.
   await page.locator('#q').fill('2Africa');await page.locator('#q').press('Enter');

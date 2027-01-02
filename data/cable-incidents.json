@@ -1,0 +1,365 @@
+{
+ "schema": 1,
+ "checked_at": "2027-01-02T11:55:08Z",
+ "credit": "Submarine Cable Status",
+ "credit_url": "https://submarinecablestatus.com",
+ "license": "CC BY 4.0",
+ "incidents": [
+  {
+   "id": "2026-10-pipe-pacific-cable-1-ppc-1-10",
+   "state": "damaged",
+   "title": "PPC-1 break cuts Madang–Sydney path",
+   "cables": [
+    "pipe-pacific-cable-1-ppc-1"
+   ],
+   "since": "2026-10-06T00:00:00Z",
+   "updated": "2026-10-27T05:09:00Z",
+   "summary": "PNG DataCo says the PPC-1 cable path between Madang and Sydney is unavailable after a submarine cable break. Affected traffic is carried via Port Moresby on the Kumul Submarine Cable Network and the Coral Sea Cable System to Sydney. PNG DataCo and Vocus are assessing repair options at the current landing point and an alternative landing in the Kina Beach area, and whether the repair can be done while the cable ship is deployed for the Vanimo repair. No repair date has been given.",
+   "at": [
+    145.7848,
+    -5.2337
+   ],
+   "located": false,
+   "place": "",
+   "sources": 1,
+   "url": "https://submarinecablestatus.com/incidents/2026-10-pipe-pacific-cable-1-ppc-1-10",
+   "near": "Madang, Papua New Guinea"
+  },
+  {
+   "id": "2026-08-indigo-central-perth",
+   "state": "damaged",
+   "title": "INDIGO-Central fault off Perth",
+   "cables": [
+    "indigo-central"
+   ],
+   "since": "2026-08-08T00:00:00Z",
+   "updated": "2026-08-08T00:00:00Z",
+   "summary": "INDIGO-Central, which links Perth and Sydney, suffered a shunt fault in early August inside the Perth Submarine Cable Protection Zone, alongside INDIGO-West. The sources we reviewed do not report a restoration date for INDIGO-Central.",
+   "at": [
+    115.47,
+    -32.19
+   ],
+   "located": true,
+   "place": "Inside the Perth Submarine Cable Protection Zone. The exact position has not been published; the marker is placed on the published route off Perth.",
+   "sources": 3,
+   "url": "https://submarinecablestatus.com/incidents/2026-08-indigo-central-perth",
+   "radius_m": 40000
+  },
+  {
+   "id": "2026-11-taiwan-penghu-kinmen-matsu-no-2-tpkm2-18",
+   "state": "planned",
+   "title": "TK2 cable break 104 km off Jinhu, Kinmen",
+   "cables": [
+    "taiwan-penghu-kinmen-matsu-no-2-tpkm2"
+   ],
+   "since": "2026-11-01T00:00:00Z",
+   "updated": "2026-12-29T02:12:00Z",
+   "summary": "Taiwan's Ministry of Digital Affairs says the Taiwan to Kinmen No. 2 (TK2) cable broke about 104.15 km from Jinhu, Kinmen, on 1 November 2026. Repair is expected by 29 January 2027, depending on repair ship scheduling and sea conditions. Traffic is rerouted over the Penghu to Kinmen No. 3 and Taiwan to Penghu No. 3 cables.",
+   "at": [
+    119.46,
+    24.36
+   ],
+   "located": true,
+   "place": "About 104.15 km from Jinhu, Kinmen (MODA)",
+   "sources": 2,
+   "url": "https://submarinecablestatus.com/incidents/2026-11-taiwan-penghu-kinmen-matsu-no-2-tpkm2-18",
+   "radius_m": 15000,
+   "etr_to": "2027-01-29"
+  },
+  {
+   "id": "2026-10-southeast-asia-japan-cable-2-sjc2-13",
+   "state": "planned",
+   "title": "SJC2 cut near Hong Kong",
+   "cables": [
+    "southeast-asia-japan-cable-2-sjc2"
+   ],
+   "since": "2026-10-16T00:00:00Z",
+   "updated": "2026-12-30T10:37:12Z",
+   "summary": "Taiwan's Ministry of Digital Affairs says SJC2 was cut about 109 km from Chung Hom Kok, Hong Kong, on 16 October 2026. Repair is scheduled to finish by 28 February 2027, depending on repair ship scheduling and sea conditions. Traffic is rerouted over APG.",
+   "at": [
+    114.27,
+    21.24
+   ],
+   "located": true,
+   "place": "About 109 km from Chung Hom Kok, Hong Kong (MODA)",
+   "sources": 2,
+   "url": "https://submarinecablestatus.com/incidents/2026-10-southeast-asia-japan-cable-2-sjc2-13",
+   "radius_m": 20000,
+   "etr_to": "2027-02-28"
+  },
+  {
+   "id": "2026-10-taiwan-penghu-kinmen-matsu-no-2-tpkm2-16",
+   "state": "planned",
+   "title": "TDM2 cable break 45.3 km off Dongyin, Matsu",
+   "cables": [
+    "taiwan-penghu-kinmen-matsu-no-2-tpkm2"
+   ],
+   "since": "2026-10-06T00:00:00Z",
+   "updated": "2026-10-06T00:00:00Z",
+   "summary": "Taiwan's Ministry of Digital Affairs (MODA) reported a cable break on the Taiwan–Matsu No. 2 (TDM2) submarine cable on 6 October 2026, approximately 45.3 km from Dongyin, Matsu. The Taiwan–Matsu No. 3 (TM3) submarine cable is listed as the alternative route. MODA's estimated restoration date is 29 January 2027. The estimate is subject to submarine cable repair vessel scheduling and sea conditions.",
+   "at": [
+    120.493,
+    26.3673
+   ],
+   "located": false,
+   "place": "",
+   "sources": 1,
+   "url": "https://submarinecablestatus.com/incidents/2026-10-taiwan-penghu-kinmen-matsu-no-2-tpkm2-16",
+   "near": "Dongyin, Taiwan",
+   "etr_to": "2027-01-29"
+  },
+  {
+   "id": "2026-10-trans-pacific-express-tpe-cable-system-12",
+   "state": "planned",
+   "title": "TPE Cable Break Near Tamsui, Taiwan",
+   "cables": [
+    "trans-pacific-express-tpe-cable-system"
+   ],
+   "since": "2026-10-03T00:00:00Z",
+   "updated": "2026-12-30T10:37:12Z",
+   "summary": "The Taiwan Ministry of Digital Affairs reported a cable break on the Trans-Pacific Express (TPE) submarine cable on 3 October 2026, approximately 1.6 km from Tamsui Shalun, Taiwan. APG and NCP are listed as alternative routes. Chunghwa Telecom confirmed a core-line fault and reported that traffic had been rerouted to other international cables. During repairs, connections to China may experience slight peak-hour latency. The estimated restoration date is 2 February 2027. The exact fault coordinates and repair vessel have not been published.",
+   "at": [
+    121.4626,
+    25.1814
+   ],
+   "located": false,
+   "place": "",
+   "sources": 2,
+   "url": "https://submarinecablestatus.com/incidents/2026-10-trans-pacific-express-tpe-cable-system-12",
+   "near": "Tanshui, Taiwan",
+   "etr_to": "2027-02-02"
+  },
+  {
+   "id": "2026-07-taiwan-penghu-kinmen-matsu-no-2-tpkm2-22",
+   "state": "planned",
+   "title": "TDM2 partial core damage 15 km off Dongyin, Matsu",
+   "cables": [
+    "taiwan-penghu-kinmen-matsu-no-2-tpkm2"
+   ],
+   "since": "2026-07-26T00:00:00Z",
+   "updated": "2026-07-26T00:00:00Z",
+   "summary": "Taiwan's Ministry of Digital Affairs says the Taiwan to Matsu No. 2 (TDM2) cable has partial core damage about 15.13 km from Dongyin, Matsu, dated 26 July 2026. Repair is expected by 29 January 2027, depending on repair ship scheduling and sea conditions. Traffic can use the Taiwan to Matsu No. 3 (TM3) cable.",
+   "at": [
+    120.493,
+    26.3673
+   ],
+   "located": false,
+   "place": "",
+   "sources": 1,
+   "url": "https://submarinecablestatus.com/incidents/2026-07-taiwan-penghu-kinmen-matsu-no-2-tpkm2-22",
+   "near": "Dongyin, Taiwan",
+   "etr_to": "2027-01-29"
+  },
+  {
+   "id": "2026-05-taiwan-penghu-kinmen-matsu-no-3-tpkm3-19",
+   "state": "planned",
+   "title": "TM3 partial core damage 0.6 km off Nangan, Matsu",
+   "cables": [
+    "taiwan-penghu-kinmen-matsu-no-3-tpkm3"
+   ],
+   "since": "2026-06-05T00:00:00Z",
+   "updated": "2026-12-23T03:13:53Z",
+   "summary": "Taiwan's Ministry of Digital Affairs says the Taiwan to Matsu No. 3 (TM3) cable has partial core damage about 0.6 km from Nangan, Matsu, found on 5 June 2026. Repair is expected by 21 December 2027, depending on repair-ship scheduling and sea conditions. Traffic can use the Taiwan to Matsu No. 1 (TM1) cable.",
+   "at": [
+    119.94,
+    26.15
+   ],
+   "located": true,
+   "place": "About 0.6 km from Nangan, Matsu (MODA)",
+   "sources": 2,
+   "url": "https://submarinecablestatus.com/incidents/2026-05-taiwan-penghu-kinmen-matsu-no-3-tpkm3-19",
+   "radius_m": 2000,
+   "etr_to": "2027-12-21"
+  },
+  {
+   "id": "2026-05-asia-pacific-gateway-apg-14",
+   "state": "planned",
+   "title": "APG cut off Kuantan, Malaysia",
+   "cables": [
+    "asia-pacific-gateway-apg"
+   ],
+   "since": "2026-05-20T00:00:00Z",
+   "updated": "2026-12-20T00:15:58Z",
+   "summary": "Taiwan's Ministry of Digital Affairs says APG was cut about 65 km from Kuantan, Malaysia, on 20 May 2026. Repair is scheduled to finish by 29 January 2027, depending on repair-ship scheduling and sea conditions. Traffic is rerouted over APCN-2 and SJC2.",
+   "at": [
+    103.94,
+    3.94
+   ],
+   "located": true,
+   "place": "About 65 km from Kuantan, Malaysia (MODA)",
+   "sources": 1,
+   "url": "https://submarinecablestatus.com/incidents/2026-05-asia-pacific-gateway-apg-14",
+   "radius_m": 20000,
+   "etr_to": "2027-01-29"
+  },
+  {
+   "id": "2025-10-taiwan-penghu-kinmen-matsu-no-2-tpkm2-1",
+   "state": "planned",
+   "title": "TDM2 partial core damage 180 km off Tamsui, Taiwan",
+   "cables": [
+    "taiwan-penghu-kinmen-matsu-no-2-tpkm2"
+   ],
+   "since": "2025-10-07T00:00:00Z",
+   "updated": "2025-10-07T00:00:00Z",
+   "summary": "Taiwan's Ministry of Digital Affairs says the Taiwan to Matsu No. 2 (TDM2) cable has partial core damage about 180 km from Tamsui, Taiwan, dated 7 October 2025. Repair is expected by 29 January 2027, depending on repair ship scheduling and sea conditions. Traffic can use the Taiwan to Matsu No. 3 (TM3) cable.",
+   "at": [
+    121.4626,
+    25.1814
+   ],
+   "located": false,
+   "place": "",
+   "sources": 1,
+   "url": "https://submarinecablestatus.com/incidents/2025-10-taiwan-penghu-kinmen-matsu-no-2-tpkm2-1",
+   "near": "Tanshui, Taiwan",
+   "etr_to": "2027-01-29"
+  },
+  {
+   "id": "2026-12-south-american-crossing-sac-21",
+   "state": "likely_fixed",
+   "title": "SAC fault near St Croix, repair under way",
+   "cables": [
+    "south-american-crossing-sac"
+   ],
+   "since": "2026-12-04T23:24:00Z",
+   "updated": "2026-12-21T11:51:02Z",
+   "summary": "The US Coast Guard reports that Global Marine has been contracted for an emergency repair on a cable segment off St Croix, US Virgin Islands, using the cable ship Wave Sentinel. Work was due to start on 6 December 2026 and to take about 7 to 10 days, depending on weather. A navigational warning places the ship at 17-57.67N 064-34.14W, with a wide berth requested. The operator calls the segment PAC segment 9. On this map it is the Panama to St Croix leg of SAC. No completion date has been announced.",
+   "at": [
+    -64.569,
+    17.961
+   ],
+   "located": true,
+   "place": "Repair works on site in St Croix, cable ship in 17-57.67N 064-34.14W",
+   "sources": 1,
+   "url": "https://submarinecablestatus.com/incidents/2026-12-south-american-crossing-sac-21",
+   "radius_m": 1000,
+   "etr_from": "2026-12-13",
+   "etr_to": "2026-12-16"
+  },
+  {
+   "id": "2026-10-trans-pacific-express-tpe-cable-system-17",
+   "state": "fixed",
+   "title": "TPE cable break 559 km off Qingdao, China",
+   "cables": [
+    "trans-pacific-express-tpe-cable-system"
+   ],
+   "since": "2026-10-30T00:00:00Z",
+   "updated": "2026-12-23T03:13:53Z",
+   "summary": "Taiwan's Ministry of Digital Affairs says the Trans-Pacific Express (TPE) cable broke about 559 km from Qingdao, China, on 30 October 2026. Repair is expected by 31 December 2026, depending on repair-ship scheduling and sea conditions. Traffic is rerouted over APG, NCP and APCN-2.",
+   "at": [
+    120.3426,
+    36.0871
+   ],
+   "located": false,
+   "place": "",
+   "sources": 2,
+   "url": "https://submarinecablestatus.com/incidents/2026-10-trans-pacific-express-tpe-cable-system-17",
+   "near": "Qingdao, China",
+   "fixed": "2026-12-14T00:00:00Z"
+  },
+  {
+   "id": "2026-09-asc-anyer-singapore",
+   "state": "fixed",
+   "title": "Australia Singapore Cable break in Indonesian waters",
+   "cables": [
+    "australia-singapore-cable-asc"
+   ],
+   "since": "2026-09-04T00:00:00Z",
+   "updated": "2026-11-11T20:28:21Z",
+   "summary": "Vocus, the cable's owner, reported a break on the Australia Singapore Cable between Anyer (Indonesia) and Singapore on 4 September. Vocus says the fault is in Indonesian waters, about 615 km from the Singapore landing station, and expects repairs to be completed on 4 November, after INDIGO-West is restored.",
+   "at": [
+    106.91,
+    -2.65
+   ],
+   "located": true,
+   "place": "Indonesian waters, about 615 km from the Singapore landing station. The marker is placed 615 km along the published route from Singapore; the exact position has not been published.",
+   "sources": 9,
+   "url": "https://submarinecablestatus.com/incidents/2026-09-asc-anyer-singapore",
+   "radius_m": 75000,
+   "fixed": "2026-11-11T20:28:21Z"
+  },
+  {
+   "id": "2026-08-tata-tgn-intra-asia-tgn-ia-9",
+   "state": "fixed",
+   "title": "TGN-IA fault (segment S1)",
+   "cables": [
+    "tata-tgn-intra-asia-tgn-ia"
+   ],
+   "since": "2026-08-28T00:00:00Z",
+   "updated": "2026-11-20T04:53:56Z",
+   "summary": "TGN-IA, one of the cables carrying Vietnam's international internet traffic, was reported damaged in late August 2026, one of four cable faults affecting Vietnam at the time. Malaysia's Marine Department says repair works on segment S1 in Johor waters will run from 27 September to 15 November 2026, using the cable ship Peter Faber.",
+   "at": [
+    104.135,
+    1.279
+   ],
+   "located": true,
+   "place": "Repair area off Johor, Malaysia",
+   "sources": 3,
+   "url": "https://submarinecablestatus.com/incidents/2026-08-tata-tgn-intra-asia-tgn-ia-9",
+   "radius_m": 2000,
+   "fixed": "2026-11-20T04:53:56Z"
+  },
+  {
+   "id": "2026-08-eac-c2c-15",
+   "state": "fixed",
+   "title": "EAC1 fibre damage east of Taiwan",
+   "cables": [
+    "eac-c2c"
+   ],
+   "since": "2026-08-27T00:00:00Z",
+   "updated": "2026-12-13T21:10:20Z",
+   "summary": "Taiwan's Ministry of Digital Affairs says some fibres on EAC1 were damaged about 567 km from Bali (Pa Li), New Taipei, on 27 August 2026. Repair is expected by 15 November 2026. Traffic is rerouted over other EAC1 routes.",
+   "at": [
+    126.42,
+    25.95
+   ],
+   "located": true,
+   "place": "About 567 km from Bali (Pa Li), New Taipei (MODA)",
+   "sources": 3,
+   "url": "https://submarinecablestatus.com/incidents/2026-08-eac-c2c-15",
+   "radius_m": 75000,
+   "fixed": "2026-12-13T21:10:20Z"
+  },
+  {
+   "id": "2026-08-kumul-domestic-submarine-cable-system-6",
+   "state": "fixed",
+   "title": "Kumul cable fault on the Vanimo branch",
+   "cables": [
+    "kumul-domestic-submarine-cable-system"
+   ],
+   "since": "2026-08-25T00:00:00Z",
+   "updated": "2026-11-04T18:27:15Z",
+   "summary": "PNG DataCo confirms a fault on the cable serving Vanimo, first detected on 25 August 2026. Point-to-point, IEPL and wholesale internet services in Sandaun Province are affected. It has engaged a cable repair ship and staged spare cable, with a target restoration date of 23 October 2026, depending on permits, ship movements, weather and the cable's condition.",
+   "at": [
+    141.2998,
+    -2.6897
+   ],
+   "located": false,
+   "place": "",
+   "sources": 2,
+   "url": "https://submarinecablestatus.com/incidents/2026-08-kumul-domestic-submarine-cable-system-6",
+   "near": "Vanimo, Papua New Guinea",
+   "fixed": "2026-11-04T18:27:15Z"
+  },
+  {
+   "id": "2026-08-indigo-west-perth",
+   "state": "fixed",
+   "title": "INDIGO-West down: cable break off Singapore after Perth repair",
+   "cables": [
+    "indigo-west"
+   ],
+   "since": "2026-08-08T00:00:00Z",
+   "updated": "2026-11-04T10:19:37Z",
+   "summary": "INDIGO-West, one of two direct Perth–Singapore cables, has been out of service since a shunt fault in early August inside the Perth Submarine Cable Protection Zone. That fault was repaired on 15 September, but traffic did not restore: an existing shunt fault off Singapore had become a full cable break. AusInternet says the repair off Singapore has been delayed to between 25 October and 3 November.",
+   "at": [
+    115.8572,
+    -31.9534
+   ],
+   "located": false,
+   "place": "",
+   "sources": 10,
+   "url": "https://submarinecablestatus.com/incidents/2026-08-indigo-west-perth",
+   "near": "Perth, WA, Australia",
+   "fixed": "2026-11-04T10:19:37Z"
+  }
+ ]
+}

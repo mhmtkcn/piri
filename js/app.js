@@ -52,7 +52,7 @@
     for(const id of ['facilities-hl','ixps-hl'])set(id,'circle-stroke-color',COLORS.hl);
     set('cables-casing','line-color',COLORS.casing);
     if(basemapLost)set('background','background-color',C('bg'));
-    window.PiriPopulation?.retheme();
+    window.PiriPopulation?.retheme();window.PiriIncidents?.retheme();
   }
   function reflectTheme(){document.documentElement.dataset.theme=theme;document.querySelector('meta[name=theme-color]')?.setAttribute('content',theme==='day'?'#eef4f8':'#0b1020');for(const t of ['day','night'])$(t).setAttribute('aria-pressed',String(t===theme));}
   reflectTheme();
@@ -239,6 +239,9 @@
     window.PiriWorld?.attach(map);
     window.PiriPopulation?.attach(map);
     window.PiriIntelligence?.attach({map,data,focusCables:ids=>{countryCables=ids;applyCountryCables()},find:(kind,id)=>byKey.get(kind+':'+id),clearSelection:()=>{if(selected||!$('detail').hidden)clearSelection()},select:(kind,id)=>{const f=byKey.get(kind+':'+id);if(f)select(kind,f.properties.id);else{const n=document.getElementById('ni-status');if(n)n.textContent='This reported site has no map coordinates in the current snapshot.'}}});
+    window.PiriIncidents?.attach({map,find:(kind,id)=>byKey.get(kind+':'+id),select:(kind,id)=>select(kind,id,false),offset:viewOffset,
+      cableOpacity:v=>{cablesDimmed=false;setCableOpacity(v);cableBase=v},
+      refreshCard:()=>{if(selected?.kind==='cable'&&!$('detail').hidden){incidentCard(selected.id);window.PiriIncidents.focus(selected.id)}}});
     performance.mark('piri-infrastructure-ready');
     map.once('idle',()=>{performance.mark('piri-first-idle');performance.measure('piri-map-ready-to-idle','piri-infrastructure-ready','piri-first-idle')});
     // Delivery mode is for maintainers and tests, not visitors: a data attribute and the version tooltip.
@@ -267,7 +270,7 @@
       results.hidden=true;
       q.value='';
       clearSelection(false);
-      window.PiriIntelligence?.clear(false);
+      window.PiriIntelligence?.clear(false);window.PiriIncidents?.setOnly(false,false);
       restoreFromLink(new URLSearchParams(location.search),location.hash.slice(1));
     });
   });
@@ -287,6 +290,7 @@
     if(ok('asn'))window.PiriIntelligence?.profile('asn',get('asn'),!kept);
     else if(ok('org'))window.PiriIntelligence?.profile('org',get('org'),!kept);
     else if(ok('country'))window.PiriIntelligence?.country(get('country'),!kept);
+    if(get('outages')==='1')window.PiriIncidents?.setOnly(true,false,!kept&&!get('sel'));
     // Drop values that can't be used, so a shared link doesn't carry them on.
     const bad=Object.keys(valid).filter(k=>get(k)!==null&&!ok(k));
     if(bad.length)link$.set(Object.fromEntries(bad.map(k=>[k,null])));
@@ -338,7 +342,7 @@
       map.on('mousemove', layer, (e) => {
         if(window.PiriIntelligence?.focused()){hover.remove();return}
         const f = e.features[0];
-        hover.setLngLat(e.lngLat).setHTML(`<strong>${esc(f.properties.name)}</strong>${sub(f)}`).addTo(map);
+        hover.setLngLat(e.lngLat).setHTML(`<strong>${esc(f.properties.name)}</strong>${sub(f)}${faultNote(layer,f)}`).addTo(map);
       });
     });
     map.on('click', (e) => {
@@ -363,6 +367,7 @@
     return {type:'FeatureCollection',features:fc.features.map(f=>({type:'Feature',geometry:f.geometry,properties:Object.fromEntries(keys.filter(k=>Object.hasOwn(f.properties,k)).map(k=>[k,f.properties[k]]))}))};
   }
 
+  function faultNote(layer,f){const s=layer==='cables-hit'&&window.PiriIncidents?.state(f.properties.id);return s?`<br><span class="sub">Cable fault: ${esc(s.toLowerCase())}</span>`:''}
   function sub(f) {
     const p = f.properties;
     const place = [p.city, p.country].filter(Boolean).join(', ');
@@ -379,13 +384,16 @@
 
   let selectionToken=0,selected=null;
   // A selected cable stands out by fading the others, unless a country or network footprint already owns the dimming.
-  let cablesDimmed=false;
-  function dimOtherCables(id){if(window.PiriIntelligence?.focused()||!map.getLayer('cables'))return;cablesDimmed=true;map.setPaintProperty('cables','line-opacity',['case',['==',['get','id'],id],0.75,0.22])}
+  // The cable faults view sets its own, quieter level for all cables (cableBase) while it is on.
+  let cablesDimmed=false,cableBase=null;
+  const setCableOpacity=v=>{for(const [l,n] of [['cables',0.75],['cables-casing',0.5]])if(map.getLayer(l)&&(l==='cables'||cableBase!==v))map.setPaintProperty(l,'line-opacity',v??n)};
+  function dimOtherCables(id){if(window.PiriIntelligence?.focused()||cableBase!==null||!map.getLayer('cables'))return;cablesDimmed=true;map.setPaintProperty('cables','line-opacity',['case',['==',['get','id'],id],0.75,0.22])}
   function clearSelection(writeLink=true) {
     selectionToken++;selected=null;
     if (!map.getLayer('cables-hl')) return;
     map.setFilter('cables-hl', ['==', ['get', 'id'], '']);
-    if(cablesDimmed){cablesDimmed=false;map.setPaintProperty('cables','line-opacity',0.75)}
+    if(cablesDimmed){cablesDimmed=false;map.setPaintProperty('cables','line-opacity',cableBase??0.75)}
+    window.PiriIncidents?.focus(null);
     map.setFilter('fibre-hl', ['==', ['get', 'id'], '']);
     map.getSource('ix-links').setData(EMPTY);
     map.setFilter('ixps-hl', ['==', ['get', 'id'], -1]);
@@ -393,6 +401,12 @@
     map.setPaintProperty('facilities-hl','circle-stroke-width',3);map.setPaintProperty('facilities-hl','circle-radius',12);
     document.getElementById('detail').hidden = true;
     if(writeLink)link$.set({sel:null});
+  }
+
+  // Faults on a cable come first in its card, right under the buttons.
+  function incidentCard(id){
+    const el=$('detail');el.querySelector('.inc-card')?.remove();
+    const box=window.PiriIncidents?.card(id);if(box)el.querySelector('.detail-actions')?.after(box);
   }
 
   let flyToSelection=null;
@@ -522,6 +536,7 @@
       <dl>${rows.filter(([, v]) => v !== null && v !== undefined && v !== '')
         .map(([k, v]) => `<dt>${k}</dt><dd>${typeof v === 'number' ? v.toLocaleString() : v}</dd>`).join('')}</dl>${extra}`;
     if(detailFailed){const note=document.createElement('p');note.textContent='The full record didn\'t load, so this shows the basic fields. Select it again to retry.';el.append(note)}
+    if(kind==='cable'){incidentCard(id);window.PiriIncidents?.focus(id)}
     if(kind==='ix'&&window.PiriIntelligence){const b=document.createElement('button');b.type='button';b.className='ni-entry';b.textContent='Browse networks at this exchange';b.onclick=()=>window.PiriIntelligence.members(id);el.append(b)}
     el.hidden = false;
     requestAnimationFrame(()=>window.PiriMenu?.revealDetail?.());
@@ -891,7 +906,7 @@
     document.querySelectorAll('[data-fac-preset]').forEach(b=>b.onclick=()=>{for(const k of facFields)$(k).value='';$('fac-area').checked=false;const v=b.dataset.facPreset;$(v==='review'?'fac-confidence':'fac-status').value=v;filterFacilities()});
     map.on('moveend',()=>{if($('fac-area').checked)filterFacilities()});filterCables();filterFacilities();
   }
-  function setupThemes(){let busy=false;for(const t of ['day','night'])$(t).onclick=async()=>{if(busy||theme===t)return;busy=true;for(const x of ['day','night'])$(x).disabled=true;try{const next=basemapLost?plainStyle():await fetchJSON(themeURL(t)),prev=map.getStyle(),names=new Set(['cables','landing','facilities','ixps','fibre','ix-links','intelligence-focus','population']);map.setStyle({...next,...(prev.projection?{projection:prev.projection}:{}),sources:{...next.sources,...Object.fromEntries(Object.entries(prev.sources).filter(([k])=>names.has(k)))},layers:[...next.layers,...prev.layers.filter(l=>names.has(l.source))]},{diff:false});theme=t;reflectTheme();const repaint=()=>{try{applyMapTheme()}catch(e){console.error(e)}};if(map.isStyleLoaded())repaint();map.once('style.load',repaint);map.once('idle',repaint);try{localStorage.setItem('piri-theme',t)}catch{}}catch(e){console.error('Theme switch failed',e);announceNow("Couldn't load the "+(t==='day'?'Day':'Night')+' base map. Check your connection and try again.')}finally{busy=false;for(const x of ['day','night'])$(x).disabled=false}};}
+  function setupThemes(){let busy=false;for(const t of ['day','night'])$(t).onclick=async()=>{if(busy||theme===t)return;busy=true;for(const x of ['day','night'])$(x).disabled=true;try{const next=basemapLost?plainStyle():await fetchJSON(themeURL(t)),prev=map.getStyle(),names=new Set(['incident-area','cables','landing','facilities','ixps','fibre','ix-links','intelligence-focus','population']);map.setStyle({...next,...(prev.projection?{projection:prev.projection}:{}),sources:{...next.sources,...Object.fromEntries(Object.entries(prev.sources).filter(([k])=>names.has(k)))},layers:[...next.layers,...prev.layers.filter(l=>names.has(l.source))]},{diff:false});theme=t;reflectTheme();const repaint=()=>{try{applyMapTheme()}catch(e){console.error(e)}};if(map.isStyleLoaded())repaint();map.once('style.load',repaint);map.once('idle',repaint);try{localStorage.setItem('piri-theme',t)}catch{}}catch(e){console.error('Theme switch failed',e);announceNow("Couldn't load the "+(t==='day'?'Day':'Night')+' base map. Check your connection and try again.')}finally{busy=false;for(const x of ['day','night'])$(x).disabled=false}};}
   fetchJSON('build.json').then(b=>{$('version').textContent='v'+b.version;if(b.commit)$('version').title='Commit '+b.commit.slice(0,7);$('build-date').textContent='Built '+b.built_at.slice(0,10)+' UTC';$('build-date').title=b.built_at}).catch(()=>{});
 
   window.addEventListener('pagehide',()=>{cancelSearch();searchClient?.stop()});

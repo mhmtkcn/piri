@@ -148,6 +148,7 @@ function install(){
  scheduleDim();
 }
 function highlight(fac,ix,ownedFac=[],ownedIx=[],name='Selected footprint'){
+ window.PiriIncidents?.setOnly(false);
  focus=focusFeatures(ctx.find,fac,ix,ownedFac,ownedIx);focusName=name;focusActive=focus.features.length>0;
  install();ctx.map.getSource('intelligence-focus')?.setData(focus);applyDimming();updateFocusBar();
  return focus.features.length;

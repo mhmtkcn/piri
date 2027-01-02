@@ -1,6 +1,6 @@
 # piri
 
-> piri is a free, open map of the internet's physical layer: subsea cables, cable landing stations, data centers, internet exchange points (IXPs) and terrestrial fibre in Africa, at https://piri.akcin.net/ . It is built entirely from open data that refreshes every week, and the map needs no account (sign-in is optional). The site is set up for hybrid post-quantum TLS; whether a visit uses it depends on the browser. Made by Mehmet Akcin (https://mehmet.akcin.net/). Current version: 1.3.1.
+> piri is a free, open map of the internet's physical layer: subsea cables, cable landing stations, data centers, internet exchange points (IXPs) and terrestrial fibre in Africa, at https://piri.akcin.net/ . It is built entirely from open data that refreshes every week, and the map needs no account (sign-in is optional). The site is set up for hybrid post-quantum TLS; whether a visit uses it depends on the browser. Made by Mehmet Akcin (https://mehmet.akcin.net/). Current version: 1.4.0.
 
 ## What it shows
 
@@ -8,6 +8,7 @@
 - 1,930 cable landing stations.
 - 5,305 data centers and 1,167 internet exchanges from PeeringDB, sized by the number of networks present. Clicking an exchange draws lines to every data center it is in.
 - 144 terrestrial fibre networks across Africa from AfTerFibre, live routes solid and planned ones dashed.
+- Cable faults and outages: open subsea cable faults and repairs, drawn on the affected cables with the fault's position, start date, expected repair date and source link. Records come from Submarine Cable Status (CC BY 4.0), copied several times a day; only publicly reported faults are listed, and a fault does not mean the whole cable is down. View: https://piri.akcin.net/?outages=1. Data: https://piri.akcin.net/data/cable-incidents.json.
 - Optional layers, off by default: recent earthquakes (USGS) and storms, wildfires, floods, volcanoes and landslides (NASA EONET), fetched and published to the live map every 30 minutes.
 - Views: globe, flat, tilted perspective, NASA Blue Marble imagery and terrain, each with a day or night base map, plus an optional 3D city view with building footprints and heights for 23 metropolitan areas.
 
@@ -40,6 +41,7 @@
 - African terrestrial fibre: © AfTerFibre contributors (https://afterfibre.opentelecomdata.org/), CC BY 4.0.
 - Base map: OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors (ODbL 1.0).
 - Earth imagery: NASA Blue Marble, NASA Earth Observatory / NASA GIBS. Terrain: Mapterhorn and its data contributors.
+- Cable faults: Submarine Cable Status, https://submarinecablestatus.com (CC BY 4.0).
 - Earthquakes: USGS. Natural events: NASA EONET. Starlink position estimates: CelesTrak.
 - Cable ownership: operator disclosures, and Wikidata contributors (CC0).
 - Satellite positions: CelesTrak. Satellite operator and hardware: J. McDowell, GCAT (CC BY 4.0).

@@ -8,6 +8,7 @@ on:
     paths:
       - '.github/workflows/world.yml'
       - 'scripts/world_data.py'
+      - 'scripts/cable_incidents.py'
       - 'scripts/space_catalog.py'
       - 'scripts/satellite_metadata.py'
       - 'scripts/push_snapshot.sh'
@@ -35,6 +36,7 @@ jobs:
         run: |
           rc=0
           python scripts/world_data.py --hazards || rc=1
+          python scripts/cable_incidents.py || rc=1
           # The collector itself enforces a persistent two-hour minimum.
           # Manual dispatch and the first merge can therefore seed immediately.
           if [ "$PIRI_APPROVED_SATELLITES" != 0 ]; then
@@ -45,7 +47,7 @@ jobs:
           else echo "::notice::Satellite collection explicitly disabled"; fi
           git config user.name piri-bot
           git config user.email piri-bot@users.noreply.github.com
-          for f in data/world-quakes.json data/world-events.json data/world-satellites.json data/space-attempt.json data/satellite-metadata.json; do if [ -f "$f" ]; then git add "$f"; fi; done
+          for f in data/cable-incidents.json data/world-quakes.json data/world-events.json data/world-satellites.json data/space-attempt.json data/satellite-metadata.json; do if [ -f "$f" ]; then git add "$f"; fi; done
           if ! git diff --cached --quiet; then
             git commit -m "Refresh world observations"
             bash scripts/push_snapshot.sh

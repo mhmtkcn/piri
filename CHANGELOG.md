@@ -2,6 +2,13 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.4.0 (2027-01-02)
+
+- **Cable faults on the map.** Subsea cables with a reported fault now stand out: solid red when no repair is booked, dashed amber once a repair is planned or under way. A pulsing marker shows where the fault is, and a shaded circle shows how approximate that position is. When the position was never published, the marker sits at the landing station the report names (or on the middle of the route), has a dashed edge, and the card says so.
+- **See only the faults.** The button at the top of the map shows how many faults are open and fades everything else. The view has its own link: [piri.akcin.net/?outages=1](https://piri.akcin.net/?outages=1).
+- **A Cable faults list** opens the menu, with how long each fault has been open, the expected repair date and what was fixed in the last 60 days. A faulted cable's card starts with the fault, its dates and a link to the sources.
+- **Where it comes from.** Records are from [Submarine Cable Status](https://submarinecablestatus.com) (CC BY 4.0), where a person checks each one against its source. piri copies them several times a day and shows when it last checked. Only publicly reported faults are listed, so some will be missing.
+
 ## v1.3.1 (2027-01-02)
 
 - **Country profiles read properly again.** Outside Africa, the stats table in 1.3.0 squeezed its labels until they overlapped the numbers. It now says "None mapped" for terrestrial routes, with the note that fibre is mapped in Africa only in the text below.

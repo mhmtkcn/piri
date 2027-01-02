@@ -20,6 +20,7 @@ An open map of the internet's physical layer: data centers, subsea cables, terre
 | Data centers | [PeeringDB](https://www.peeringdb.com/) facilities | Sized by number of networks present |
 | Internet exchanges | PeeringDB IXPs | Placed at their most central facility, sized by member networks; click one to draw lines to its facilities |
 | Population density (optional, off by default) | [GHSL GHS-POP R2023A](https://human-settlement.emergency.copernicus.eu/ghs_pop2023.php), European Commission JRC | People per km² for 2025 as a heat map under the infrastructure, with city names on top; in Map views |
+| Cable faults | Submarine Cable Status | Open faults and repairs on subsea cables: position, dates, expected repair and source |
 | Earth & space (optional, off by default) | USGS, NASA EONET, CelesTrak, GCAT | Earthquakes, storms, wildfires, floods, volcanoes; satellites by constellation, operator and hardware |
 
 Views: flat (the default), globe, tilted perspective, NASA Blue Marble imagery and Mapterhorn terrain, each with a day or night base map. Search covers every cable, internet exchange, data center (by name, operator, city or country), landing station, country, AS number and network or company, with results grouped by type.
@@ -33,6 +34,8 @@ What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 A static site: `index.html`, `css/`, `js/app.js`, `js/world.js` and pre-built data in `data/`. The map uses [MapLibre GL JS](https://maplibre.org/) 5.24 (vendored in `vendor/`) with [OpenFreeMap](https://openfreemap.org/) base map tiles. The map needs no backend. Optional sign-in is a small separate service in `accounts/`; see [docs/accounts.md](docs/accounts.md).
 
 `scripts/fetch_data.py` (Python standard library only) downloads the infrastructure sources, checks them and writes `data/cables.geojson`, `data/landing-points.geojson`, `data/fibre.geojson` (AfTerFibre, with contributor names and emails dropped), `data/facilities.geojson`, `data/ixps.geojson` and `data/meta.json`. A source that fails, comes back empty or loses more than 30% of its records keeps its previous file, and the footer says so.
+
+Cable faults come from `scripts/cable_incidents.py`, which runs with the Earth-event job. It checks every record, keeps the last good file when the source is down, and never marks an unconfirmed report as confirmed. Everything after that is in `js/incidents.js`.
 
 GitHub Actions attempts infrastructure collection weekly and Earth-event collection every 30 minutes, though GitHub often runs that schedule only once or twice a day. On piri.akcin.net the server itself therefore fetches earthquakes and natural events every 30 minutes. Satellite requests are at least two hours apart. Production data-only delivery checks world observations every 2 hours, network intelligence every 12 hours and core infrastructure every 24 hours. Collection and publication are independent; successful source timestamps and freshness are not guaranteed by a timer. New application code deploys within minutes of its GitHub checks passing ([details](docs/atomic-deployment.md)). See [independent data delivery](docs/independent-data-delivery.md) for the current host procedure. Run `python3 scripts/check_health.py` for core health and optional world warnings, or add `--require-world` to require fresh, broad world coverage.
 
@@ -49,6 +52,7 @@ piri exists because these projects make data available under their individual te
 | Base map and 3D buildings | [OpenFreeMap](https://openfreemap.org/), © [OpenMapTiles](https://openmaptiles.org/), © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | ODbL 1.0 |
 | Earth imagery | NASA Blue Marble, [NASA Earth Observatory](https://earthobservatory.nasa.gov/) / [NASA GIBS](https://www.earthdata.nasa.gov/gibs) | NASA, no copyright |
 | Terrain | [Mapterhorn and its data contributors](https://mapterhorn.com/attribution/) | Per Mapterhorn attribution |
+| Cable faults and repairs | [Submarine Cable Status](https://submarinecablestatus.com) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Earthquakes | [USGS](https://earthquake.usgs.gov/) | US public domain |
 | Natural events | [NASA EONET](https://eonet.gsfc.nasa.gov/) | NASA, no copyright |
 | Cable ownership evidence | Public disclosures by Google Cloud, Meta Engineering, Telxius, Seaborn Networks and Global Cloud Xchange (`data/cable-owners-curated.json`) | Reported observations, each with its reference |

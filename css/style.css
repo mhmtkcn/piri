@@ -17,6 +17,9 @@
   --volcano: #d946ef;
   --event: #a78bfa;
   --landslide: #b7791f;
+  --down: #ff4d4f;
+  --repair: #ffb020;
+  --incident-case: #0b1020;
   --accent: #2fd3c6;
   --on-accent: #062320;
   --input: #0f1630;
@@ -102,7 +105,7 @@ footer p { margin: 4px 0; }
 
 .sub { color: var(--muted); }
 
-:root{color-scheme:dark} :root[data-theme=day]{color-scheme:light;--on-accent:#fff;--cable:#0f766e;--fibre:#b45309;--map-hl:#0b1020;--map-casing:#142b3d;--bg:#eef4f8;--panel:rgba(250,253,255,.96);--line:#c6d6e3;--text:#142b3d;--muted:#50667a;--accent:#087c72;--input:#fff;--hover:#dcebf2;--control-border:#74889b}
+:root{color-scheme:dark} :root[data-theme=day]{color-scheme:light;--down:#d92d20;--repair:#f59e0b;--incident-case:#142b3d;--on-accent:#fff;--cable:#0f766e;--fibre:#b45309;--map-hl:#0b1020;--map-casing:#142b3d;--bg:#eef4f8;--panel:rgba(250,253,255,.96);--line:#c6d6e3;--text:#142b3d;--muted:#50667a;--accent:#087c72;--input:#fff;--hover:#dcebf2;--control-border:#74889b}
 #q,#results,.maplibregl-popup-content{background:var(--input)}#results li:hover,#results li.active{background:var(--hover)}.maplibregl-popup-tip{border-top-color:var(--input)!important;border-bottom-color:var(--input)!important}.maplibregl-ctrl-attrib{background:var(--panel)!important}
 .theme-switch,.quick{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.theme-switch button,.quick button,.filter-group button{border:1px solid var(--control-border);border-radius:7px;background:var(--input);color:var(--text);padding:7px 10px;cursor:pointer;font-size:0.75rem}.filter-group{border:1px solid var(--line);border-radius:8px;padding:10px}.filter-group summary{cursor:pointer;font-weight:600}.filter-group label{display:grid;gap:4px;font-size:0.75rem;color:var(--muted);margin:9px 0}.filter-group select{width:100%;min-width:0;border:1px solid var(--control-border);background:var(--input);color:var(--text);border-radius:6px;padding:8px}.filter-group .checkline{display:flex;align-items:center}.filter-group p{font-size:0.75rem;color:var(--muted);margin:9px 0 0}.credits{font-size:0.75rem}
 
@@ -385,3 +388,42 @@ footer .link-button{min-height:24px}
 #results li{text-wrap:pretty}
 /* Sections sit on a soft tint instead of a second set of borders; the selected card keeps its outline. */
 .panel-section{border-color:transparent;background:color-mix(in srgb,var(--input) 70%,transparent)}
+
+/* Keep map markers and popups under the menu, whatever their own z-index. */
+#map{isolation:isolate}
+/* Cable faults: map markers, the on-map button, the list and the block in a cable's card */
+.inc-down{--tone:var(--down);--tone-ink:#fff}.inc-repair{--tone:var(--repair);--tone-ink:#1d1300}.inc-ending{--tone:var(--muted);--tone-ink:var(--bg)}
+.inc-marker{width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center;z-index:2}
+.inc-marker>*{grid-area:1/1}
+.inc-badge{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--tone);color:var(--tone-ink);border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.5);font-size:0.8125rem;line-height:1}
+.inc-down .inc-badge{width:30px;height:30px}
+.inc-badge svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+/* A dashed edge means the fault's position was not published. */
+.inc-rough .inc-badge{border-style:dashed}
+.inc-ring{width:30px;height:30px;border-radius:50%;background:var(--tone);opacity:0;animation:inc-pulse 2.4s ease-out infinite}
+.inc-ending .inc-ring{animation:none}
+@keyframes inc-pulse{0%{transform:scale(.8);opacity:.6}80%,100%{transform:scale(2.3);opacity:0}}
+.inc-marker:focus-visible{outline:none}.inc-marker:focus-visible .inc-badge{outline:3px solid var(--accent);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.inc-ring{animation:none;opacity:.3;transform:scale(1.45)}}
+#outage-chip{position:absolute;top:12px;left:calc(var(--panel-width) + var(--panel-gap)*3);z-index:3;display:flex;align-items:center;gap:9px;min-height:44px;padding:5px 14px;border:1px solid var(--control-border);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;text-align:left;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.2)}
+#outage-chip:hover{background:var(--hover)}#outage-chip[aria-pressed=true]{border-color:var(--down)}
+#outage-chip b{display:block;font-size:0.8438rem;line-height:1.25}#outage-chip small{display:block;color:var(--muted);font-size:0.75rem}
+#outage-chip i{flex:none;width:11px;height:11px;border-radius:50%;background:var(--down);box-shadow:0 0 0 4px color-mix(in srgb,var(--down) 28%,transparent)}
+:root.menu-collapsed #outage-chip{left:186px}
+#ni-focus-bar:not([hidden])~#outage-chip{display:none}
+.inc-list{list-style:none;margin:8px 0;padding:0;display:grid;gap:2px}
+#panel .inc-row{display:block;width:100%;padding:6px 8px;border:0;border-radius:7px;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+#panel .inc-row:hover{background:var(--hover)}.inc-row b{display:block;font-size:0.8438rem;line-height:1.3}.inc-row small{display:flex;align-items:baseline;gap:7px;margin-top:2px;color:var(--muted);font-size:0.75rem}
+.inc-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.inc-head b{font-size:0.8438rem;line-height:1.3}
+.inc-head small{color:var(--muted);font-size:0.75rem}
+.inc-pill{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:0.75rem;font-weight:600;white-space:nowrap}
+.inc-key{flex:none;align-self:center}.inc-pill::before,.inc-key{content:"";width:16px;height:4px;border-radius:2px;background:var(--tone)}
+.inc-pill.inc-repair::before,.inc-repair .inc-key{background:linear-gradient(90deg,var(--tone) 0 6px,transparent 6px 10px,var(--tone) 10px)}
+.inc-legend{display:grid;gap:5px;margin:10px 0;font-size:0.75rem;color:var(--muted)}.inc-legend .inc-pill{color:var(--text);margin-right:6px}
+.inc-more>summary{cursor:pointer;min-height:32px;display:flex;align-items:center;font-size:0.8125rem}
+.inc-late{color:var(--text);font-weight:600}
+.inc-card{display:grid;gap:10px;margin:10px 0 12px}
+.inc-item{display:grid;gap:5px;padding:10px 12px;border:1px solid var(--tone);border-radius:9px}
+.inc-src{display:flex;flex-wrap:wrap;gap:4px 16px}.inc-item p{margin:0;font-size:0.8125rem;line-height:1.45}.inc-item .world-note{font-size:0.75rem}.inc-title{line-height:1.3}.inc-due{font-weight:600}
+#incidents-only{width:100%}
+@media(max-width:700px){#outage-chip,:root.menu-collapsed #outage-chip{top:66px;left:12px;max-width:calc(100% - 78px)}.inc-more>summary{min-height:44px}}
