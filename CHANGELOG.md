@@ -2,6 +2,10 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.4.3 (2027-01-02)
+
+- **Get updates.** A new section at the end of the menu links to a feed of piri releases and to the page that explains what each one changed. An email list is planned.
+
 ## v1.4.2 (2027-01-02)
 
 A design and accessibility pass, mostly over cable faults.

@@ -444,3 +444,6 @@ footer .link-button{min-height:24px}
 #detail h2{text-wrap:balance}#toggle-panel{max-width:calc(100% - 72px)}#toggle-panel:not([hidden]){font-size:min(0.875rem,5.6vw);white-space:nowrap}
 .maplibregl-popup-anchor-left .maplibregl-popup-tip{border-right-color:var(--input)!important}.maplibregl-popup-anchor-right .maplibregl-popup-tip{border-left-color:var(--input)!important}.inc-row .inc-key{align-self:flex-start;margin-top:.5em}
 @media(max-width:700px){#outage-bar,:root.menu-collapsed #outage-bar{top:66px;left:12px;max-width:calc(100% - 78px)}.inc-more>summary,summary.inc-head{min-height:44px}.inc-pop .maplibregl-popup-close-button{width:44px;height:44px}.inc-choose{padding-right:34px}}
+/* Get updates: links that look like the menu's other buttons. */
+.quick a{display:inline-flex;align-items:center;min-height:34px;padding:7px 10px;border:1px solid var(--control-border);border-radius:7px;background:var(--input);color:var(--text);font-size:0.75rem;text-decoration:none}.quick a:hover{background:var(--hover)}
+@media(pointer:coarse){.quick a{min-height:44px;padding:7px 14px}}

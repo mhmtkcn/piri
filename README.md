@@ -204,7 +204,7 @@ Run locally: `python -m http.server 8080 --directory web` and open http://localh
 
 ## V0.4.0: Subsea and facility intelligence
 
-Day and night map styles are selectable and persist locally. The footer displays the release, actual build UTC date and short Git SHA when built in CI. The feedback button opens a GitHub issue form (requires GitHub login); set a public email in `web/config.js` to enable an additional direct email option. The map keeps mandatory attribution and a separate credits page; ordinary cards do not display raw source fields.
+Day and night map styles are selectable and persist locally. The Get updates section links to the release feed (GitHub's Atom feed of CHANGELOG.md) and the release notes. The footer displays the release, actual build UTC date and short Git SHA when built in CI. The feedback button opens a GitHub issue form (requires GitHub login); set a public email in `web/config.js` to enable an additional direct email option. The map keeps mandatory attribution and a separate credits page; ordinary cards do not display raw source fields.
 
 ### Cable catalog
 
