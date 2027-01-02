@@ -35,11 +35,9 @@ const server=http.createServer((req,res)=>{
    await page.route('https://**/*',r=>r.request().url().startsWith('https://tiles.openfreemap.org/styles/')?r.fallback():r.abort());
    // Keep a handle on the map: PiriWorld.attach receives it right before PiriPopulation.attach.
    await page.addInitScript(()=>{Object.defineProperty(window,'PiriWorld',{configurable:true,set(w){Object.defineProperty(window,'PiriWorld',{value:w,writable:true,configurable:true});const a=w.attach;w.attach=function(m,...r){window.__map=m;return a.call(this,m,...r)}}})});
-   // The app defaults to Day regardless of OS color scheme; explicitly start this test in Night.
-   await page.addInitScript(()=>localStorage.setItem('piri-theme','night'));
    await page.goto(url);
    await page.waitForFunction(()=>window.__map&&window.__map.isStyleLoaded(),{},{timeout:45000});
-   assert.equal(await page.locator('html').getAttribute('data-theme'),'night');
+   assert.equal(await page.locator('html').getAttribute('data-theme'),'day');
    return {page,errors};
   };
 
