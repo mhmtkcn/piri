@@ -17,6 +17,9 @@ function buttons(){for(const b of document.querySelectorAll('[data-view]')){b.se
 // isStyleLoaded() also waits for every tile, so one slow or stuck tile would block the views and the
 // hazard layers. They only need the style itself, and getStyle() is empty until that is there.
 const styleReady=()=>!!map.getStyle();
+// The zoom at which the globe fills most of the map beside the menu.
+function globeZoom(){const box=map.getContainer().getBoundingClientRect(),panel=document.getElementById('panel'),side=!panel.classList.contains('collapsed')&&box.width>700?panel.getBoundingClientRect().right:0;
+return Math.log2(1.15*Math.min(box.width-side,box.height)*Math.PI/512*Math.cos(map.getCenter().lat*Math.PI/180))}
 function view(next,move=true,center=null){if(!(next==='earth'&&!config.imagery||next==='terrain'&&!config.terrain))wanted=next;// A view still waiting for the style is dropped if a newer one was chosen meanwhile.
 if(!styleReady()){map.once('style.load',()=>{if(wanted===next)view(next,move,center)});return}
 if(next==='earth'&&!config.imagery||next==='terrain'&&!config.terrain)return;
@@ -26,7 +29,8 @@ if(typeof map.setTerrain==='function')map.setTerrain(next==='terrain'&&map.getSo
 const city=next==='city',leavingCity=mode==='city'&&!city;const buildings=window.PiriCity?.apply(map,city,document.documentElement.dataset.theme);
 if(move)map.easeTo({pitch:['perspective','terrain','city'].includes(next)?55:0,...(center?{center,zoom:15.6,bearing:20}:{}),
 // A globe can't be seen from street level: step back out when leaving a 3D city for it.
-...(leavingCity?{bearing:0,...(['globe','earth'].includes(next)&&map.getZoom()>5?{zoom:2}:{})}:{}),duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:650});
+...(leavingCity?{bearing:0,...(['globe','earth'].includes(next)&&map.getZoom()>5?{zoom:2}:{})}:{}),
+...(['globe','earth'].includes(next)&&map.getZoom()<globeZoom()?{zoom:globeZoom()}:{}),duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:650});
 $('city-note').hidden=!city;if(!city)$('metro').value='';$('metro').disabled=!window.PiriCity;
 if(city)$('city-note').textContent=buildings?'Zoom to neighborhood level (15+) to see 3D buildings where mapped. Click a building for its approximate rendered height.':'Building geometry is unavailable in this basemap.';
 mode=next;buttons();$('view-note').textContent=(next==='earth'?'Historical Blue Marble imagery.':next==='perspective'?'A tilted view of the map. It does not show elevation.':next==='city'?'3D metropolitan view · existing infrastructure remains visible.':'Same infrastructure layers in every view.')+(!config.imagery?' Earth imagery not installed.':'')+(!config.terrain?' Terrain tiles not installed.':'');

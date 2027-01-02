@@ -36,8 +36,8 @@ const server=http.createServer((req,res)=>{
   const ago=n=>new Date(Date.now()-n*86400000).toISOString(),link='https://submarinecablestatus.com/incidents/';
   const rec=(id,state,cable,at,more={})=>({id,state,title:'Test '+id,cables:[cable],since:ago(10),updated:ago(1),summary:'Summary '+id,at,located:true,place:'Off the coast',sources:2,url:link+id,radius_m:20000,...more});
   const doc={schema:1,checked_at:ago(0),credit:'Submarine Cable Status',credit_url:'https://submarinecablestatus.com',license:'CC BY 4.0',incidents:[
-   rec('one','damaged','indigo-central',[115.47,-32.19]),rec('two','planned','southeast-asia-japan-cable-2-sjc2',[114.27,21.24],{etr_to:ago(-30).slice(0,10)}),
-   rec('three','likely_fixed','south-american-crossing-sac',[-64.57,17.96]),rec('four','fixed','eac-c2c',[126.4,25.9],{fixed:ago(5)})]};
+   rec('one','damaged','indigo-central',[115.47,-32.19],{updated:ago(147)}),rec('two','planned','southeast-asia-japan-cable-2-sjc2',[114.27,21.24],{etr_to:ago(-30).slice(0,10)}),
+   rec('three','likely_fixed','south-american-crossing-sac',[-64.57,17.96],{radius_m:1000}),rec('four','fixed','eac-c2c',[126.4,25.9],{fixed:ago(5)})]};
   let serve=true;await page.route('**/data/cable-incidents.json',r=>serve?r.fulfill({json:doc}):r.fulfill({status:404,body:''}));
   const ready=()=>page.waitForFunction(()=>performance.getEntriesByName('piri-first-idle').length>0,{},{timeout:45000});
   const filter=id=>page.evaluate(i=>JSON.stringify(window.__piriMap.getFilter(i)),id);
@@ -54,15 +54,36 @@ const server=http.createServer((req,res)=>{
   await page.locator('#outage-chip').click();assert.equal(await opacity(),.13);assert.match(page.url(),/outages=1/);
   await page.locator('#outage-chip').click();assert.equal(await opacity(),.75);assert.doesNotMatch(page.url(),/outages/);
 
+  // Esc leaves the view before it closes the menu, the link can be copied, and the tab says what it shows.
+  await page.locator('#outage-chip').click();assert.match(await page.title(),/^Open subsea cable faults/);assert.ok(await page.locator('#outage-copy').isVisible());
+  await page.locator('.inc-marker').first().focus();await page.keyboard.press('Escape');assert.equal(await opacity(),.75);assert.equal(await page.locator('#panel').isVisible(),true);
+
+  // Pointing at a marker names its own fault, never the cable under it.
+  for(const m of await page.locator('.inc-marker[tabindex="0"]').all()){const label=await m.getAttribute('aria-label');await m.hover({force:true});await page.mouse.move(2,2);await m.hover({force:true});
+   const tips=await page.locator('.maplibregl-popup-content').allInnerTexts();assert.equal(tips.length,1);assert.ok(tips[0].startsWith(label.split(': ')[0]),tips[0]+' / '+label)}
+  await page.mouse.move(640,790);
+  // A position good to 20 km only is drawn as approximate; one good to 1 km is not.
+  assert.match(await page.locator('.inc-marker.inc-down').getAttribute('class'),/inc-rough/);assert.doesNotMatch(await page.locator('.inc-marker.inc-ending').getAttribute('class'),/inc-rough/);
+  // A record nobody updates is flagged; cables without a fault say so; filters apply to faults.
+  assert.match(await page.locator('.inc-row',{hasText:'INDIGO'}).innerText(),/no update since/);
+  await page.locator('#q').fill('sjc2');await page.locator('#results li[data-kind=cable]').first().waitFor();assert.match(await page.locator('#results li[data-kind]').first().innerText(),/SJC2\)[\s\S]*Repair planned/);
+  await page.locator('#q').fill('marea');await page.locator('#results li[data-id=marea]').click();assert.match(await page.locator('#detail .inc-card').innerText(),/No open fault in public records/);await page.keyboard.press('Escape');
+  const country=v=>page.evaluate(c=>{const e=document.getElementById('cable-country');e.value=c;e.dispatchEvent(new Event('change',{bubbles:true}))},v);
+  await country('KE');assert.equal(await page.locator('.inc-marker').count(),0);assert.match(await page.locator('#incidents-summary').textContent(),/filters hide 2/);
+  await country('');assert.equal(await page.locator('.inc-marker').count(),3);
+
   // A row opens the cable's card with the fault first, its source and its dates.
   await page.locator('.inc-row',{hasText:'SJC2'}).click();await page.locator('#detail .inc-card').waitFor();
-  const card=await page.locator('#detail .inc-card').innerText();assert.match(card,/Repair planned/);assert.match(card,/Repair expected by/);assert.match(card,/Submarine Cable Status/);
+  const card=await page.locator('#detail .inc-card').innerText();assert.match(card,/Record last updated/);assert.match(await page.title(),/SJC2/);assert.match(card,/Repair planned/);assert.match(card,/Repair expected by/);assert.match(card,/Submarine Cable Status/);
   assert.equal(await page.locator('#detail .inc-src a').getAttribute('href'),link+'two');
   await page.keyboard.press('Escape');assert.equal(await page.locator('#detail').isVisible(),false);
   assert.equal(await page.evaluate(()=>window.__piriMap.getPaintProperty('incident-line-hl','line-opacity')),1);
 
   // A marker works from the keyboard, and Day recolours the faults.
   await page.locator('.inc-marker.inc-down').focus();await page.keyboard.press('Enter');await page.locator('#detail h2',{hasText:'INDIGO-Central'}).waitFor();
+  // The keyboard continues in the card, and closing it returns to the marker.
+  await page.waitForFunction(()=>document.activeElement?.closest('#detail'));await page.keyboard.press('Escape');assert.match(await page.evaluate(()=>document.activeElement.className),/inc-marker/);
+  await page.evaluate(()=>{const m=window.__piriMap;m.jumpTo({zoom:m.getZoom()+.3})});assert.match(await page.evaluate(()=>document.activeElement.className),/inc-marker/,'moving the map keeps the focus');
   await page.locator('#day').click();
   await page.waitForFunction(()=>{try{return String(window.__piriMap.getPaintProperty('incident-line-hl','line-color')).toLowerCase()==='#d92d20'}catch{return false}},{},{timeout:15000});
 
@@ -76,6 +97,10 @@ const server=http.createServer((req,res)=>{
   serve=false;await page.goto(url+'?missing=1');await ready();
   await page.waitForFunction(()=>/couldn’t be loaded/.test(document.getElementById('incidents-summary').textContent));
   assert.equal(await page.locator('#outage-chip').isVisible(),false);assert.equal(await opacity(),.75);
+
+  serve=true;await page.locator('#incidents-retry').click();await page.locator('#outage-chip').waitFor();assert.equal(await page.locator('#incidents-retry').isVisible(),false);
+  // A faults-only link without the file says why it shows the whole map.
+  serve=false;await page.goto(url+'?outages=1');await ready();await page.locator('#link-note',{hasText:'couldn’t be loaded'}).waitFor();
 
   // Phones: the button clears the menu button and the zoom buttons, and markers stay under the menu.
   serve=true;await page.setViewportSize({width:390,height:844});await page.goto(url+'?phone=1');await ready();await page.locator('#outage-chip').waitFor();

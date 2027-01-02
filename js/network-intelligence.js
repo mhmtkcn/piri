@@ -117,6 +117,7 @@ function updateFocusBar(){
  const bar=$('ni-focus-bar');bar.hidden=!focusActive;
  $('ni-focus-name').textContent=focusName;
  $('ni-focus-count').textContent=focus.features.length.toLocaleString()+' mapped locations';
+ window.PiriIncidents?.sync();
 }
 function applyDimming(){
  if(!ctx)return;const map=ctx.map;if(!map.getStyle())return;
@@ -229,7 +230,9 @@ async function country(code,fit=true){
  const mapped=highlight(p.fac.map(f=>id(f.properties.id)),p.ix.map(f=>id(f.properties.id)),[],[],name);
  window.PiriLink?.set({country:code,asn:null,org:null});$('ni-country').value=code;setCables(p.cable.map(f=>f.properties.id));if(fit)zoom();
  e.replaceChildren(node('h3',name),stats([['Mapped data centers',p.fac.length],['Mapped internet exchanges',p.ix.length],['Cables landing or listed here',p.cable.length],['Mapped terrestrial routes',p.fibre.length||'None mapped'],['Highlighted on the map',mapped]]),node('p','A cable counts if it lists this country or has a landing station here. Counts cover mapped records only, so a zero does not prove there are none.'+(p.fibre.length?'':' Terrestrial fibre is mapped in Africa only.'),'world-note'));
- const rows=(kind,fs)=>fs.map(f=>({label:f.properties.name,run:()=>ctx.select(kind,id(f.properties.id))}));
+ const fault=f=>window.PiriIncidents?.brief(f.properties.id),rows=(kind,fs)=>fs.map(f=>({label:f.properties.name+(kind==='cable'&&fault(f)?' · '+fault(f).text:''),run:()=>ctx.select(kind,id(f.properties.id))}));
+ const faults=node('div');e.append(faults);
+ window.PiriIncidents?.settled.then(()=>{if(t!==token)return;const hit=p.cable.filter(f=>fault(f)?.active);if(hit.length)faults.append(stats([['Cables with an open fault',hit.length]]),action(hit.length===1?'Show the cable with a fault':'Show the '+hit.length+' cables with faults',()=>list(rows('cable',hit),'Cables here with an open fault',true)))});
 e.append(tabs('Show list',[['Data centers',()=>list(rows('fac',p.fac),'Mapped data centers',true)],['Exchanges',()=>list(rows('ix',p.ix),'Mapped internet exchanges',true)],['Cables',()=>list(rows('cable',p.cable),'Cables landing here',true)]]));list(rows('fac',p.fac),'Mapped data centers');
  try{const d=await load();if(t!==token)return;const ns=d.byCountry.get(code)||[];e.append(stats([['ASNs with reported presence',ns.length]]),action('Browse country ASNs',()=>list(networkRows(ns),'ASNs with reported presence',true)))}catch{if(t===token)note('Showing mapped counts. The network catalog isn\'t available yet.')}
 }
@@ -250,5 +253,5 @@ function attach(c){
  $('ni-list-filter').oninput=e=>{filterText=e.target.value;listOffset=0;renderList()};
  $('ni-prev').onclick=()=>{listOffset=Math.max(0,listOffset-40);renderList()};$('ni-next').onclick=()=>{listOffset+=40;renderList()};
 }
-window.PiriIntelligence={attach,members,profile,country,suggest,clear,has,hasHit:p=>hits(p).length>0,focused:()=>focusActive,searchFromMap:q=>{open();search(q)}};
+window.PiriIntelligence={attach,members,profile,country,suggest,clear,has,hasHit:p=>hits(p).length>0,focused:()=>focusActive,name:()=>focusActive?focusName:'',searchFromMap:q=>{open();search(q)}};
 })();

@@ -4,7 +4,8 @@
 function rank(rows,term,cables=null,facilities=null){
  const q=norm(term),words=q.split(/\s+/),c=cables===null?null:new Set(cables),f=facilities===null?null:new Set(facilities);
  return rows.filter(r=>words.every(w=>r.hay.includes(w))&&(r.kind!=='cable'||!c||c.has(r.id))&&(r.kind!=='fac'||!f||f.has(r.id)))
- .map(r=>({r,score:(norm(r.name).startsWith(q)?1e6:0)+r.weight}))
+ // A cable is best known by its short name: "sjc2" means "… Cable 2 (SJC2)".
+ .map(r=>{const n=norm(r.name);return {r,score:(r.kind==='cable'&&n.endsWith('('+q+')')?2e6:n.startsWith(q)?1e6:0)+r.weight}})
  .sort((a,b)=>b.score-a.score).slice(0,30);
 }
 // Accents never matter in search: "dusseldorf" finds "Düsseldorf" and the other way round.

@@ -158,7 +158,7 @@ const server=http.createServer((req,res)=>{
 
   // Skip link opens the menu and focuses search.
   await page.locator('#panel-hide').click();
-  await page.locator('.skip-link').focus();
+  await page.locator('.skip-link').first().focus();
   await page.keyboard.press('Enter');
   assert.equal(await page.evaluate(()=>document.activeElement.id),'q');
   assert.equal(await page.locator('#panel').isVisible(),true);

@@ -2,6 +2,20 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.4.2 (2027-01-02)
+
+A design and accessibility pass, mostly over cable faults.
+
+- **The right name on every fault.** Pointing at a fault marker could show the name of a different cable running underneath. It now names the cable with the fault and its state.
+- **How fresh each record is.** A fault's card shows when its record was last updated, and both the card and the list say so when nobody has updated it for more than 30 days.
+- **Honest positions.** Any marker that is only approximate now has a dashed edge, not just those with no published position. Nearby faults share one marker, and when two sit at the same place it asks which one you want.
+- **Is my cable affected?** A cable without a fault now says so, with the date of the last check. Search results show faults, and country pages count the cables with one and can list them.
+- **Red means a fault.** Cables whose own colour was red are now drawn in violet. Faults also follow the cable filters, and step back when you highlight a country or network they don't belong to.
+- **The button on the map says more.** It shows how many faults have a repair booked, tells you when none are in view, and has a Copy link button in the faults-only view. Esc leaves that view.
+- **Shorter lists and cards.** The menu lists three faulted cables first, with the rest one click away. A cable with several faults opens on one and folds the others. "Likely fixed" has its own wording and no longer shows a tick.
+- **Keyboard, screen readers and large text.** Opening a fault moves you to its card, and closing it takes you back. Moving the map keeps your place. New skip links go to the faults and the map, opened cards are announced, and the menu no longer scrolls sideways at 200% text.
+- **Smaller fixes.** The browser tab names what you're looking at. The globe fills the screen. Searching a cable's short name ("SJC2") lists the cable first. If faults can't be loaded there is a Try again button, and a shared faults link explains what happened.
+
 ## v1.4.1 (2027-01-02)
 
 - **Cable faults refresh every 30 minutes.** The live site now fetches them together with earthquakes and natural events, instead of several times a day. If the source can't be reached, the last good list stays up and the menu shows when it was last checked.

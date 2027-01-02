@@ -14,7 +14,7 @@ Secondary: researchers, journalists, students and curious visitors who want to u
 
 ## Product Purpose
 
-piri is a free, open map of the internet's physical layer: subsea cables, cable landing stations, data centers, internet exchange points and terrestrial fibre in Africa, built only from open data that refreshes every week. Reported faults on subsea cables are shown on the cables themselves. Optional layers add earthquakes, natural hazards, satellite positions and population density. It exists so the physical internet can be looked up and explored in one place without a commercial subscription.
+piri is a free, open map of the internet's physical layer: subsea cables, cable landing stations, data centers, internet exchange points and terrestrial fibre in Africa, built only from open data that refreshes every week. Reported faults on subsea cables are shown on the cables themselves. Each one says how exact its position is and when its record was last updated. Optional layers add earthquakes, natural hazards, satellite positions and population density. It exists so the physical internet can be looked up and explored in one place without a commercial subscription.
 
 Success: a visitor finds the infrastructure, network or country they came for within seconds, understands what the data does and does not say, and can share an exact view by link.
 

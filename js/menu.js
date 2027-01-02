@@ -28,7 +28,8 @@ help.addEventListener('click',e=>{if(e.target===help)help.close()});
 function act(name){
  const bar=$('ni-focus-bar');
  if(!bar.hidden){(name==='zoom'?$('ni-focus-fit'):$('ni-focus-copy')).click();return}
- const d=$('detail');if(!d.hidden)d.querySelector(name==='zoom'?'[data-act="zoom"]':'[data-act="copy"]')?.click();
+ const d=$('detail'),faults=window.PiriIncidents;if(d.hidden&&faults?.only()){if(name==='zoom')faults.fit();else $('outage-copy').click();return}
+ if(!d.hidden)d.querySelector(name==='zoom'?'[data-act="zoom"]':'[data-act="copy"]')?.click();
 }
 function setOpen(open,focus=false,remember=true){
  panel.classList.toggle('collapsed',!open);document.documentElement.classList.toggle('menu-collapsed',!open);
@@ -51,7 +52,8 @@ for(const s of sections){
  s.addEventListener('toggle',()=>storage.set('piri-section-'+s.id,s.open?'open':'closed'));
 }
 hide.onclick=()=>setOpen(false,true);toggle.onclick=()=>{setPeek(false);setOpen(true,true)};
-document.querySelector('.skip-link')?.addEventListener('click',e=>{e.preventDefault();setOpen(true);$('q').focus()});
+for(const a of document.querySelectorAll('.skip-link'))a.addEventListener('click',e=>{e.preventDefault();
+ const to=a.getAttribute('href');if(to==='#q'){setOpen(true);$('q').focus()}else if(to==='#map')(map?.getCanvas()||$('map')).focus();else window.PiriMenu.openTo($('section-incidents'))});
 $('map-refresh').onclick=()=>location.reload();
 panel.addEventListener('change',counts);
 panel.addEventListener('click',()=>queueMicrotask(counts));
