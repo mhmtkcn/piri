@@ -32,11 +32,19 @@ const ratio=()=>{const lum=c=>{const m=c.match(/[\d.]+/g);const [r,g,b]=m.slice(
   await page.goto(url+'?sel=cable:2africa');
   await page.waitForSelector('#detail:not([hidden]) h2',{timeout:30000});
   await page.waitForTimeout(800);
-  const card=await page.evaluate(()=>{const p=document.getElementById('panel').getBoundingClientRect(),d=document.getElementById('detail').getBoundingClientRect(),c=document.querySelector('#detail .close').getBoundingClientRect();
-   return {offset:d.top-p.top,visible:Math.min(d.bottom,innerHeight)-Math.max(d.top,p.top),close:[c.width,c.height]}});
-  assert.ok(card.offset>=0&&card.offset<=24,'Detail card starts at the top of the sheet ('+card.offset+')');
-  assert.ok(card.visible>=250,'Most of the sheet shows the card ('+card.visible+')');
+  // The sheet opens low (peek) with the card right under its handle; the handle raises it.
+  const measure=()=>page.evaluate(()=>{const p=document.getElementById('panel').getBoundingClientRect(),h=document.getElementById('sheet-handle').getBoundingClientRect(),d=document.getElementById('detail').getBoundingClientRect(),c=document.querySelector('#detail .close').getBoundingClientRect();
+   return {offset:d.top-h.bottom,visible:Math.min(d.bottom,p.bottom)-Math.max(d.top,h.bottom),sheet:p.height,close:[c.width,c.height],peek:document.documentElement.classList.contains('sheet-peek')}});
+  let card=await measure();
+  assert.ok(card.peek,'A selection opens the sheet low');
+  assert.ok(card.offset>=-1&&card.offset<=24,'Detail card starts right under the handle ('+card.offset+')');
+  assert.ok(card.visible>=150,'The low sheet still shows the top of the card ('+card.visible+')');
   assert.ok(card.close[0]>=44&&card.close[1]>=44,'Close button is a 44px target');
+  const low=card.sheet;
+  await page.locator('#sheet-handle').click();await page.waitForTimeout(300);
+  card=await measure();
+  assert.ok(!card.peek&&card.sheet>low+60,'The handle raises the sheet ('+low+' → '+card.sheet+')');
+  await page.locator('#sheet-handle').click();await page.waitForTimeout(300);
 
   // Map controls sit above the open sheet, never on top of it.
   const overlap=await page.evaluate(()=>{const p=document.getElementById('panel').getBoundingClientRect();

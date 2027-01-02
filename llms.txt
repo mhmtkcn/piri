@@ -1,6 +1,6 @@
 # piri
 
-> piri is a free, open map of the internet's physical layer: subsea cables, cable landing stations, data centers, internet exchange points (IXPs) and terrestrial fibre in Africa, at https://piri.akcin.net/ . It is built entirely from open data that refreshes every week, and the map needs no account (sign-in is optional). The site is set up for hybrid post-quantum TLS; whether a visit uses it depends on the browser. Made by Mehmet Akcin (https://mehmet.akcin.net/). Current version: 1.1.5.
+> piri is a free, open map of the internet's physical layer: subsea cables, cable landing stations, data centers, internet exchange points (IXPs) and terrestrial fibre in Africa, at https://piri.akcin.net/ . It is built entirely from open data that refreshes every week, and the map needs no account (sign-in is optional). The site is set up for hybrid post-quantum TLS; whether a visit uses it depends on the browser. Made by Mehmet Akcin (https://mehmet.akcin.net/). Current version: 1.4.1.
 
 ## What it shows
 
@@ -8,7 +8,8 @@
 - 1,930 cable landing stations.
 - 5,305 data centers and 1,167 internet exchanges from PeeringDB, sized by the number of networks present. Clicking an exchange draws lines to every data center it is in.
 - 144 terrestrial fibre networks across Africa from AfTerFibre, live routes solid and planned ones dashed.
-- Optional layers, off by default: recent earthquakes (USGS) and storms, wildfires, floods, volcanoes and landslides (NASA EONET), collected every 30 minutes and published to the live map twice a day.
+- Cable faults and outages: open subsea cable faults and repairs, drawn on the affected cables with the fault's position, start date, expected repair date and source link. Records come from Submarine Cable Status (CC BY 4.0), fetched and published every 30 minutes; only publicly reported faults are listed, and a fault does not mean the whole cable is down. View: https://piri.akcin.net/?outages=1. Data: https://piri.akcin.net/data/cable-incidents.json.
+- Optional layers, off by default: recent earthquakes (USGS) and storms, wildfires, floods, volcanoes and landslides (NASA EONET), fetched and published to the live map every 30 minutes.
 - Views: globe, flat, tilted perspective, NASA Blue Marble imagery and terrain, each with a day or night base map, plus an optional 3D city view with building footprints and heights for 23 metropolitan areas.
 
 - Optional satellite layer: positions for the active catalogue, estimated in the browser for the current minute from CelesTrak orbital elements, filterable by constellation (Starlink, OneWeb, Amazon Kuiper, Iridium and more), operator, hardware type, country, launch year and altitude, with metadata from GCAT.
@@ -40,6 +41,7 @@
 - African terrestrial fibre: © AfTerFibre contributors (https://afterfibre.opentelecomdata.org/), CC BY 4.0.
 - Base map: OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors (ODbL 1.0).
 - Earth imagery: NASA Blue Marble, NASA Earth Observatory / NASA GIBS. Terrain: Mapterhorn and its data contributors.
+- Cable faults: Submarine Cable Status, https://submarinecablestatus.com (CC BY 4.0).
 - Earthquakes: USGS. Natural events: NASA EONET. Starlink position estimates: CelesTrak.
 - Cable ownership: operator disclosures, and Wikidata contributors (CC0).
 - Satellite positions: CelesTrak. Satellite operator and hardware: J. McDowell, GCAT (CC BY 4.0).
@@ -53,4 +55,6 @@
 - [Changelog](https://github.com/mhmtkcn/piri/blob/main/CHANGELOG.md)
 - [The story behind piri](https://mehmet.akcin.net/blog/piri-internet-infrastructure-map/): why it was built, how it relates to Infrapedia, and why it is named after Piri Reis.
 
-Networks and countries: search public PeeringDB ASNs and organization names, browse IXP membership, mapped facility presence and organization-listed infrastructure, and country counts. Snapshot availability varies; no traffic paths or commercial agreements are inferred.
+Keyboard shortcuts: / search, z zoom to, c copy link, t switch Day and Night, ? list them; "Reset map" in the footer starts over.
+
+Networks and countries: one search box finds cables, data centers, internet exchanges, landing stations, countries, AS numbers and organizations, grouped by type. Network profiles show PeeringDB exchange membership, reported data center presence, organization-listed infrastructure and country counts. Snapshot availability varies; no traffic paths or commercial agreements are inferred.

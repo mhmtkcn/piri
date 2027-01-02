@@ -17,6 +17,13 @@ async function range(url){
  const b=new Uint8Array(await r.arrayBuffer());
  if(b.length!==127||String.fromCharCode(...b.slice(0,7))!=='PMTiles'||b[7]!==3)throw Error('Invalid PMTiles header');
 }
+// An image archive leaves out tiles with nothing in them (the population grid has none where nobody lives).
+// PMTiles answers those with null, and MapLibre then keeps the tile loading forever: the map never goes idle.
+// An all-zero 256 px tile says "nothing here" instead.
+const BLANK='iVBORw0KGgoAAAANSUhEUgAAAQAAAAEAAQAAAAB0CZXLAAAAH0lEQVR42u3BAQ0AAADCoPdPbQ43oAAAAAAAAAAAvg0hAAABYOSdlwAAAABJRU5ErkJggg==';
+const blank=()=>Uint8Array.from(atob(BLANK),c=>c.charCodeAt(0));
+async function tile(params,abort){const r=await protocol.tile(params,abort);return r.data===null?{...r,data:blank()}:r}
+function register(){if(protocol)return;protocol=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',tile)}
 async function prepare(){
  if(new URLSearchParams(location.search).get('tiles')==='0')return null;
  try{
@@ -28,7 +35,7 @@ async function prepare(){
    return c});
   catalog.catch(()=>{});
   await Promise.all([loadScript(),...keys.map(k=>range(m.layers[k]))]);
-  if(!protocol){protocol=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',protocol.tile)}
+  register()
   manifest=m;return {catalog};
  }catch(e){console.warn('PIRI tile mode unavailable; using GeoJSON',e);manifest=null;return null}
 }
@@ -46,6 +53,6 @@ async function detail(kind,f){
  return {...doc[id],...f.properties};
 }
 // Load the PMTiles reader and register its protocol once, for any PMTiles source (also used by the population layer).
-async function ensureProtocol(){await loadScript();if(!protocol){protocol=new pmtiles.Protocol();maplibregl.addProtocol('pmtiles',protocol.tile)}}
+async function ensureProtocol(){await loadScript();register()}
 window.PiriTiles={prepare,source,layer,detail,ensureProtocol,active:()=>!!manifest};
 })();

@@ -66,13 +66,31 @@ const server=http.createServer((req,res)=>{
   assert.equal(s.src.blueFactor,1/256,'blue factor must be non-zero for color-relief');
   const pop=s.ids.indexOf('population-density');
   for(const id of ['cables','landing','facilities','ixps'])if(s.ids.includes(id))assert.ok(pop<s.ids.indexOf(id),`population draws under ${id}`);
-  const nightRamp=s.ramp;
+  const dayRamp=s.ramp;
 
-  // Day theme: new palette, still under the infrastructure after the basemap swap.
-  await page.locator('#day').click();
-  await page.waitForFunction(r=>window.__map.getLayer('population-density')&&JSON.stringify(window.__map.getPaintProperty('population-density','color-relief-color'))!==r,nightRamp,{timeout:20000});
+  // The archive has no tile where nobody lives. Those must not keep the map loading, or the view buttons go dead.
+  await page.evaluate(()=>window.__map.jumpTo({center:[0,60],zoom:2}));
+  await page.waitForFunction(()=>window.__map.areTilesLoaded()&&window.__map.isStyleLoaded(),{},{timeout:15000});
+  for(const [view,projection] of [['globe','globe'],['perspective','mercator'],['flat','mercator']]){
+   await page.locator(`[data-view="${view}"]`).click();
+   await page.waitForFunction(([v,p])=>document.querySelector(`[data-view="${v}"]`).getAttribute('aria-pressed')==='true'&&window.__map.getProjection().type===p,[view,projection],{timeout:5000});
+  }
+  await page.evaluate(()=>window.__map.jumpTo({center:[-45,-20],zoom:2}));
+
+  // A tile that never arrives must not block the views either.
+  await page.evaluate(()=>{maplibregl.addProtocol('stuck',()=>new Promise(()=>{}));
+   window.__map.addSource('stuck',{type:'raster',tiles:['stuck://{z}/{x}/{y}'],tileSize:256});window.__map.addLayer({id:'stuck',type:'raster',source:'stuck'})});
+  await page.waitForFunction(()=>!window.__map.isStyleLoaded());
+  await page.locator('[data-view="globe"]').click();
+  await page.waitForFunction(()=>window.__map.getProjection().type==='globe',{},{timeout:5000});
+  await page.locator('[data-view="flat"]').click();
+  await page.evaluate(()=>{window.__map.removeLayer('stuck');window.__map.removeSource('stuck')});
+
+  // Night theme (the map opens in Day): new palette, still under the infrastructure after the basemap swap.
+  await page.locator('#night').click();
+  await page.waitForFunction(r=>window.__map.getLayer('population-density')&&JSON.stringify(window.__map.getPaintProperty('population-density','color-relief-color'))!==r,dayRamp,{timeout:20000});
   s=await state();
-  assert.notEqual(s.ramp,nightRamp);
+  assert.notEqual(s.ramp,dayRamp);
   for(const id of ['cables','landing','facilities','ixps'])if(s.ids.includes(id))assert.ok(s.ids.indexOf('population-density')<s.ids.indexOf(id),`after theme switch population draws under ${id}`);
 
   // Off hides the layer and the legend, and is remembered.

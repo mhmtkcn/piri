@@ -16,10 +16,16 @@
   --flood: #38bdf8;
   --volcano: #d946ef;
   --event: #a78bfa;
+  --landslide: #b7791f;
+  --down: #ff4d4f;
+  --repair: #ffb020;
+  --incident-case: #0b1020;
   --accent: #2fd3c6;
   --on-accent: #062320;
   --input: #0f1630;
   --hover: #1a2446;
+  /* Borders that are the only outline of a control: at least 3:1 against the background (WCAG 1.4.11). */
+  --control-border: #5b6b8f;
   /* Map-only colours: the selection highlight and the outline drawn under cables on the light Day map. */
   --map-hl: #ffffff;
   --map-casing: rgba(0, 0, 0, 0);
@@ -43,7 +49,7 @@ a { color: var(--accent); }
 #panel .tag { margin: 2px 0 0; color: var(--muted); font-size: 0.8125rem; }
 
 .search { position: relative; }
-#q { width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--line);
+#q { width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--control-border);
   background: var(--input); color: var(--text); font-size: 0.875rem; }
 #q:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 #results { list-style: none; margin: 4px 0 0; padding: 0; position: absolute; left: 0; right: 0;
@@ -62,7 +68,7 @@ legend { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; let
 .sw-landing,.sw-advanced { background: transparent; display:inline-flex; align-items:center; justify-content:center; }
 .sw-fac { background: var(--fac); border-radius: 1px; outline: 1px solid var(--text); outline-offset: -1px; }
 .sw-ix { background: var(--ix); border-radius: 0; transform: rotate(45deg) scale(.82); outline: 1px solid var(--text); outline-offset: -1px; }
-.sw-storm { background: var(--storm); } .sw-fire { background: var(--fire); } .sw-flood { background: var(--flood); } .sw-volcano { background: var(--volcano); } .sw-event { background: var(--event); }
+.sw-storm { background: var(--storm); } .sw-fire { background: var(--fire); } .sw-flood { background: var(--flood); } .sw-volcano { background: var(--volcano); } .sw-landslide { background: var(--landslide); } .sw-event { background: var(--event); }
 .sw-landing { color: var(--landing); } .sw-advanced { color: var(--advanced); } .sw-quake { color: var(--quake); }
 .sw-quake { display: inline-flex; align-items:center; justify-content:center; width: 15px; height: 15px; }
 
@@ -79,7 +85,7 @@ footer { margin-top: auto; color: var(--muted); font-size: 0.75rem; }
 footer p { margin: 4px 0; }
 
 #toggle-panel { display: none; position: absolute; top: 12px; left: 12px; z-index: 3;
-  width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--line);
+  width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--control-border);
   background: var(--panel); color: var(--text); font-size: 1.125rem; cursor: pointer; }
 
 .maplibregl-popup-content { background: var(--input); color: var(--text); border: 1px solid var(--line);
@@ -99,13 +105,13 @@ footer p { margin: 4px 0; }
 
 .sub { color: var(--muted); }
 
-:root{color-scheme:dark} :root[data-theme=day]{color-scheme:light;--on-accent:#fff;--cable:#0f766e;--fibre:#b45309;--map-hl:#0b1020;--map-casing:#142b3d;--bg:#eef4f8;--panel:rgba(250,253,255,.96);--line:#c6d6e3;--text:#142b3d;--muted:#50667a;--accent:#087c72;--input:#fff;--hover:#dcebf2}
+:root{color-scheme:dark} :root[data-theme=day]{color-scheme:light;--down:#d92d20;--repair:#f59e0b;--incident-case:#142b3d;--on-accent:#fff;--cable:#0f766e;--fibre:#b45309;--map-hl:#0b1020;--map-casing:#142b3d;--bg:#eef4f8;--panel:rgba(250,253,255,.96);--line:#c6d6e3;--text:#142b3d;--muted:#50667a;--accent:#087c72;--input:#fff;--hover:#dcebf2;--control-border:#74889b}
 #q,#results,.maplibregl-popup-content{background:var(--input)}#results li:hover,#results li.active{background:var(--hover)}.maplibregl-popup-tip{border-top-color:var(--input)!important;border-bottom-color:var(--input)!important}.maplibregl-ctrl-attrib{background:var(--panel)!important}
-.theme-switch,.quick{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.theme-switch button,.quick button,.filter-group button{border:1px solid var(--line);border-radius:7px;background:var(--input);color:var(--text);padding:7px 10px;cursor:pointer;font-size:0.75rem}.filter-group{border:1px solid var(--line);border-radius:8px;padding:10px}.filter-group summary{cursor:pointer;font-weight:600}.filter-group label{display:grid;gap:4px;font-size:0.75rem;color:var(--muted);margin:9px 0}.filter-group select{width:100%;min-width:0;border:1px solid var(--line);background:var(--input);color:var(--text);border-radius:6px;padding:8px}.filter-group .checkline{display:flex;align-items:center}.filter-group p{font-size:0.75rem;color:var(--muted);margin:9px 0 0}.credits{font-size:0.75rem}
+.theme-switch,.quick{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.theme-switch button,.quick button,.filter-group button{border:1px solid var(--control-border);border-radius:7px;background:var(--input);color:var(--text);padding:7px 10px;cursor:pointer;font-size:0.75rem}.filter-group{border:1px solid var(--line);border-radius:8px;padding:10px}.filter-group summary{cursor:pointer;font-weight:600}.filter-group label{display:grid;gap:4px;font-size:0.75rem;color:var(--muted);margin:9px 0}.filter-group select{width:100%;min-width:0;border:1px solid var(--control-border);background:var(--input);color:var(--text);border-radius:6px;padding:8px}.filter-group .checkline{display:flex;align-items:center}.filter-group p{font-size:0.75rem;color:var(--muted);margin:9px 0 0}.credits{font-size:0.75rem}
 
 #world-views button:disabled{opacity:.5;cursor:not-allowed}.world-note{font-size:0.75rem;color:var(--muted);margin:7px 0;line-height:1.45}.maplibregl-canvas.over-world{cursor:pointer!important}.world-popup{display:grid;gap:5px;max-width:240px}.world-popup small{color:var(--muted)}
 
-#world-views .metro-label{display:block;margin:12px 0 5px;color:var(--muted);font-size:0.75rem}#metro{width:100%;border:1px solid var(--line);border-radius:6px;padding:8px;background:var(--input);color:var(--text)}
+#world-views .metro-label{display:block;margin:12px 0 5px;color:var(--muted);font-size:0.75rem}#metro{width:100%;border:1px solid var(--control-border);border-radius:6px;padding:8px;background:var(--input);color:var(--text)}
 /* About section: static text for readers, search engines and LLMs */
 .about p { font-size: 0.8125rem; line-height: 1.5; margin: .5em 0; }
 
@@ -119,7 +125,7 @@ footer p { margin: 4px 0; }
 #toggle-panel:not([hidden]){display:flex;align-items:center;justify-content:center;gap:7px;width:auto;min-width:104px;padding:0 12px;font-size:0.875rem;font-weight:600}
 #panel-top{position:sticky;top:-12px;z-index:5;background:var(--bg);padding:12px 0 8px;margin:-12px 0 0;display:grid;gap:8px}
 .brand-row{display:flex;align-items:center;justify-content:space-between}
-.icon-action{background:var(--input);color:var(--text);border:1px solid var(--line);border-radius:7px;cursor:pointer;min-height:32px;padding:5px 9px}
+.icon-action{background:var(--input);color:var(--text);border:1px solid var(--control-border);border-radius:7px;cursor:pointer;min-height:32px;padding:5px 9px}
 .icon-action{font-size:1.375rem;line-height:1;min-width:36px}
 #panel .theme-switch{margin-top:6px}
 #map-ready{margin:0}
@@ -140,7 +146,7 @@ footer p { margin: 4px 0; }
 #section-views #world-views>legend{display:none}
 #section-infrastructure #layers label{min-height:34px;margin:0;color:var(--text)}
 #satellite-filters{min-width:0;padding:8px}
-#sat-search{width:100%;min-width:0;border:1px solid var(--line);border-radius:6px;padding:8px;color:var(--text);background:var(--input)}
+#sat-search{width:100%;min-width:0;border:1px solid var(--control-border);border-radius:6px;padding:8px;color:var(--text);background:var(--input)}
 #detail{flex:none;padding:12px;border:1px solid var(--accent);border-radius:9px;background:var(--input)}
 #detail dl{grid-template-columns:minmax(65px,auto) minmax(0,1fr)}
 #results{max-height:min(40vh,320px);z-index:8;box-shadow:0 8px 18px #0004}
@@ -162,8 +168,8 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 }
 
 /* Network intelligence: readable compact profiles and paged lists */
-.ni-entry{width:100%;padding:8px;border:1px solid var(--line);border-radius:7px;background:var(--input);color:var(--text);cursor:pointer;font-size:0.75rem;margin-top:4px}
-#section-networks input{width:100%;border:1px solid var(--line);border-radius:6px;padding:8px;background:var(--input);color:var(--text)}
+.ni-entry{width:100%;padding:8px;border:1px solid var(--control-border);border-radius:7px;background:var(--input);color:var(--text);cursor:pointer;font-size:0.75rem;margin-top:4px}
+#section-networks input{width:100%;border:1px solid var(--control-border);border-radius:6px;padding:8px;background:var(--input);color:var(--text)}
 #ni-profile h3{font-size:0.9375rem;margin:12px 0 6px;overflow-wrap:anywhere}
 .ni-stats{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;font-size:0.75rem;margin:8px 0}.ni-stats dt{color:var(--muted)}.ni-stats dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
 .ni-list{display:grid;gap:3px;max-height:270px;overflow-y:auto;overscroll-behavior:contain}
@@ -175,7 +181,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 #ni-focus-bar>div{min-width:0;display:grid;gap:2px}
 #ni-focus-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.8125rem;color:var(--text)}
 #ni-focus-count{color:var(--muted);font-size:0.75rem}
-#ni-focus-bar button{flex:none;border:1px solid var(--line);border-radius:6px;background:var(--input);color:var(--text);padding:7px 10px;cursor:pointer}
+#ni-focus-bar button{flex:none;border:1px solid var(--control-border);border-radius:6px;background:var(--input);color:var(--text);padding:7px 10px;cursor:pointer}
 :root.menu-collapsed #ni-focus-bar{left:130px;max-width:calc(100% - 190px)}
 @media(max-width:700px){#ni-focus-bar,:root.menu-collapsed #ni-focus-bar{top:66px;left:10px;max-width:calc(100% - 66px)}}
 
@@ -189,7 +195,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 #detail .detail-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
 #detail .detail-head .close{float:none;line-height:1;padding:2px 4px}
 #detail .detail-actions{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px;align-items:center}
-#detail .detail-actions button,#detail .detail-actions a{border:1px solid var(--line);border-radius:7px;background:var(--input);color:var(--text);padding:6px 10px;font-size:0.75rem;cursor:pointer;text-decoration:none}
+#detail .detail-actions button,#detail .detail-actions a{border:1px solid var(--control-border);border-radius:7px;background:var(--input);color:var(--text);padding:6px 10px;font-size:0.75rem;cursor:pointer;text-decoration:none}
 #detail .detail-actions a{color:var(--accent)}
 #detail dl{display:block;margin:10px 0 0}
 #detail dt{font-size:0.75rem;letter-spacing:.3px;margin-top:9px}
@@ -205,7 +211,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 #detail .near{list-style:none;margin:0;padding:0;font-size:0.8125rem}
 #detail .near li{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
 #detail .near small{color:var(--muted);white-space:nowrap}
-.copy-fallback{width:100%;margin-top:6px;font-size:0.75rem;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--input);color:var(--text)}
+.copy-fallback{width:100%;margin-top:6px;font-size:0.75rem;padding:6px;border:1px solid var(--control-border);border-radius:6px;background:var(--input);color:var(--text)}
 #ni-focus-bar #ni-focus-copy{white-space:nowrap}
 @media (pointer:coarse){#detail .detail-actions button,#detail .detail-actions a{padding:9px 12px}}
 
@@ -248,11 +254,11 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius
 #account-open.signed-in{border-color:var(--accent);color:var(--accent)}
 #account{width:min(360px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);font-size:0.875rem}
 #account::backdrop{background:rgba(5,10,20,.55)}
-#account .acct-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+#account .acct-head,#shortcuts .acct-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 #account h2{font-size:1rem;margin:0}
 #account form,#acct-me{display:grid;gap:10px}
 #account label{display:grid;gap:4px;font-size:0.8125rem;color:var(--muted)}
-#account input{min-width:0;border:1px solid var(--line);background:var(--input);color:var(--text);border-radius:7px;padding:9px 10px;font:inherit;font-size:1rem}
+#account input{min-width:0;border:1px solid var(--control-border);background:var(--input);color:var(--text);border-radius:7px;padding:9px 10px;font:inherit;font-size:1rem}
 #account input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 #account .acct-hint{margin:-6px 0 0;font-size:0.75rem;color:var(--muted)}
 #account{--acct-error:#fda07a}:root[data-theme=day] #account{--acct-error:#b42318}
@@ -260,14 +266,164 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius
 #account .acct-msg.ok{color:var(--accent)}
 #account .acct-msg:empty{display:none}
 #account .acct-primary{border:0;border-radius:7px;background:var(--accent);color:var(--on-accent);font:inherit;font-weight:600;padding:10px 12px;min-height:44px;cursor:pointer}
-#account .acct-secondary{border:1px solid var(--line);border-radius:7px;background:var(--input);color:var(--text);font:inherit;padding:9px 12px;min-height:40px;cursor:pointer}
+#account .acct-secondary{border:1px solid var(--control-border);border-radius:7px;background:var(--input);color:var(--text);font:inherit;padding:9px 12px;min-height:40px;cursor:pointer}
 #account .acct-actions{display:flex;gap:8px;flex-wrap:wrap}
 #account .acct-switch{margin:0;font-size:0.8125rem;color:var(--muted)}
 #account .acct-link{border:0;background:none;color:var(--accent);font:inherit;text-decoration:underline;padding:4px 2px;cursor:pointer}
 #account [aria-busy=true] .acct-primary{opacity:.6;cursor:progress}
 #account p{margin:0}
 /* Polish: one selected state for every toggle group, themed browser surfaces */
-.theme-switch button[aria-pressed=true],#world-views button[aria-pressed=true],#list-tabs button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--input));font-weight:600}
+.theme-switch button[aria-pressed=true],#world-views button[aria-pressed=true],#list-tabs button[aria-pressed=true],.segmented button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--input));font-weight:600}
 :root{accent-color:var(--accent)}input,textarea{caret-color:var(--accent)}::selection{background:color-mix(in srgb,var(--accent) 32%,transparent);color:inherit}
 #panel header h1 img{border-radius:5px;outline:1px solid var(--line);outline-offset:0}
 @media(max-width:700px){#panel-hide svg{transform:rotate(-90deg)}}
+
+/* Search results: grouped by type, with a way forward when nothing matches. */
+#results li.result-group{cursor:default;padding:9px 10px 3px;font-size:0.6875rem;font-weight:600;letter-spacing:.02em;color:var(--muted);text-transform:uppercase}
+#results li.result-group:hover{background:none}
+#results li.result-group:first-child{padding-top:6px}
+#results li.result-more{color:var(--accent);font-size:0.8125rem}
+#results li.result-empty{cursor:default;display:block}
+#results li.result-empty:hover{background:none}
+#results li.result-empty small{white-space:normal;margin:0;line-height:1.45}
+#results li small{white-space:normal;text-align:right;max-width:45%}
+/* A shared link that points at nothing says so, above the search it prefilled. */
+.link-note{margin:0;padding:8px 10px;border:1px solid var(--accent);border-radius:7px;background:var(--input);color:var(--text);font-size:0.8125rem;line-height:1.45}
+/* Links inside a card are tap targets too. */
+#detail a[data-go]{display:inline-block;padding:3px 0}
+@media (pointer:coarse){#detail a[data-go]{padding:10px 0}}
+/* Phone sheet: a handle to raise or lower it; selections open it low so the map stays in view. */
+.sheet-bar,.sheet-handle{display:none}
+@media(max-width:700px){
+ .sheet-bar{display:flex;align-items:center;position:sticky;top:-10px;z-index:6;margin:-10px -10px 0;padding:0 6px 0 12px;height:44px;background:var(--bg);flex:none}
+ .sheet-brand{display:flex;align-items:center;gap:6px;font-weight:700;font-size:0.875rem;color:var(--text);min-width:64px}
+ .sheet-brand img{border-radius:4px}
+ .sheet-handle{display:flex;flex:1;justify-content:center;align-items:center;height:44px;min-height:44px;border:0;background:none;cursor:pointer}
+ .sheet-handle span{width:40px;height:4px;border-radius:2px;background:var(--muted)}
+ .sheet-search{display:flex;align-items:center;justify-content:center;width:44px;height:44px;min-height:44px;border:0;background:none;color:var(--text);cursor:pointer;font-size:1.25rem}
+ :root.sheet-peek #panel{max-height:36vh;max-height:36dvh}
+ :root.sheet-peek:not(.menu-collapsed) .maplibregl-ctrl-bottom-left,:root.sheet-peek:not(.menu-collapsed) .maplibregl-ctrl-bottom-right{bottom:calc(36vh + 12px);bottom:calc(36dvh + 12px)}
+ /* The footprint name gets its own row so it is never cut short. */
+ #ni-focus-bar{flex-wrap:wrap}
+ #ni-focus-bar>div{flex:1 0 100%}
+ #ni-focus-name{white-space:normal}
+ #ni-focus-bar button{min-height:44px}
+}
+.about-title{font-size:0.8125rem;margin:1em 0 .4em}
+.glossary{display:grid;gap:2px 0;margin:0 0 .6em;font-size:0.8125rem;line-height:1.45}
+.glossary dt{font-weight:600;margin-top:6px}
+.glossary dd{margin:0;color:var(--muted)}
+/* Text-style buttons in the footer: data reload and sign-in sit with the status they belong to. */
+.link-button{background:none;border:0;padding:2px 0;color:var(--accent);font:inherit;font-size:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.link-button:hover{text-decoration-thickness:2px}
+@media (pointer:coarse){.link-button{padding:10px 0}}
+/* Short lines wrap without leaving one word on its own. */
+#panel p,#panel dd,.about p{text-wrap:pretty}
+/* The layer list sits inset from its section's edges. */
+#section-infrastructure #layers{padding:2px 0}
+
+/* Results use the height the window has. */
+#results{max-height:min(calc(100vh - 190px),640px);max-height:min(calc(100dvh - 190px),640px)}
+/* Chosen options in a group are filled, not just tinted, so the current choice is obvious. */
+.theme-switch button[aria-pressed=true],#world-views button[aria-pressed=true],#list-tabs button[aria-pressed=true],.segmented button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+/* Tabs are one joined control. */
+.segmented{gap:0}
+.segmented button{border-radius:0;margin-left:-1px}
+.segmented button:first-child{border-radius:7px 0 0 7px;margin-left:0}
+.segmented button:last-child{border-radius:0 7px 7px 0}
+.segmented button:focus-visible{position:relative;z-index:1}
+/* Profile lists: plain rows; the panel does the scrolling, with the pager after the list. */
+.ni-list{max-height:none;overflow:visible;gap:0}
+.ni-list button{border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:none!important;padding:9px 10px!important;font-size:0.8125rem!important}
+.ni-list button:hover,.ni-list button:focus-visible{background:var(--hover)!important}
+.ni-pager{margin-top:6px}
+.ni-picker{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+#ni-profile:empty+#ni-list-controls+#ni-list+.ni-pager+.ni-picker{border-top:0;margin-top:0;padding-top:0}
+/* Card actions line up: the source link is as tall as the buttons. */
+#detail .detail-actions a{display:inline-flex;align-items:center}
+#detail .detail-actions{align-items:stretch}
+/* Legend: cables have many colours. */
+.sw-cable{background:linear-gradient(90deg,#2fd3c6 0 25%,#b56aee 25% 50%,#f472b6 50% 75%,#3185e6 75%)}
+/* Footer: version and Changelog stay on one line. */
+.nowrap-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* The side panel sits on the page itself; only its sections are boxed. */
+#panel{border-color:transparent}
+/* Broken-link note can be dismissed. */
+.link-note{display:flex;gap:8px;align-items:flex-start}
+.link-note-close{flex:none;margin-left:auto;border:0;background:none;color:var(--muted);cursor:pointer;padding:2px;min-width:28px;min-height:28px}
+@media (pointer:coarse){.link-note-close{min-width:44px;min-height:44px}}
+/* Shortcuts dialog reuses the account dialog's frame. */
+#shortcuts{width:min(360px,calc(100vw - 32px));padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text)}
+#shortcuts::backdrop{background:#0006}
+.shortcut-list{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:8px 0 0;font-size:0.875rem}
+.shortcut-list dt{margin:0}.shortcut-list dd{margin:0;color:var(--muted)}
+kbd{display:inline-block;min-width:24px;padding:2px 6px;border:1px solid var(--control-border);border-radius:5px;background:var(--input);font:600 0.8125rem/1.3 ui-monospace,monospace;text-align:center}
+/* Map controls follow the theme and are big enough to tap. */
+:root:not([data-theme=day]) .maplibregl-ctrl-group{background:var(--input)}
+:root:not([data-theme=day]) .maplibregl-ctrl-group button+button{border-top-color:var(--line)}
+:root:not([data-theme=day]) .maplibregl-ctrl-icon{filter:invert(1) hue-rotate(180deg)}
+:root:not([data-theme=day]) .maplibregl-ctrl-scale{background:var(--panel);color:var(--text);border-color:var(--text)}
+:root:not([data-theme=day]) .maplibregl-ctrl-attrib-button{filter:invert(1) hue-rotate(180deg)}
+@media (pointer:coarse){.maplibregl-ctrl-group button{width:44px;height:44px}.maplibregl-ctrl-attrib-button{width:44px!important;height:44px!important;background-repeat:no-repeat!important;background-position:center!important}}
+
+/* Country and network stats: labels keep a readable width, values wrap. */
+.ni-stats{grid-template-columns:minmax(9rem,1fr) minmax(0,max-content)}
+.ni-stats dd{overflow-wrap:anywhere;text-align:right}
+/* Phone sheet bar: the logo and search only appear once the header has scrolled away. */
+.sheet-bar:not(.header-out) .sheet-brand,.sheet-bar:not(.header-out) .sheet-search{visibility:hidden}
+/* Collapsed menu button reads as search. */
+.toggle-logo{border-radius:4px}
+/* Satellite colour key. */
+.sat-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:0.75rem;color:var(--muted);margin:6px 0 0}
+.sat-legend span{display:inline-flex;align-items:center;gap:5px}
+.sat-legend i{width:9px;height:9px;border-radius:50%;outline:1px solid #0b1020}
+.sat-starlink{background:#67e8f9}.sat-oneweb{background:#facc15}.sat-kuiper{background:#fb923c}.sat-iridium{background:#a78bfa}.sat-globalstar{background:#34d399}.sat-other{background:#cbd5e1}
+/* Night placeholder meets contrast. */
+#q::placeholder,input::placeholder{color:var(--muted);opacity:1}
+/* Tap and click sizes. */
+@media (pointer:coarse){#panel-hide{min-width:44px}#account-open{min-width:44px}}
+footer .link-button{min-height:24px}
+#detail dd .link-button{min-height:24px}
+/* Names in results break evenly instead of leaving one word alone. */
+#results li{text-wrap:pretty}
+/* Sections sit on a soft tint instead of a second set of borders; the selected card keeps its outline. */
+.panel-section{border-color:transparent;background:color-mix(in srgb,var(--input) 70%,transparent)}
+
+/* Keep map markers and popups under the menu, whatever their own z-index. */
+#map{isolation:isolate}
+/* Cable faults: map markers, the on-map button, the list and the block in a cable's card */
+.inc-down{--tone:var(--down);--tone-ink:#fff}.inc-repair{--tone:var(--repair);--tone-ink:#1d1300}.inc-ending{--tone:var(--muted);--tone-ink:var(--bg)}
+.inc-marker{width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center;z-index:2}
+.inc-marker>*{grid-area:1/1}
+.inc-badge{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--tone);color:var(--tone-ink);border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.5);font-size:0.8125rem;line-height:1}
+.inc-down .inc-badge{width:30px;height:30px}
+.inc-badge svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+/* A dashed edge means the fault's position was not published. */
+.inc-rough .inc-badge{border-style:dashed}
+.inc-ring{width:30px;height:30px;border-radius:50%;background:var(--tone);opacity:0;animation:inc-pulse 2.4s ease-out infinite}
+.inc-ending .inc-ring{animation:none}
+@keyframes inc-pulse{0%{transform:scale(.8);opacity:.6}80%,100%{transform:scale(2.3);opacity:0}}
+.inc-marker:focus-visible{outline:none}.inc-marker:focus-visible .inc-badge{outline:3px solid var(--accent);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.inc-ring{animation:none;opacity:.3;transform:scale(1.45)}}
+#outage-chip{position:absolute;top:12px;left:calc(var(--panel-width) + var(--panel-gap)*3);z-index:3;display:flex;align-items:center;gap:9px;min-height:44px;padding:5px 14px;border:1px solid var(--control-border);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;text-align:left;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.2)}
+#outage-chip:hover{background:var(--hover)}#outage-chip[aria-pressed=true]{border-color:var(--down)}
+#outage-chip b{display:block;font-size:0.8438rem;line-height:1.25}#outage-chip small{display:block;color:var(--muted);font-size:0.75rem}
+#outage-chip i{flex:none;width:11px;height:11px;border-radius:50%;background:var(--down);box-shadow:0 0 0 4px color-mix(in srgb,var(--down) 28%,transparent)}
+:root.menu-collapsed #outage-chip{left:186px}
+#ni-focus-bar:not([hidden])~#outage-chip{display:none}
+.inc-list{list-style:none;margin:8px 0;padding:0;display:grid;gap:2px}
+#panel .inc-row{display:block;width:100%;padding:6px 8px;border:0;border-radius:7px;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+#panel .inc-row:hover{background:var(--hover)}.inc-row b{display:block;font-size:0.8438rem;line-height:1.3}.inc-row small{display:flex;align-items:baseline;gap:7px;margin-top:2px;color:var(--muted);font-size:0.75rem}
+.inc-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.inc-head b{font-size:0.8438rem;line-height:1.3}
+.inc-head small{color:var(--muted);font-size:0.75rem}
+.inc-pill{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:0.75rem;font-weight:600;white-space:nowrap}
+.inc-key{flex:none;align-self:center}.inc-pill::before,.inc-key{content:"";width:16px;height:4px;border-radius:2px;background:var(--tone)}
+.inc-pill.inc-repair::before,.inc-repair .inc-key{background:linear-gradient(90deg,var(--tone) 0 6px,transparent 6px 10px,var(--tone) 10px)}
+.inc-legend{display:grid;gap:5px;margin:10px 0;font-size:0.75rem;color:var(--muted)}.inc-legend .inc-pill{color:var(--text);margin-right:6px}
+.inc-more>summary{cursor:pointer;min-height:32px;display:flex;align-items:center;font-size:0.8125rem}
+.inc-late{color:var(--text);font-weight:600}
+.inc-card{display:grid;gap:10px;margin:10px 0 12px}
+.inc-item{display:grid;gap:5px;padding:10px 12px;border:1px solid var(--tone);border-radius:9px}
+.inc-src{display:flex;flex-wrap:wrap;gap:4px 16px}.inc-item p{margin:0;font-size:0.8125rem;line-height:1.45}.inc-item .world-note{font-size:0.75rem}.inc-title{line-height:1.3}.inc-due{font-weight:600}
+#incidents-only{width:100%}
+@media(max-width:700px){#outage-chip,:root.menu-collapsed #outage-chip{top:66px;left:12px;max-width:calc(100% - 78px)}.inc-more>summary{min-height:44px}}

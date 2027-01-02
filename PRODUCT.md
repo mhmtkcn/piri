@@ -14,21 +14,21 @@ Secondary: researchers, journalists, students and curious visitors who want to u
 
 ## Product Purpose
 
-piri is a free, open map of the internet's physical layer: subsea cables, cable landing stations, data centers, internet exchange points and terrestrial fibre in Africa, built only from open data that refreshes every week. Optional layers add earthquakes, natural hazards, satellite positions and population density. It exists so the physical internet can be looked up and explored in one place without a commercial subscription.
+piri is a free, open map of the internet's physical layer: subsea cables, cable landing stations, data centers, internet exchange points and terrestrial fibre in Africa, built only from open data that refreshes every week. Reported faults on subsea cables are shown on the cables themselves. Optional layers add earthquakes, natural hazards, satellite positions and population density. It exists so the physical internet can be looked up and explored in one place without a commercial subscription.
 
 Success: a visitor finds the infrastructure, network or country they came for within seconds, understands what the data does and does not say, and can share an exact view by link.
 
 ## Positioning
 
-- **Every layer on one map.** Cables, landing stations, data centers, exchanges, African fibre, hazards, satellites and population sit together on one globe. ASN, organization and country views sit on top of them. Neighboring tools each cover one slice: TeleGeography covers cables, PeeringDB covers facilities and networks.
+- **Every layer on one map.** Cables and their current faults, landing stations, data centers, exchanges, African fibre, hazards, satellites and population sit together on one globe. ASN, organization and country views sit on top of them. Neighboring tools each cover one slice: TeleGeography covers cables, PeeringDB covers facilities and networks.
 - **Free and open.** No account is needed for the map, the data is open and refreshed weekly, the code is MIT, and every selection, footprint and country view has its own address.
 
 ## Operating Context
 
 - Used on desktop at work beside other tools (PeeringDB, looking-glass and BGP tools, operator documentation), and on phones when a link is shared.
 - Deep links are a core workflow: `?sel=cable:2africa`, `?asn=7195`, `?country=BR`.
-- Day and night base maps, chosen by the visitor, and several views: globe (default), flat, perspective, Earth imagery, terrain and 3D city.
-- Keyboard use matters: `/` focuses search and Escape dismisses results or the menu.
+- Day and night base maps, chosen by the visitor (new visitors start in Day), and several views: flat (default), globe, perspective, Earth imagery, terrain and 3D city.
+- Keyboard use matters: `/` focuses search, Escape dismisses results or the menu, and `z`, `c`, `t` and `?` zoom, copy a link, switch theme and list the shortcuts.
 
 ## Capabilities and Constraints
 
@@ -66,4 +66,4 @@ Success: a visitor finds the infrastructure, network or country they came for wi
 - WCAG 2.2 AA: text contrast at least 4.5:1 (3:1 for large text) in both Day and Night themes, and a visible focus ring on every control.
 - Pointer targets at least 24px, 44px touch targets on phones, and 16px inputs on phones to avoid zoom.
 - Full keyboard path with a skip link to search. The "On the map now" list is the text equivalent of the map. Map symbols differ by shape as well as color.
-- Respect `prefers-reduced-motion` and `prefers-color-scheme`. English only today (`lang="en"`).
+- Respect `prefers-reduced-motion`. New visitors start in Day whatever their system setting (chosen in v1.1.4); the browser bar colour follows the theme in use. English only today (`lang="en"`).

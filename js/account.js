@@ -17,7 +17,7 @@
  function set(user){
   state.user=user||null;
   const btn=$('account-open');
-  if(btn){const label=state.user?'Account: '+state.user:'Sign in';btn.setAttribute('aria-label',label);btn.title=label;btn.classList.toggle('signed-in',!!state.user)}
+  if(btn){const label=state.user?'Account: '+state.user:'Sign in';btn.setAttribute('aria-label',label);btn.title=label;btn.textContent=label;btn.classList.toggle('signed-in',!!state.user)}
   document.documentElement.toggleAttribute('data-signed-in',!!state.user);
   window.dispatchEvent(new CustomEvent('piri-account',{detail:{user:state.user}}));
  }
@@ -41,7 +41,11 @@
  const values=form=>Object.fromEntries(new FormData(form).entries());
 
  async function submit(form,fn){
-  if(!form.reportValidity())return;
+  // Say what's missing in the form's own message line (read out by screen readers), not in a browser bubble.
+  for(const f of form.elements)f.removeAttribute?.('aria-invalid');
+  const bad=[...form.elements].find(f=>f.willValidate&&!f.checkValidity());
+  if(bad){bad.setAttribute('aria-invalid','true');const name=bad.closest('label')?.firstChild?.textContent?.trim()||'This field';
+   form.querySelector('.acct-msg').textContent=name+': '+(bad.validity.valueMissing?'please fill this in.':bad.validationMessage);bad.focus();return}
   const v=values(form); // read before disabling: disabled fields are left out of FormData
   busy(form,true);
   try{await fn(v)}finally{busy(form,false)}
@@ -62,6 +66,8 @@
    if(r.ok){set(r.data.user);show('me')}
    else fail(e.target,r.data.error||'Sign-in failed.');
   })};
+  // With an invite code the account is made at once; without one it is a request that waits for approval.
+  const invite=$('acct-request').elements.invite;invite.oninput=()=>{$('acct-request-submit').textContent=invite.value.trim()?'Create account':'Send request'};
   $('acct-request').onsubmit=e=>{e.preventDefault();submit(e.target,async v=>{
    if(v.password!==v.confirm)return fail(e.target,'The two passwords are different.');
    const payload={username:v.username,password:v.password};if(v.invite.trim())payload.invite=v.invite.trim();

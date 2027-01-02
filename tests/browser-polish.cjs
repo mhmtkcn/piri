@@ -43,8 +43,8 @@ const server=http.createServer((req,res)=>{
   assert.deepEqual(bad,[],'Control names start with a symbol');
   assert.ok(named.some(n=>n.name.value.trim()==='Infrastructure'),'Section names are just their titles');
 
-  // The Explore button's name includes its visible word, so voice control can find it (WCAG 2.5.3).
-  assert.match(await page.locator('#toggle-panel').getAttribute('aria-label'),/^Explore/);
+  // The Search and explore button's name includes its visible word, so voice control can find it (WCAG 2.5.3).
+  assert.match(await page.locator('#toggle-panel').getAttribute('aria-label'),/^Search and explore/);
 
   // The map follows the theme: an outline under cables and darker fibre and highlight on Day, none at night.
   const paint=()=>page.evaluate(()=>{const m=window.__piriMap||null;return m&&{casing:m.getPaintProperty('cables-casing','line-color'),fibre:m.getPaintProperty('fibre','line-color'),hl:m.getPaintProperty('cables-hl','line-color')}});

@@ -172,8 +172,9 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 		internal(w, err)
 		return
 	}
+	// Signed out is a normal answer, not an error: browsers log every 4xx in the console.
 	if !ok {
-		reply(w, http.StatusUnauthorized, body{"user": nil})
+		reply(w, http.StatusOK, body{"user": nil})
 		return
 	}
 	reply(w, http.StatusOK, body{"user": user})

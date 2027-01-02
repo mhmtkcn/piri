@@ -28,7 +28,7 @@ function routeBounds(geom){
 // Map and legend colours come from the CSS tokens in css/style.css (:root).
 // PALETTE is only the fallback when no stylesheet is available (tests, failed CSS);
 // tests/test_palette.js keeps it identical to the CSS.
-const PALETTE={cable:'#2fd3c6',landing:'#14b8a6',fac:'#3185e6',advanced:'#e5a538',ix:'#b56aee',fibre:'#ff9f43',quake:'#ef4444',storm:'#eab308',fire:'#f97316',flood:'#38bdf8',volcano:'#d946ef',event:'#a78bfa'};
+const PALETTE={cable:'#2fd3c6',landing:'#14b8a6',fac:'#3185e6',advanced:'#e5a538',ix:'#b56aee',fibre:'#ff9f43',quake:'#ef4444',storm:'#eab308',fire:'#f97316',flood:'#38bdf8',volcano:'#d946ef',event:'#a78bfa',landslide:'#b7791f',down:'#ff4d4f',repair:'#ffb020','incident-case':'#0b1020'};
 function color(name){let v='';try{v=getComputedStyle(document.documentElement).getPropertyValue('--'+name).trim()}catch{}return v||PALETTE[name]}
 function count(v){return typeof v==='number'&&Number.isFinite(v)&&v>=0?v:null}
 const api={policy,contains,routeBounds,count,color,PALETTE};

@@ -2,6 +2,67 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.4.1 (2027-01-02)
+
+- **Cable faults refresh every 30 minutes.** The live site now fetches them together with earthquakes and natural events, instead of several times a day. If the source can't be reached, the last good list stays up and the menu shows when it was last checked.
+
+## v1.4.0 (2027-01-02)
+
+- **Cable faults on the map.** Subsea cables with a reported fault now stand out: solid red when no repair is booked, dashed amber once a repair is planned or under way. A pulsing marker shows where the fault is, and a shaded circle shows how approximate that position is. When the position was never published, the marker sits at the landing station the report names (or on the middle of the route), has a dashed edge, and the card says so.
+- **See only the faults.** The button at the top of the map shows how many faults are open and fades everything else. The view has its own link: [piri.akcin.net/?outages=1](https://piri.akcin.net/?outages=1).
+- **A Cable faults list** opens the menu, with how long each fault has been open, the expected repair date and what was fixed in the last 60 days. A faulted cable's card starts with the fault, its dates and a link to the sources.
+- **Where it comes from.** Records are from [Submarine Cable Status](https://submarinecablestatus.com) (CC BY 4.0), where a person checks each one against its source. piri copies them several times a day and shows when it last checked. Only publicly reported faults are listed, so some will be missing.
+
+## v1.3.1 (2027-01-02)
+
+- **Country profiles read properly again.** Outside Africa, the stats table in 1.3.0 squeezed its labels until they overlapped the numbers. It now says "None mapped" for terrestrial routes, with the note that fibre is mapped in Africa only in the text below.
+- **Esc closes only the dialog.** Pressing Esc in the shortcuts or sign-in dialog no longer also closes the card behind it.
+- **The selected exchange stands out.** Its ring is now stronger than the light rings on its data centers.
+- **Phones.** The menu bar shows the piri name and search only once the header has scrolled out of view. The button on first load reads "Search & explore". A shared network link keeps the profile right under the bar while data loads. The minimize and Sign in buttons are 44 pixels wide.
+- **Satellites are visible in Day**, with a colour key for the constellations under the Constellation menu.
+- **Smaller fixes.** Landslides have their own colour, apart from exchanges and other events. A link to a network or organization that isn't in the snapshot says so instead of showing zeros. The search box hint meets contrast guidelines in Night. The shortcuts dialog's close button sits beside its title. Satellite filters say "All countries" and "hardware type". Long names in search results break evenly. Menu sections sit on a soft tint instead of a second set of borders, and footer buttons are easier to click. The data credits tables have a little room inside their frame.
+
+## v1.3.0 (2027-01-02)
+
+- **Highlights no longer get in the way.** After looking at a country or network, picking something unrelated used to leave that highlight on and grey out what you just picked. Now the highlight clears when you pick something outside it. Markers outside a highlight keep their shapes, and a selected data center has a clearer ring.
+- **Network links open on the profile.** On a phone, a shared link to a network now shows its profile at the top of the menu, with the country picker below. The menu's top bar shows the piri name, a handle and a search button. Zoom to keeps the whole footprint clear of the bar at the top.
+- **Search puts companies first when the name matches.** Typing "Equinix" lists the company and its networks right after countries, instead of near the bottom. Results use the window's height, and the "all networks and companies" row only shows when there are some.
+- **Fewer repeated buttons.** Zoom to and Clear now live in the footprint bar only, and the "Explore networks, companies & countries" button is gone (search does the same). Network profiles open on their data centers instead of a list of one network.
+- **Tidier lists and tabs.** Lists in profiles are plain rows that scroll with the menu, with Previous and Next below them, shown only when there is more than one page. Tabs look like one control, and the chosen one is filled in.
+- **Calmer map.** Turning on satellites no longer buries the map at world zoom: dots are smaller and fainter until you zoom in. Landing stations are smaller at world zoom. Picking a cable fades the others. The cable legend shows several colours, because each cable has its own.
+- **Map controls fit the theme and the finger.** Zoom buttons and the attribution follow Night, and are 44 pixels on touch screens.
+- **Keyboard shortcuts.** Press ? for the list: / search, z zoom to, c copy link, t switch Day and Night, Esc close. "Reset map" in the footer clears everything in one go.
+- **Kinder dead ends.** The page-not-found page has the piri logo, a Search the map button and example links. A note about a broken link can be closed, and opens matching search results. The account form says which field needs attention in its own words.
+- **Clearer words.** Country profiles say "Cables landing or listed here" and "Highlighted on the map", and say terrestrial fibre is mapped in Africa only instead of showing 0. Satellite filters say "Hardware type" and "Owner country". The search box drops its keyboard hint on touch screens, and the footer keeps the version and Changelog on one line.
+- **Sign-in fix.** Visitors who aren't signed in no longer cause an error in the browser console.
+
+## v1.2.1 (2027-01-02)
+
+- **Buttons and boxes are easier to see.** The outlines of buttons, search boxes and menus were so faint they were hard to make out, in both Day and Night. They are now clearly visible, meeting the contrast accessibility guidelines ask for.
+- **A calmer header.** Refresh has moved to the footer as "Reload data", next to the date of the data it reloads. Sign in has moved to the footer too, and now says that the map works without an account. The earthquake and satellite status line no longer makes the pinned header grow.
+- **Clearer account form.** Asking for access says "Send request", and only says "Create account" once an invite code is entered.
+- **Network and country profiles show which list is open.** Networks, Data centers, Exchanges and Cables now work as tabs, with the open one highlighted, set apart from Zoom.
+- **Shorter cable cards.** The separate list of countries is gone when the landing stations below already list them by country.
+- **Small fixes.** Hazard options are in order (last 24 hours, 3 days, 7 days; M2.5+, M4.5+, M6+). The phone's browser bar matches the theme in use. Short lines no longer leave a single word on a line of its own.
+
+## v1.2.0 (2027-01-02)
+
+- **Search finds countries.** Type "Brazil" or "BR" and the country comes first; Enter opens its data centers, exchanges and cables. Results are now grouped by type (countries, cables, data centers, exchanges, landing stations, fibre) with five per group and a "Show more" row. Rows with the same name, like several fibre routes from one operator, show the route or city that tells them apart.
+- **One search box.** The separate ASN box under Networks & countries is gone; the main search covers AS numbers, companies and countries. "Networks and companies matching …" still opens the full list there. When nothing matches, search suggests what to try instead of a dead end, and the box clears once you pick something.
+- **Broken links explain themselves.** A shared link to something that isn't in the current snapshot now says so, and starts a search for it, instead of quietly showing the world map.
+- **Better on phones.** Picking something lowers the menu so more of the map stays in view, and a handle at the top raises or lowers it. The network name in the footprint bar is no longer cut off, and links inside cards are easier to tap.
+- **Clearer words.** Visitor text says "data centers" and "internet exchanges" everywhere, instead of a mix of "facilities", "IXPs" and "exchanges". About piri has a short glossary (landing station, ASN, ready for service and more), and the layer list says its counts are for the whole snapshot.
+- **No error for signed-out visitors.** The sign-in check answered "not signed in" with an error code that showed in the browser console. It now answers normally.
+
+## v1.1.7 (2027-01-01)
+
+- **Updates reach the map within minutes.** New code now goes live by itself shortly after its checks pass on GitHub, instead of waiting for one of two daily updates. If the new version doesn't work on the live site, the previous one is put back. Builds also run in a more restricted account on the server.
+- **Corrected docs.** The machine-readable summary said earthquakes and natural events reach the map twice a day. It's every 30 minutes, as it has been since v1.0.9.
+
+## v1.1.6 (2027-01-01)
+
+- **The map views work with Population density on.** With that layer ticked, Globe, Perspective, Earth imagery, Terrain and 3D city could do nothing when clicked. The population data has no map tile where nobody lives, such as the Arctic, and the map kept waiting for those tiles. Empty areas now load as empty, and the view buttons no longer wait for every tile to arrive. Earthquakes, natural events and satellites used the same wait, so they are fixed too.
+
 ## v1.1.5 (2026-12-21)
 
 - **piri keeps working when something it depends on fails.** If the base map can't load (offline, blocked or the provider is down), cables, sites and search now load on a plain background with a note, instead of waiting forever. If the browser has no WebGL, the menu says why the map can't start. A blocked or unreadable saved theme opens Day.

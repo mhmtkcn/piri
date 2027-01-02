@@ -86,6 +86,9 @@ func TestInviteSignUpSignsIn(t *testing.T) {
 	if !c.HttpOnly || !c.Secure || c.SameSite != http.SameSiteStrictMode || c.Path != "/" {
 		t.Fatalf("cookie flags: %+v", c)
 	}
+	if me := h.do("GET", "/api/account/me", "", ""); me.code != 200 || me.body["user"] != nil {
+		t.Fatalf("signed-out me = %d %v, want 200 with no user", me.code, me.body)
+	}
 	if me := h.do("GET", "/api/account/me", "", c.Value); me.code != 200 || me.body["user"] != "mehmet" {
 		t.Fatalf("me: %+v", me)
 	}
@@ -153,7 +156,7 @@ func TestCrossSiteAndMalformedRequestsAreRefused(t *testing.T) {
 func TestResponsesAreNotCached(t *testing.T) {
 	h := newHarness(t)
 	r := h.do("GET", "/api/account/me", "", "")
-	if r.code != http.StatusUnauthorized || r.header.Get("Cache-Control") != "no-store" || r.header.Get("X-Content-Type-Options") != "nosniff" {
+	if r.code != http.StatusOK || r.header.Get("Cache-Control") != "no-store" || r.header.Get("X-Content-Type-Options") != "nosniff" {
 		t.Fatalf("%+v", r)
 	}
 }
@@ -196,16 +199,16 @@ func TestLogoutAndPasswordChangeEndSessions(t *testing.T) {
 	if r := h.do("POST", "/api/account/password", `{"current":"first password ok","new":"second password ok"}`, a); r.code != 200 {
 		t.Fatalf("change: %+v", r)
 	}
-	if r := h.do("GET", "/api/account/me", "", b); r.code != http.StatusUnauthorized {
+	if r := h.do("GET", "/api/account/me", "", b); r.body["user"] != nil {
 		t.Fatal("other session survived a password change")
 	}
-	if r := h.do("GET", "/api/account/me", "", a); r.code != 200 {
+	if r := h.do("GET", "/api/account/me", "", a); r.body["user"] == nil {
 		t.Fatal("current session should survive")
 	}
 	if r := h.do("POST", "/api/account/logout", `{}`, a); r.code != 200 || r.cookie == nil || r.cookie.MaxAge >= 0 {
 		t.Fatalf("logout: %+v", r)
 	}
-	if r := h.do("GET", "/api/account/me", "", a); r.code != http.StatusUnauthorized {
+	if r := h.do("GET", "/api/account/me", "", a); r.body["user"] != nil {
 		t.Fatal("session survived logout")
 	}
 }
@@ -216,7 +219,7 @@ func TestDisableEndsSessions(t *testing.T) {
 	if err := setStatus(h.st, "disable", "omar"); err != nil {
 		t.Fatal(err)
 	}
-	if r := h.do("GET", "/api/account/me", "", tok); r.code != http.StatusUnauthorized {
+	if r := h.do("GET", "/api/account/me", "", tok); r.body["user"] != nil {
 		t.Fatal("disabled user still signed in")
 	}
 	if r := h.do("POST", "/api/account/login", `{"username":"omar","password":"a long enough password"}`, ""); r.code != http.StatusUnauthorized {

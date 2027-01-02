@@ -4,10 +4,13 @@ import gzip
 import json
 import math
 import pathlib
+import re
 import tempfile
 import os
 
-FILES=('world-quakes.json','world-events.json','world-satellites.json','satellite-metadata.json')
+FILES=('world-quakes.json','world-events.json','world-satellites.json','satellite-metadata.json','cable-incidents.json')
+STAMPS={'satellite-metadata.json':'retrieved_at','cable-incidents.json':'checked_at'}
+INCIDENT_STATES={'damaged','reported','repairing','planned','testing','likely_fixed','fixed'}
 MAX_BYTES=32_000_000
 UTC=dt.timezone.utc
 
@@ -40,6 +43,25 @@ def valid_geometry(g):
     return False
 
 
+def validate_incidents(d):
+    rows=d.get('incidents')
+    if d.get('schema')!=1 or d.get('license')!='CC BY 4.0' or not isinstance(rows,list) or len(rows)>1000:
+        raise ValueError('Invalid cable incidents')
+    seen=set()
+    for x in rows:
+        if not isinstance(x,dict):
+            raise ValueError('Invalid cable incident')
+        ident=x.get('id');cables=x.get('cables')
+        if (not isinstance(ident,str) or not re.fullmatch('[a-z0-9][a-z0-9-]{0,150}',ident) or ident in seen
+            or x.get('url')!='https://submarinecablestatus.com/incidents/'+ident
+            or x.get('state') not in INCIDENT_STATES or not position(x.get('at')) or len(x['at'])!=2
+            or not isinstance(cables,list) or not cables or not all(isinstance(c,str) and c for c in cables)
+            or not all(isinstance(x.get(k),str) and len(x[k])<=1000 for k in ('title','summary','place'))):
+            raise ValueError('Invalid cable incident')
+        timestamp(x.get('since'));timestamp(x.get('updated'))
+        seen.add(ident)
+
+
 def validate(name,raw,now=None):
     if name not in FILES or len(raw)>MAX_BYTES:
         raise ValueError('Unapproved or oversized observation')
@@ -49,7 +71,7 @@ def validate(name,raw,now=None):
     d=json.loads(raw,parse_constant=reject_constant)
     if not isinstance(d,dict):
         raise ValueError('Expected observation object')
-    stamp=timestamp(d.get('retrieved_at' if name=='satellite-metadata.json' else 'generated_at'))
+    stamp=timestamp(d.get(STAMPS.get(name,'generated_at')))
     if stamp>now+dt.timedelta(minutes=5):
         raise ValueError('Future snapshot timestamp')
     counts={}
@@ -57,6 +79,8 @@ def validate(name,raw,now=None):
         records=d.get('records')
         if not isinstance(records,dict) or not records or any(not k.isdigit() or not isinstance(v,dict) for k,v in records.items()):
             raise ValueError('Invalid satellite metadata')
+    elif name=='cable-incidents.json':
+        validate_incidents(d)
     else:
         fc=d.get('data')
         if not isinstance(fc,dict) or fc.get('type')!='FeatureCollection' or not isinstance(fc.get('features'),list):

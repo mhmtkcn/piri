@@ -17,7 +17,7 @@ REQUIRED=(
     'data/cable-owners-curated.json',
 )
 OPTIONAL_STARTUP=(
-    'build.json','data/facility-evidence.json','data/cable-enrichment.json',
+    'js/incidents.js','data/cable-incidents.json','build.json','data/facility-evidence.json','data/cable-enrichment.json',
     'data/cable-ownership.json','data/cable-owners-wikidata.json','data/world-config.json',
 )
 ON_DEMAND=(
