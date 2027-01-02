@@ -2,6 +2,15 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.2.0 (2027-01-02)
+
+- **Search finds countries.** Type "Brazil" or "BR" and the country comes first; Enter opens its data centers, exchanges and cables. Results are now grouped by type (countries, cables, data centers, exchanges, landing stations, fibre) with five per group and a "Show more" row. Rows with the same name, like several fibre routes from one operator, show the route or city that tells them apart.
+- **One search box.** The separate ASN box under Networks & countries is gone; the main search covers AS numbers, companies and countries. "Networks and companies matching …" still opens the full list there. When nothing matches, search suggests what to try instead of a dead end, and the box clears once you pick something.
+- **Broken links explain themselves.** A shared link to something that isn't in the current snapshot now says so, and starts a search for it, instead of quietly showing the world map.
+- **Better on phones.** Picking something lowers the menu so more of the map stays in view, and a handle at the top raises or lowers it. The network name in the footprint bar is no longer cut off, and links inside cards are easier to tap.
+- **Clearer words.** Visitor text says "data centers" and "internet exchanges" everywhere, instead of a mix of "facilities", "IXPs" and "exchanges". About piri has a short glossary (landing station, ASN, ready for service and more), and the layer list says its counts are for the whole snapshot.
+- **No error for signed-out visitors.** The sign-in check answered "not signed in" with an error code that showed in the browser console. It now answers normally.
+
 ## v1.1.7 (2027-01-01)
 
 - **Updates reach the map within minutes.** New code now goes live by itself shortly after its checks pass on GitHub, instead of waiting for one of two daily updates. If the new version doesn't work on the live site, the previous one is put back. Builds also run in a more restricted account on the server.

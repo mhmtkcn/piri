@@ -7,6 +7,10 @@ const storage={get(k){try{return localStorage.getItem(k)}catch{return null}},set
 const mobile=matchMedia('(max-width: 700px)');
 let map,resizeQueued=false;
 function resize(){if(resizeQueued)return;resizeQueued=true;requestAnimationFrame(()=>{resizeQueued=false;map?.resize()})}
+// Phones only: the sheet can sit low (peek) so a selection stays in view above it.
+const handle=$('sheet-handle');
+function setPeek(peek){document.documentElement.classList.toggle('sheet-peek',peek);handle.setAttribute('aria-expanded',String(!peek));handle.setAttribute('aria-label',peek?'Show more of the menu':'Show less of the menu');resize()}
+handle.onclick=()=>setPeek(!document.documentElement.classList.contains('sheet-peek'));
 function setOpen(open,focus=false,remember=true){
  panel.classList.toggle('collapsed',!open);document.documentElement.classList.toggle('menu-collapsed',!open);
  toggle.setAttribute('aria-expanded',String(open));toggle.hidden=open;
@@ -27,7 +31,7 @@ for(const s of sections){
  if(saved!==null)s.open=saved==='open';
  s.addEventListener('toggle',()=>storage.set('piri-section-'+s.id,s.open?'open':'closed'));
 }
-hide.onclick=()=>setOpen(false,true);toggle.onclick=()=>setOpen(true,true);
+hide.onclick=()=>setOpen(false,true);toggle.onclick=()=>{setPeek(false);setOpen(true,true)};
 document.querySelector('.skip-link')?.addEventListener('click',e=>{e.preventDefault();setOpen(true);$('q').focus()});
 $('map-refresh').onclick=()=>location.reload();
 panel.addEventListener('change',counts);
@@ -40,9 +44,9 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!editing&&!panel.classList.contains('collapsed'))setOpen(false,true);
 });
 restore();counts();
-window.PiriMenu={attach(m){map=m;resize()},showDetail(){setOpen(true);this.revealDetail()},
+window.PiriMenu={attach(m){map=m;resize()},showDetail(){setOpen(true);if(mobile.matches)setPeek(true);this.revealDetail()},
  // On phones the menu is a short bottom sheet: bring the card itself to its top.
- revealDetail(){const d=$('detail');panel.scrollTop=d&&!d.hidden&&matchMedia('(max-width:700px)').matches?Math.max(0,d.getBoundingClientRect().top-panel.getBoundingClientRect().top+panel.scrollTop-8):0},ready(){const el=$('map-ready');el.textContent='Infrastructure ready';el.classList.add('ready');setTimeout(()=>{if(!el.classList.contains('ready'))return;
+ revealDetail(){const d=$('detail');panel.scrollTop=d&&!d.hidden&&matchMedia('(max-width:700px)').matches?Math.max(0,d.getBoundingClientRect().top-panel.getBoundingClientRect().top+panel.scrollTop-8-handle.offsetHeight):0},ready(){const el=$('map-ready');el.textContent='Infrastructure ready';el.classList.add('ready');setTimeout(()=>{if(!el.classList.contains('ready'))return;
   // Hiding the note shortens the menu; keep whatever is on screen where it is.
   const h=panel.scrollHeight;el.hidden=true;if(panel.scrollTop>0)panel.scrollTop-=h-panel.scrollHeight},3500)},error(msg){setOpen(true,false,false);const el=$('map-ready');el.hidden=false;el.classList.remove('ready');el.classList.add('failed');el.textContent=msg||'Infrastructure could not load. Refresh the page to retry.'},counts};
 })();

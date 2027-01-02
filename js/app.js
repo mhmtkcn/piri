@@ -289,10 +289,19 @@
     // Drop values that can't be used, so a shared link doesn't carry them on.
     const bad=Object.keys(valid).filter(k=>get(k)!==null&&!ok(k));
     if(bad.length)link$.set(Object.fromEntries(bad.map(k=>[k,null])));
-    const sel=/^(cable|landing|fac|ix|fibre):(.+)$/.exec(get('sel')||'');
-    if(sel){const f=byKey.get(sel[1]+':'+sel[2]);if(f)select(sel[1],f.properties.id,!kept)}
-    if(get('sel')&&!selected)link$.set({sel:null});
+    const raw=get('sel'),sel=/^(cable|landing|fac|ix|fibre):(.+)$/.exec(raw||'');
+    const f=sel&&byKey.get(sel[1]+':'+sel[2]);
+    if(f)select(sel[1],f.properties.id,!kept);
+    else if(raw){
+      // Say why a shared link shows nothing, and start the search for it.
+      const what={cable:'a cable',landing:'a landing station',fac:'a data center',ix:'an internet exchange',fibre:'a fibre route'};
+      linkNote(sel?'This link points to '+what[sel[1]]+' called “'+sel[2]+'”, which isn\'t in the current snapshot. It may have been renamed or removed, so try the search.':'This link asks for “'+raw+'”, which piri can\'t read, so it shows the whole map.',sel?sel[2].replace(/[-_]+/g,' '):'');
+    }
+    else if(bad.length)linkNote('This link has '+(bad.length>1?'values':'a value')+' piri can\'t read ('+bad.join(', ')+'), so it shows the whole map.');
+    if(raw&&!selected)link$.set({sel:null});
   }
+  function linkNote(text,prefill=''){const n=$('link-note');n.textContent=text;n.hidden=false;window.PiriMenu?.showDetail?.();if(prefill&&!q.value)q.value=prefill}
+  function hideLinkNote(){const n=$('link-note');if(n)n.hidden=true}
   async function copyLink(button){
     const url=location.href,label=button.textContent;
     try{await navigator.clipboard.writeText(url);button.textContent='Link copied'}
@@ -380,6 +389,7 @@
   async function select(kind, id, fly = true) {
     const f = byKey.get(`${kind}:${id}`);
     if (!f) return;
+    hideLinkNote();
     clearSelection(false);
     link$.set({sel:kind+':'+id});
     selected={kind,id};
@@ -460,10 +470,10 @@
         ['Operator', esc(p.org)],
         ['Location', esc([p.city, p.country].filter(Boolean).join(', '))],
         ['Networks', count(p.nets)],
-        ['IXPs', count(p.ixs)],
+        ['Internet exchanges', count(p.ixs)],
         ['Carriers', count(p.carriers)],
         ['Operating status', known(p.status)?esc(statusLabel(p.status)):null],
-        ['Facility type', esc(known(p.kind))],
+        ['Data center type', esc(known(p.kind))],
         ['Location precision', esc(known(p.precision))],
         ['Evidence quality', p.confidence&&p.confidence!=='single'?esc(p.confidence):null],
         ['Review flags', esc(list(p.issues).join(', '))],
@@ -490,7 +500,7 @@
       <dl>${rows.filter(([, v]) => v !== null && v !== undefined && v !== '')
         .map(([k, v]) => `<dt>${k}</dt><dd>${typeof v === 'number' ? v.toLocaleString() : v}</dd>`).join('')}</dl>${extra}`;
     if(detailFailed){const note=document.createElement('p');note.textContent='The full record didn\'t load, so this shows the basic fields. Select it again to retry.';el.append(note)}
-    if(kind==='ix'&&window.PiriIntelligence){const b=document.createElement('button');b.type='button';b.className='ni-entry';b.textContent='Browse reported IXP members';b.onclick=()=>window.PiriIntelligence.members(id);el.append(b)}
+    if(kind==='ix'&&window.PiriIntelligence){const b=document.createElement('button');b.type='button';b.className='ni-entry';b.textContent='Browse networks at this exchange';b.onclick=()=>window.PiriIntelligence.members(id);el.append(b)}
     el.hidden = false;
     requestAnimationFrame(()=>window.PiriMenu?.revealDetail?.());
     el.querySelector('.close').onclick = clearSelection;
@@ -633,7 +643,7 @@
     });
     add('cable', 'Cable', data.cables, p => [list(p.owners).join(' '),list(p.suppliers).join(' '),list(p.countries).join(' '),cableCountries(p).map(c=>c+' '+countryLabel(c)).join(' '),p.status||''].join(' '));
     add('fibre', 'Fibre', data.fibre, (p) => `${p.owner_name || ''} ${p.phase_name || ''} ${p.country || ''}`);
-    add('ix', 'IXP', data.ixps, (p) => `${p.long || ''} ${p.city || ''} ${p.country || ''}`);
+    add('ix', 'Internet exchange', data.ixps, (p) => `${p.long || ''} ${p.city || ''} ${p.country || ''}`);
     add('fac', 'Data center', data.facilities, (p) => `${p.org || ''} ${p.city || ''} ${p.country || ''}`);
     add('landing', 'Landing', data.landing, () => '');
 
@@ -684,16 +694,48 @@
     if(immediate||!searchClient)render(window.PiriSearch.rank(searchIndex,term,c,f));
     else searchClient.query(term,c,f).then(hits=>{if(hits===null&&generation===searchGeneration)render(searchClient.sync(term,c,f));else render(hits)});
   }
-  function renderHits(hits,term=''){
+  // Results come in groups, in the order their best match ranks; countries lead when the name fits.
+  const GROUPS={cable:'Subsea cables',landing:'Landing stations',fac:'Data centers',ix:'Internet exchanges',fibre:'Terrestrial fibre'};
+  let lastHits=[],lastTerm='';
+  function countryHits(term){
+    const t=window.PiriSearch.norm(term),sel=$('ni-country');if(t.length<2||!sel)return [];
+    const out=[];
+    for(const o of sel.options){
+      if(!o.value)continue;
+      const n=window.PiriSearch.norm(o.textContent),exact=n===t||o.value.toLowerCase()===t,starts=n.startsWith(t);
+      if(exact||starts||(t.length>=3&&n.includes(t)))out.push({code:o.value,name:o.textContent,score:exact?0:starts?1:2});
+    }
+    return out.sort((a,b)=>a.score-b.score||a.name.localeCompare(b.name)).slice(0,3);
+  }
+  // Two rows with the same name get the detail that tells them apart.
+  function tellApart(r){
+    const p=byKey.get(r.kind+':'+r.id)?.properties||{};
+    if(r.kind==='fibre')return [p.phase_name&&p.phase_name!==p.name?p.phase_name:'',p.country].filter(Boolean).join(', ');
+    if(r.kind==='cable')return p.rfs_year?'ready '+p.rfs_year:'';
+    return [p.city,p.country].filter(Boolean).join(', ');
+  }
+  function renderHits(hits,term='',expand=null){
+    lastHits=hits;lastTerm=term;
     const asn=/^as\s*(\d+)$/.exec(term);
     if(asn){
       // An AS number goes straight to a network row; its name fills in when the index answers.
       results.innerHTML=`<li role="option" data-kind="network" data-net="asn:${asn[1]}">AS${asn[1]}<small>Network · looking up…</small></li>`;
     }else{
-      results.innerHTML = hits.length
-        ? hits.map(({ r }, i) => `<li role="option" data-i="${i}" data-kind="${r.kind}" data-id="${esc(String(r.id))}">${esc(r.name)}<small>${esc(r.label)}</small></li>`).join('')
-        : '<li role="presentation"><small>No infrastructure matches</small></li>';
-      results.insertAdjacentHTML('beforeend', '<li role="option" data-kind="network-search" data-id="">Search networks &amp; companies<small>ASN / company</small></li>');
+      const countries=countryHits(term),names=new Map(),order=[];
+      hits.forEach(({r},i)=>{const k=r.kind+'|'+r.name;names.set(k,(names.get(k)||0)+1);if(!order.includes(r.kind))order.push(r.kind);r._i=i});
+      let html=countries.length?'<li role="presentation" class="result-group">Countries</li>'+countries.map(c=>`<li role="option" data-kind="country" data-id="${esc(c.code)}" aria-label="${esc(c.name)}, country">${esc(c.name)}</li>`).join(''):'';
+      for(const kind of order){
+        const rows=hits.filter(h=>h.r.kind===kind),cap=expand===kind?rows.length:5;
+        html+=`<li role="presentation" class="result-group">${GROUPS[kind]||kind}</li>`+rows.slice(0,cap).map(({r})=>{
+          // The group heading already names the type; a row only adds what tells same-named rows apart.
+          const extra=names.get(r.kind+'|'+r.name)>1?tellApart(r):'';
+          return `<li role="option" data-i="${r._i}" data-kind="${r.kind}" data-id="${esc(String(r.id))}" aria-label="${esc(r.name+(extra?', '+extra:'')+', '+r.label)}">${esc(r.name)}${extra?`<small>${esc(extra)}</small>`:''}</li>`;
+        }).join('');
+        if(rows.length>cap)html+=`<li role="option" class="result-more" data-kind="more" data-id="${kind}">Show ${rows.length-cap} more ${(GROUPS[kind]||kind).toLowerCase()}</li>`;
+      }
+      if(!html)html=`<li role="presentation" class="result-empty" data-empty><small>Nothing on the map matches “${esc(term)}”. Try a cable (2Africa), a city, a country (Brazil or BR), an AS number (AS13335) or a company.</small></li>`;
+      html+=`<li role="option" data-kind="network-search" data-id="">Networks and companies matching “${esc(term)}”<small>Opens the full list under Networks &amp; countries</small></li>`;
+      results.innerHTML=html;
     }
     results.hidden = false;
     performance.clearMarks('piri-search-results');performance.mark('piri-search-results');
@@ -714,9 +756,10 @@
       return;
     }
     if(!found||!found.length)return;
-    results.querySelector('li[data-kind="network-search"]')?.insertAdjacentHTML('beforebegin',found.map(row).join(''));
+    results.querySelector('[data-empty]')?.remove();
+    results.querySelector('li[data-kind="network-search"]')?.insertAdjacentHTML('beforebegin','<li role="presentation" class="result-group">Networks and companies</li>'+found.map(row).join(''));
   }
-  q.addEventListener('input', () => { cancelSearch();results.hidden=true;if(q.value.trim().length<2)return;searchTimer=setTimeout(runSearch,75); });
+  q.addEventListener('input', () => { hideLinkNote();cancelSearch();results.hidden=true;if(q.value.trim().length<2)return;searchTimer=setTimeout(runSearch,75); });
   q.addEventListener('keydown', (e) => {
     if(e.key==='Escape'){cancelSearch();results.hidden=true;e.preventDefault();return}
     if(e.key==='Enter'&&(searchTimer||results.hidden)&&q.value.trim().length>=2){cancelSearch();runSearch(true)}
@@ -743,11 +786,17 @@
 
   function pick(li) {
     const kind = li.dataset.kind;
+    // "Show more" opens one group in place and keeps the list and the typing focus.
+    if(kind==='more'){renderHits(lastHits,lastTerm,li.dataset.id);q.focus();return}
     const id = (kind === 'ix' || kind === 'fac') && /^\d+$/.test(li.dataset.id) ? Number(li.dataset.id) : li.dataset.id;
     cancelSearch();
     results.hidden = true;
     q.blur();
+    hideLinkNote();
     if(kind==='network-search'){window.PiriIntelligence?.searchFromMap(q.value);return}
+    // Once something is picked the box is ready for the next search, not showing the last one.
+    q.value='';
+    if(kind==='country'){window.PiriIntelligence?.country(li.dataset.id);return}
     if(kind==='network'){const [k,key]=li.dataset.net.split(':');window.PiriIntelligence?.profile(k,key);return}
     select(kind, id);
   }

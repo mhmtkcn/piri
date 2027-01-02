@@ -271,3 +271,35 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius
 :root{accent-color:var(--accent)}input,textarea{caret-color:var(--accent)}::selection{background:color-mix(in srgb,var(--accent) 32%,transparent);color:inherit}
 #panel header h1 img{border-radius:5px;outline:1px solid var(--line);outline-offset:0}
 @media(max-width:700px){#panel-hide svg{transform:rotate(-90deg)}}
+
+/* Search results: grouped by type, with a way forward when nothing matches. */
+#results li.result-group{cursor:default;padding:9px 10px 3px;font-size:0.6875rem;font-weight:600;letter-spacing:.02em;color:var(--muted);text-transform:uppercase}
+#results li.result-group:hover{background:none}
+#results li.result-group:first-child{padding-top:6px}
+#results li.result-more{color:var(--accent);font-size:0.8125rem}
+#results li.result-empty{cursor:default;display:block}
+#results li.result-empty:hover{background:none}
+#results li.result-empty small{white-space:normal;margin:0;line-height:1.45}
+#results li small{white-space:normal;text-align:right;max-width:45%}
+/* A shared link that points at nothing says so, above the search it prefilled. */
+.link-note{margin:0;padding:8px 10px;border:1px solid var(--accent);border-radius:7px;background:var(--input);color:var(--text);font-size:0.8125rem;line-height:1.45}
+/* Links inside a card are tap targets too. */
+#detail a[data-go]{display:inline-block;padding:3px 0}
+@media (pointer:coarse){#detail a[data-go]{padding:10px 0}}
+/* Phone sheet: a handle to raise or lower it; selections open it low so the map stays in view. */
+.sheet-handle{display:none}
+@media(max-width:700px){
+ .sheet-handle{display:flex;justify-content:center;align-items:center;position:sticky;top:-10px;z-index:6;margin:-10px -10px 0;height:28px;min-height:28px;border:0;background:var(--bg);cursor:pointer;flex:none}
+ .sheet-handle span{width:40px;height:4px;border-radius:2px;background:var(--muted)}
+ :root.sheet-peek #panel{max-height:36vh;max-height:36dvh}
+ :root.sheet-peek:not(.menu-collapsed) .maplibregl-ctrl-bottom-left,:root.sheet-peek:not(.menu-collapsed) .maplibregl-ctrl-bottom-right{bottom:calc(36vh + 12px);bottom:calc(36dvh + 12px)}
+ /* The footprint name gets its own row so it is never cut short. */
+ #ni-focus-bar{flex-wrap:wrap}
+ #ni-focus-bar>div{flex:1 0 100%}
+ #ni-focus-name{white-space:normal}
+ #ni-focus-bar button{min-height:44px}
+}
+.about-title{font-size:0.8125rem;margin:1em 0 .4em}
+.glossary{display:grid;gap:2px 0;margin:0 0 .6em;font-size:0.8125rem;line-height:1.45}
+.glossary dt{font-weight:600;margin-top:6px}
+.glossary dd{margin:0;color:var(--muted)}

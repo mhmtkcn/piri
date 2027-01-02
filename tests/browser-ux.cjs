@@ -85,7 +85,7 @@ const server=http.createServer((req,res)=>{
   await query.fill('AS'+other);
   await query.press('Enter');
   const expectNetwork=async asn=>{
-    await page.waitForFunction(n=>document.getElementById('ni-query').value==='AS'+n,asn);
+    await page.waitForFunction(n=>(document.querySelector('#ni-profile h3')?.textContent||'').startsWith('AS'+n+' '),asn);
     assert.equal(new URL(page.url()).searchParams.get('asn'),String(asn));
     assert.equal(await page.locator('#ni-results button').count(),0);
     assert.equal(await page.locator('#ni-country').inputValue(),'');
