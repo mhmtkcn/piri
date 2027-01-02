@@ -2,6 +2,10 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.4.1 (2027-01-02)
+
+- **Cable faults refresh every 30 minutes.** The live site now fetches them together with earthquakes and natural events, instead of several times a day. If the source can't be reached, the last good list stays up and the menu shows when it was last checked.
+
 ## v1.4.0 (2027-01-02)
 
 - **Cable faults on the map.** Subsea cables with a reported fault now stand out: solid red when no repair is booked, dashed amber once a repair is planned or under way. A pulsing marker shows where the fault is, and a shaded circle shows how approximate that position is. When the position was never published, the marker sits at the landing station the report names (or on the middle of the route), has a dashed edge, and the card says so.

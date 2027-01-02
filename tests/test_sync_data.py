@@ -129,3 +129,26 @@ class DataOnlyTests(unittest.TestCase):
             self.assertTrue((live/'data/dataset-manifest.json').is_file())
             self.assertTrue((live/'data/canonical/facilities.geojson').is_file())
             self.assertFalse(prepare('core',top/'again',live,root=live,source=source))
+
+
+class CableIncidentDelivery(unittest.TestCase):
+    NAME='cable-incidents.json'
+    def doc(self,stamp='2027-01-02T12:00:00Z',**change):
+        row={'id':'a-1','state':'damaged','title':'Cut','cables':['alpha'],'since':'2026-12-01T00:00:00Z','updated':'2026-12-02T00:00:00Z','summary':'','place':'','at':[1,2],'url':'https://submarinecablestatus.com/incidents/a-1'}
+        row.update(change)
+        return json.dumps({'schema':1,'checked_at':stamp,'license':'CC BY 4.0','incidents':[row]}).encode()
+    def check(self,raw):
+        import datetime as dt
+        return validate(self.NAME,raw,dt.datetime(2027,1,3,tzinfo=dt.timezone.utc))
+    def test_newest_check_wins(self):
+        old,new=self.check(self.doc()),self.check(self.doc('2027-01-02T12:30:00Z'))
+        self.assertTrue(prefer(self.NAME,new,old));self.assertFalse(prefer(self.NAME,old,new));self.assertFalse(prefer(self.NAME,old,old))
+    def test_bad_records_are_refused(self):
+        for bad in ({'url':'https://evil.example/incidents/a-1'},{'state':'boom'},{'at':[999,0]},{'at':None},{'cables':[]},{'id':'../x'},{'title':None},{'since':'yesterday'}):
+            with self.subTest(bad),self.assertRaises((ValueError,TypeError)):self.check(self.doc(**bad))
+        with self.assertRaises(ValueError):self.check(self.doc('2027-02-02T12:00:00Z'))
+    def test_shipped_file_is_accepted(self):
+        import pathlib
+        validate(self.NAME,(pathlib.Path(__file__).resolve().parents[1]/'data'/self.NAME).read_bytes())
+
+

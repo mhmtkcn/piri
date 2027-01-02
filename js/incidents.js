@@ -178,6 +178,9 @@ function list(){
  const openRows=byCable(open()),fixed=byCable(items.filter(x=>!isOpen(x))).sort((a,b)=>Date.parse(b.list[0].fixed)-Date.parse(a.list[0].fixed));
  $('incidents-list').replaceChildren(...openRows.map(row));
  $('incidents-fixed').hidden=!fixed.length;$('incidents-fixed-title').textContent='Fixed in the last 60 days ('+fixed.length+')';$('incidents-fixed-list').replaceChildren(...fixed.map(row));
+ checked();
+}
+function checked(){
  const late=doc&&Date.now()-Date.parse(doc.checked_at)>3*DAY;
  $('incidents-checked').textContent=doc?(late?'These records may be out of date: last checked ':'Last checked ')+day(doc.checked_at)+', '+new Date(doc.checked_at).toISOString().slice(11,16)+' UTC.':'';
  $('incidents-checked').classList.toggle('inc-late',!!late);
@@ -212,7 +215,7 @@ async function attach(c){
  ctx.map.on('projectiontransition',drawMarkers);
  if(doc&&pendingOnly)setOnly(true,false,pendingOnly.frame);
  ctx.refreshCard();
- clearInterval(timer);timer=setInterval(async()=>{if(document.hidden)return;const d=await fetchDoc();if(!d||d.checked_at===doc?.checked_at)return;doc=d;items=d.incidents.filter(x=>x.cables.some(k=>ctx.find('cable',k)));if(only&&!active().length)setOnly(false);render()},30*60000);
+ clearInterval(timer);timer=setInterval(async()=>{if(document.hidden)return;const d=await fetchDoc();if(!d||d.checked_at===doc?.checked_at)return;const same=JSON.stringify(d.incidents)===JSON.stringify(doc?.incidents);doc=d;if(same){checked();return}items=d.incidents.filter(x=>x.cables.some(k=>ctx.find('cable',k)));if(only&&!active().length)setOnly(false);render()},30*60000);
 }
 window.PiriIncidents={attach,card,focus,setOnly,retheme:()=>{if(doc)paint()},only:()=>only,state:cable=>{const r=byCable(open().filter(x=>x.cables.includes(cable)))[0];return r?STATES[r.state].label:''}};
 })();

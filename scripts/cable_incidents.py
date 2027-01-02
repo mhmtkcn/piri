@@ -16,7 +16,7 @@ OPEN={'CONFIRMED_FAULT':'damaged','DAMAGED':'damaged','REPAIR_PLANNED':'planned'
 SLUG=re.compile(r'[a-z0-9][a-z0-9-]{0,150}')
 def now():return dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
 def fetch(url):
-    req=urllib.request.Request(url,headers={'User-Agent':'PIRI/1.4 (+https://piri.akcin.net)','Accept':'application/json'})
+    req=urllib.request.Request(url,headers={'User-Agent':'PIRI/1.4.1 (+https://piri.akcin.net)','Accept':'application/json'})
     with urllib.request.urlopen(req,timeout=60) as r:
         body=r.read(8_000_001)
         if len(body)>8_000_000:raise ValueError('Incident feed too large')
@@ -116,6 +116,6 @@ def main():
     checked=when(old.get('checked_at'))
     if old.get('incidents')==items and checked and (t-checked).total_seconds()<RECHECK_HOURS*3600:print('No changes');return
     doc={'schema':1,'checked_at':iso(t),'credit':'Submarine Cable Status','credit_url':SITE,'license':'CC BY 4.0','incidents':items}
-    tmp=args.output.with_suffix('.tmp');tmp.write_text(json.dumps(doc,ensure_ascii=False,allow_nan=False,indent=1)+'\n');tmp.replace(args.output)
+    args.output.parent.mkdir(parents=True,exist_ok=True);tmp=args.output.with_suffix('.tmp');tmp.write_text(json.dumps(doc,ensure_ascii=False,allow_nan=False,indent=1)+'\n');tmp.replace(args.output)
     print('Wrote',len(items),'incidents,',sum(x['state']!='fixed' for x in items),'open')
 if __name__=='__main__':main()
