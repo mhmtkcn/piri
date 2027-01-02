@@ -54,7 +54,7 @@
     if(basemapLost)set('background','background-color',C('bg'));
     window.PiriPopulation?.retheme();
   }
-  function reflectTheme(){document.documentElement.dataset.theme=theme;for(const t of ['day','night'])$(t).setAttribute('aria-pressed',String(t===theme));}
+  function reflectTheme(){document.documentElement.dataset.theme=theme;document.querySelector('meta[name=theme-color]')?.setAttribute('content',theme==='day'?'#eef4f8':'#0b1020');for(const t of ['day','night'])$(t).setAttribute('aria-pressed',String(t===theme));}
   reflectTheme();
   // Without WebGL MapLibre throws here; say why instead of leaving "Loading infrastructure…" up.
   let map;
@@ -421,8 +421,8 @@
         ['Ownership evidence', esc([p.ownership_kind,p.ownership_date].filter(Boolean).join(' · '))],
         ['Ownership note', esc(p.ownership_note)],
         ['Suppliers', list(p.suppliers).length?esc(list(p.suppliers).join(', ')):null],
-        ['Countries of linked landings', esc(list(p.linked_landing_country_codes).map(countryLabel).join(', '))],
-        ['Reported countries', esc(list(p.countries).join(', '))],
+        // The landing list below is grouped by country, so a separate country list only shows when there is no landing list.
+        ['Countries', landings.length?null:esc((list(p.linked_landing_country_codes).length?list(p.linked_landing_country_codes).map(countryLabel):list(p.countries)).join(', '))],
         [`Landing stations (${landings.length||count(p.landings)||0})`, landings.length?landingLinks(landings):esc(list(p.landing_names).join('; '))],
         ['Notes', esc(p.notes)],
         ['Project website', p.url && !/telegeography|submarinecablemap\.com/i.test(p.url) ? link(p.url, host(p.url)) : null],

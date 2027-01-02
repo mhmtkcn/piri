@@ -2,6 +2,15 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.2.1 (2027-01-02)
+
+- **Buttons and boxes are easier to see.** The outlines of buttons, search boxes and menus were so faint they were hard to make out, in both Day and Night. They are now clearly visible, meeting the contrast accessibility guidelines ask for.
+- **A calmer header.** Refresh has moved to the footer as "Reload data", next to the date of the data it reloads. Sign in has moved to the footer too, and now says that the map works without an account. The earthquake and satellite status line no longer makes the pinned header grow.
+- **Clearer account form.** Asking for access says "Send request", and only says "Create account" once an invite code is entered.
+- **Network and country profiles show which list is open.** Networks, Data centers, Exchanges and Cables now work as tabs, with the open one highlighted, set apart from Zoom.
+- **Shorter cable cards.** The separate list of countries is gone when the landing stations below already list them by country.
+- **Small fixes.** Hazard options are in order (last 24 hours, 3 days, 7 days; M2.5+, M4.5+, M6+). The phone's browser bar matches the theme in use. Short lines no longer leave a single word on a line of its own.
+
 ## v1.2.0 (2027-01-02)
 
 - **Search finds countries.** Type "Brazil" or "BR" and the country comes first; Enter opens its data centers, exchanges and cables. Results are now grouped by type (countries, cables, data centers, exchanges, landing stations, fibre) with five per group and a "Show more" row. Rows with the same name, like several fibre routes from one operator, show the route or city that tells them apart.

@@ -75,6 +75,9 @@ let ctx,db,pending,searchRows,searchPending,token=0,focus=EMPTY,lastList=[],list
 const originals=new Map(),contextSources=new Set(['cables','landing','facilities','ixps','fibre','ix-links','world-hazards','world-satellites','world-air','world-ship','compute-catalog']);
 function node(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
 function action(label,fn){const b=node('button',label);b.type='button';b.onclick=fn;return b}
+// List switches look and act like tabs: one is pressed, and it says which list is showing.
+function tabs(label,items,first=0){const g=node('div',null,'quick segmented');g.setAttribute('role','group');g.setAttribute('aria-label',label);
+ items.forEach(([text,fn],i)=>{const b=action(text,()=>{for(const x of g.children)x.setAttribute('aria-pressed',String(x===b));fn()});b.setAttribute('aria-pressed',String(i===first));g.append(b)});return g}
 function note(text){$('ni-status').textContent=text}
 function resetLookup(value=''){
  $('ni-country').value='';
@@ -188,10 +191,11 @@ async function profile(kind,key,fit=true){
  e.append(stats([['Registered networks',p.networks.length],['Reported data centers',p.fac.length],['Reported internet exchanges',p.ix.length],...(kind==='org'?[['Organization-listed data centers',p.ownedFac.length],['Organization-listed exchanges',p.ownedIx.length]]:[]),['Countries / territories',countries.length],['Sites on the map',mapped.toLocaleString()+' of '+reported.toLocaleString()]]),node('p',(reported>mapped?(reported-mapped).toLocaleString()+(reported-mapped===1?' reported site has':' reported sites have')+' no map coordinates in this snapshot, so '+(reported-mapped===1?'it isn\'t':'they aren\'t')+' drawn. ':'')+'Blue squares: data centers where it reports a presence · violet diamonds: exchanges'+(kind==='org'&&p.ownedFac.length+p.ownedIx.length?' · gold hexagons: sites the organization lists itself':'')+'. Everything else is dimmed. The map does not show traffic paths.','world-note'));
  if(kind==='asn'&&n.org!=='null')e.append(action('Organization profile: '+d.orgName(n.org),()=>profile('org',n.org)));
  const controls=node('div',null,'quick');
- controls.append(action('Zoom to footprint',zoom),action('Networks',()=>list(networkRows(p.networks),'Networks',true)),action('Data centers',()=>list(locationRows('fac',p.fac,d.doc.facilities),'Reported data centers',true)),action('Exchanges',()=>list(locationRows('ix',p.ix,d.doc.exchanges),'Reported internet exchanges',true)));
+ controls.append(action('Zoom to footprint',zoom));
+ const lists=[['Networks',()=>list(networkRows(p.networks),'Networks',true)],['Data centers',()=>list(locationRows('fac',p.fac,d.doc.facilities),'Reported data centers',true)],['Exchanges',()=>list(locationRows('ix',p.ix,d.doc.exchanges),'Reported internet exchanges',true)]];
  if(kind==='org')controls.append(action('Only organization-listed locations',()=>{highlight([],[],p.ownedFac,p.ownedIx,title+' · listed locations');zoom();list([...locationRows('fac',p.ownedFac,d.doc.facilities),...locationRows('ix',p.ownedIx,d.doc.exchanges)],'Organization-listed locations')}),action('All reported presence',()=>{highlight(p.fac,p.ix,p.ownedFac,p.ownedIx,title);zoom()}));
- if(kind==='org')controls.append(action('Organization-listed data centers',()=>list(locationRows('fac',p.ownedFac,d.doc.facilities),'Organization-listed data centers',true)),action('Organization-listed exchanges',()=>list(locationRows('ix',p.ownedIx,d.doc.exchanges),'Organization-listed exchanges',true)));
- e.append(controls);list(networkRows(p.networks),'Networks');note('PeeringDB snapshot · '+d.doc.observed_at.slice(0,10));
+ if(kind==='org')lists.push(['Organization-listed data centers',()=>list(locationRows('fac',p.ownedFac,d.doc.facilities),'Organization-listed data centers',true)],['Organization-listed exchanges',()=>list(locationRows('ix',p.ownedIx,d.doc.exchanges),'Organization-listed exchanges',true)]);
+ e.append(controls,tabs('Show list',lists));list(networkRows(p.networks),'Networks');note('PeeringDB snapshot · '+d.doc.observed_at.slice(0,10));
 }
 async function members(ixid){
  open();const t=++token;let d;try{d=await load()}catch{if(t===token)note('The network catalog isn\'t available yet.');return}if(t!==token)return;
@@ -211,7 +215,7 @@ async function country(code,fit=true){
  window.PiriLink?.set({country:code,asn:null,org:null});$('ni-country').value=code;ctx.focusCables?.(p.cable.map(f=>f.properties.id));if(fit)zoom();
  e.replaceChildren(node('h3',name),stats([['Mapped data centers',p.fac.length],['Mapped internet exchanges',p.ix.length],['Cables with reported country match',p.cable.length],['Mapped terrestrial routes',p.fibre.length],['Mapped highlights',mapped]]),node('p','A cable counts if it lists this country or has a landing station here. Counts cover mapped records only, so a zero does not prove there are none.','world-note'));
  const controls=node('div',null,'quick');const rows=(kind,fs)=>fs.map(f=>({label:f.properties.name,run:()=>ctx.select(kind,id(f.properties.id))}));
- controls.append(action('Zoom to country sites',zoom),action('Data centers',()=>list(rows('fac',p.fac),'Mapped data centers',true)),action('Exchanges',()=>list(rows('ix',p.ix),'Mapped internet exchanges',true)),action('Cables',()=>list(rows('cable',p.cable),'Reported cable countries',true)));e.append(controls);list(rows('fac',p.fac),'Mapped data centers');
+ controls.append(action('Zoom to country sites',zoom));e.append(controls,tabs('Show list',[['Data centers',()=>list(rows('fac',p.fac),'Mapped data centers',true)],['Exchanges',()=>list(rows('ix',p.ix),'Mapped internet exchanges',true)],['Cables',()=>list(rows('cable',p.cable),'Cables landing here',true)]]));list(rows('fac',p.fac),'Mapped data centers');
  try{const d=await load();if(t!==token)return;const ns=d.byCountry.get(code)||[];e.append(stats([['ASNs with reported presence',ns.length]]),action('Browse country ASNs',()=>list(networkRows(ns),'ASNs with reported presence',true)))}catch{if(t===token)note('Showing mapped counts. The network catalog isn\'t available yet.')}
 }
 async function search(q){

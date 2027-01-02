@@ -27,7 +27,7 @@ Success: a visitor finds the infrastructure, network or country they came for wi
 
 - Used on desktop at work beside other tools (PeeringDB, looking-glass and BGP tools, operator documentation), and on phones when a link is shared.
 - Deep links are a core workflow: `?sel=cable:2africa`, `?asn=7195`, `?country=BR`.
-- Day and night base maps, chosen by the visitor, and several views: globe (default), flat, perspective, Earth imagery, terrain and 3D city.
+- Day and night base maps, chosen by the visitor (new visitors start in Day), and several views: flat (default), globe, perspective, Earth imagery, terrain and 3D city.
 - Keyboard use matters: `/` focuses search and Escape dismisses results or the menu.
 
 ## Capabilities and Constraints
@@ -66,4 +66,4 @@ Success: a visitor finds the infrastructure, network or country they came for wi
 - WCAG 2.2 AA: text contrast at least 4.5:1 (3:1 for large text) in both Day and Night themes, and a visible focus ring on every control.
 - Pointer targets at least 24px, 44px touch targets on phones, and 16px inputs on phones to avoid zoom.
 - Full keyboard path with a skip link to search. The "On the map now" list is the text equivalent of the map. Map symbols differ by shape as well as color.
-- Respect `prefers-reduced-motion` and `prefers-color-scheme`. English only today (`lang="en"`).
+- Respect `prefers-reduced-motion`. New visitors start in Day whatever their system setting (chosen in v1.1.4); the browser bar colour follows the theme in use. English only today (`lang="en"`).
