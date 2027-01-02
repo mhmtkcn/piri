@@ -3,7 +3,7 @@
 'use strict';
 const $=id=>document.getElementById(id),fc=features=>({type:'FeatureCollection',features}), empty=fc([]);
 const C=n=>window.PiriRuntime.color(n);
-const colors=['match',['get','category'],'earthquake',C('quake'),'severeStorms',C('storm'),'wildfires',C('fire'),'floods',C('flood'),'volcanoes',C('volcano'),C('event')];
+const colors=['match',['get','category'],'earthquake',C('quake'),'severeStorms',C('storm'),'wildfires',C('fire'),'floods',C('flood'),'volcanoes',C('volcano'),'landslides',C('landslide'),C('event')];
 const layers=['quake-seismic','hazard-point','hazard-line','hazard-area','starlink-point'];
 let map,mode='flat',wanted='flat', snapshots={},config={},popup,busy=false,configLoaded=false,updateKey='',lastLoad={},errors={},pending=false;
 const wants=()=>({quakes:!!document.querySelector('[data-hazard="earthquake"]:checked'),events:!!document.querySelector('[data-hazard]:not([data-hazard="earthquake"]):checked'),satellites:$('satellites').checked});
@@ -41,7 +41,7 @@ map.addLayer({id:'hazard-area',type:'fill',source:'world-hazards',filter:['==',[
 map.addLayer({id:'hazard-line',type:'line',source:'world-hazards',filter:['==',['geometry-type'],'LineString'],paint:{'line-color':colors,'line-width':2,'line-dasharray':[2,2]}});
 map.addLayer({id:'hazard-point',type:'circle',source:'world-hazards',filter:['all',['==',['geometry-type'],'Point'],['!=',['get','category'],'earthquake']],paint:{'circle-color':colors,'circle-radius':5,'circle-stroke-width':.7,'circle-stroke-color':'#fff','circle-opacity':.8}});
 map.addLayer({id:'quake-seismic',type:'symbol',source:'world-hazards',filter:['all',['==',['geometry-type'],'Point'],['==',['get','category'],'earthquake']],layout:window.PiriMarkers.layout('earthquake',['interpolate',['linear'],['coalesce',['get','magnitude'],4],2.5,.48,5,.80,8,1.35]),paint:{'icon-opacity':.98}})}
-if(!map.getSource('world-satellites')){map.addSource('world-satellites',{type:'geojson',data:empty});map.addLayer({id:'starlink-point',type:'circle',source:'world-satellites',paint:{'circle-color':['match',['get','constellation'],'starlink','#67e8f9','oneweb','#facc15','kuiper','#fb923c','iridium','#a78bfa','globalstar','#34d399','#cbd5e1'],'circle-radius':['interpolate',['linear'],['zoom'],0,.7,3,1.3,6,3,10,5],'circle-opacity':['interpolate',['linear'],['zoom'],0,.45,4,.6,7,.8],'circle-stroke-color':'#164e63','circle-stroke-width':['interpolate',['linear'],['zoom'],3,0,6,.5]}})}
+if(!map.getSource('world-satellites')){map.addSource('world-satellites',{type:'geojson',data:empty});map.addLayer({id:'starlink-point',type:'circle',source:'world-satellites',paint:{'circle-color':['match',['get','constellation'],'starlink','#67e8f9','oneweb','#facc15','kuiper','#fb923c','iridium','#a78bfa','globalstar','#34d399','#cbd5e1'],'circle-radius':['interpolate',['linear'],['zoom'],0,1.2,3,1.6,6,3,10,5],'circle-opacity':['interpolate',['linear'],['zoom'],0,.7,4,.8,7,.9],'circle-stroke-color':'#0b1020','circle-stroke-width':.6}})}
 updateKey='';refresh();view(wanted,false)}
 let catalogCache=[],catalogVersion='',facetVersion='';
 const satFields={operator:'sat-operator',model:'sat-model',country:'sat-country',launch_year:'sat-year'};
@@ -63,7 +63,7 @@ function updateFacets(catalog,version){
  for(const [k,id] of Object.entries(satFields)){
   const counts=new Map();for(const f of subset){const v=f.properties[k]||'Unknown';counts.set(v,(counts.get(v)||0)+1)}
   const ordered=[...counts].sort(([a],[b])=>a==='Unknown'?1:b==='Unknown'?-1:k==='launch_year'?b.localeCompare(a):a.localeCompare(b));
-  setOptions($(id),ordered.map(([v,n])=>[v,v+' ('+n.toLocaleString()+')']),'All '+({operator:'operators',model:'types',country:'states',launch_year:'years'}[k]),'');
+  setOptions($(id),ordered.map(([v,n])=>[v,v+' ('+n.toLocaleString()+')']),'All '+({operator:'operators',model:'types',country:'countries',launch_year:'years'}[k]),'');
  }
  facetVersion=key;
 }
@@ -85,7 +85,7 @@ const matching=selected.satellites&&fresh?catalogCache.filter(f=>api.match(f.pro
 if(selected.satellites){
  $('sat-matches').textContent=orbit.length.toLocaleString()+' shown of '+catalogCache.length.toLocaleString()+' catalogued estimates';
  const matched=catalogCache.filter(f=>f.properties.metadata_known).length;
- coverage.textContent=sat?(sat.catalog_group==='active'?'Active catalogue snapshot.':'Partial catalogue: the full active feed has not been published yet. Only categories with actual positions are listed.')+' GCAT metadata matched: '+matched.toLocaleString()+'/'+catalogCache.length.toLocaleString()+'. '+(meta?'Operator and satellite bus as reported, not independently checked.':'Metadata not installed yet.'):'Awaiting satellite catalogue snapshot.';
+ coverage.textContent=sat?(sat.catalog_group==='active'?'Active catalogue snapshot.':'Partial catalogue: the full active feed has not been published yet. Only categories with actual positions are listed.')+' GCAT metadata matched: '+matched.toLocaleString()+'/'+catalogCache.length.toLocaleString()+'. '+(meta?'Operator and hardware type as reported, not independently checked.':'Metadata not installed yet.'):'Awaiting satellite catalogue snapshot.';
 }
 const updates=[
  ['world-hazards',JSON.stringify([Array.from(types),age,mag,snapshots.quakes?.generated_at,snapshots.events?.generated_at,visible.map(f=>f.properties.event_id+f.properties.observed_at)]),()=>fc(visible)],

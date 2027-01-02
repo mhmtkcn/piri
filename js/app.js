@@ -221,7 +221,7 @@
         8,['interpolate',['linear'],['coalesce',['get','nets'],0],0,.65,200,1.0,1000,1.35]]),THIN),
       paint:{'icon-opacity':['interpolate',['linear'],['zoom'],1.5,.3,2.6,.55,3.6,.98]} });
     addLayer({ id: 'ixps-hl', type: 'circle', source: 'ixps', filter: ['==', ['get', 'id'], -1],
-      paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-radius': 12, 'circle-stroke-color': COLORS.hl, 'circle-stroke-width': 2.5 } });
+      paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-radius': 15, 'circle-stroke-color': COLORS.hl, 'circle-stroke-width': 4 } });
   }
   const styled=new Promise(r=>map.once('style.load',r));
   Promise.all([styled,tiles]).then(([,t])=>{if(t)draw()}).catch(e=>console.error(e));
@@ -273,7 +273,8 @@
   });
 
   window.addEventListener('keydown',e=>{
-    if(e.key!=='Escape'||e.defaultPrevented||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
+    // Esc inside a dialog closes the dialog only; the card behind it stays.
+    if(e.key!=='Escape'||e.defaultPrevented||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||document.querySelector('dialog[open]'))return;
     if(!$('detail').hidden){clearSelection();e.preventDefault()}
   },true);
 
@@ -311,6 +312,7 @@
     n.replaceChildren(document.createTextNode(text),close);n.hidden=false;window.PiriMenu?.showDetail?.();
     if(prefill&&!q.value){q.value=prefill;runSearch(true)}
   }
+  window.PiriNotice=(text,prefill)=>linkNote(text,prefill);
   function hideLinkNote(){const n=$('link-note');if(n&&!n.hidden){n.hidden=true;n.replaceChildren()}}
   async function copyLink(button){
     const url=location.href,label=button.textContent;
@@ -388,6 +390,7 @@
     map.getSource('ix-links').setData(EMPTY);
     map.setFilter('ixps-hl', ['==', ['get', 'id'], -1]);
     map.setFilter('facilities-hl', ['in', ['get', 'id'], ['literal', []]]);
+    map.setPaintProperty('facilities-hl','circle-stroke-width',3);map.setPaintProperty('facilities-hl','circle-radius',12);
     document.getElementById('detail').hidden = true;
     if(writeLink)link$.set({sel:null});
   }
@@ -450,6 +453,8 @@
       map.setFilter('ixps-hl', ['==', ['get', 'id'], id]);
       const facs = (p.facs || '').split(',').filter(Boolean).map(Number);
       map.setFilter('facilities-hl', ['in', ['get', 'id'], ['literal', facs]]);
+      // The exchange's own ring is the strong one; its data centers get a light ring.
+      map.setPaintProperty('facilities-hl','circle-stroke-width',1.5);map.setPaintProperty('facilities-hl','circle-radius',9);
       const from = point();
       map.getSource('ix-links').setData({ type: 'FeatureCollection', features: facs
         .map((fid) => byKey.get(`fac:${fid}`)).filter(Boolean)
@@ -481,6 +486,7 @@
     } else if (kind === 'fac') {
       kindLabel = 'Data center';
       map.setFilter('facilities-hl', ['in', ['get', 'id'], ['literal', [id]]]);
+      map.setPaintProperty('facilities-hl','circle-stroke-width',3);map.setPaintProperty('facilities-hl','circle-radius',12);
       const known=v=>v&&v!=='unknown'?v:null;
       rows = [
         ['Operator', esc(p.org)],

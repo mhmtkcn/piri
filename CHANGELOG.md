@@ -2,6 +2,15 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.3.1 (2027-01-02)
+
+- **Country profiles read properly again.** Outside Africa, the stats table in 1.3.0 squeezed its labels until they overlapped the numbers. It now says "None mapped" for terrestrial routes, with the note that fibre is mapped in Africa only in the text below.
+- **Esc closes only the dialog.** Pressing Esc in the shortcuts or sign-in dialog no longer also closes the card behind it.
+- **The selected exchange stands out.** Its ring is now stronger than the light rings on its data centers.
+- **Phones.** The menu bar shows the piri name and search only once the header has scrolled out of view. The button on first load reads "Search & explore". A shared network link keeps the profile right under the bar while data loads. The minimize and Sign in buttons are 44 pixels wide.
+- **Satellites are visible in Day**, with a colour key for the constellations under the Constellation menu.
+- **Smaller fixes.** Landslides have their own colour, apart from exchanges and other events. A link to a network or organization that isn't in the snapshot says so instead of showing zeros. The search box hint meets contrast guidelines in Night. The shortcuts dialog's close button sits beside its title. Satellite filters say "All countries" and "hardware type". Long names in search results break evenly. Menu sections sit on a soft tint instead of a second set of borders, and footer buttons are easier to click. The data credits tables have a little room inside their frame.
+
 ## v1.3.0 (2027-01-02)
 
 - **Highlights no longer get in the way.** After looking at a country or network, picking something unrelated used to leave that highlight on and grey out what you just picked. Now the highlight clears when you pick something outside it. Markers outside a highlight keep their shapes, and a selected data center has a clearer ring.

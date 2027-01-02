@@ -12,6 +12,10 @@ const handle=$('sheet-handle');
 function setPeek(peek){document.documentElement.classList.toggle('sheet-peek',peek);handle.setAttribute('aria-expanded',String(!peek));handle.setAttribute('aria-label',peek?'Show more of the menu':'Show less of the menu');resize()}
 handle.onclick=()=>setPeek(!document.documentElement.classList.contains('sheet-peek'));
 // The sheet's search button works from any scroll position: raise the sheet and go to the search box.
+// The sheet bar repeats the logo and search only once the header has scrolled out of view.
+const sheetBar=document.querySelector('.sheet-bar'),brandRow=document.querySelector('.brand-row');
+if(sheetBar&&brandRow&&'IntersectionObserver' in window)new IntersectionObserver(([e])=>sheetBar.classList.toggle('header-out',!e.isIntersecting),{root:panel,threshold:0}).observe(brandRow);
+else sheetBar?.classList.add('header-out');
 $('sheet-search').onclick=()=>{setPeek(false);panel.scrollTop=0;$('q').focus()};
 // Reset: drop everything in the address (selection, highlight, view position) and extra layers; theme and menu layout stay.
 $('map-reset').onclick=()=>{try{localStorage.removeItem('piri-population')}catch{}location.assign(location.pathname)};

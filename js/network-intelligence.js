@@ -93,13 +93,14 @@ let unpin=null;
 function open(){
  const el=$('section-networks'),panel=$('panel');el.open=true;window.PiriMenu?.showDetail();
  unpin?.();
- const pin=()=>{const top=$('panel-top'),sticky=top&&getComputedStyle(top).position==='sticky';const handle=$('sheet-handle'),grip=handle&&getComputedStyle(handle).display!=='none'?handle.offsetHeight:0;const head=sticky?top.getBoundingClientRect().bottom:panel.getBoundingClientRect().top+grip;panel.scrollTop+=el.getBoundingClientRect().top-head-8};
+ const pin=()=>{const top=$('panel-top'),sticky=top&&getComputedStyle(top).position==='sticky';const bar=document.querySelector('.sheet-bar'),onPhone=bar&&getComputedStyle(bar).display!=='none';const head=sticky?top.getBoundingClientRect().bottom:onPhone?bar.getBoundingClientRect().bottom:panel.getBoundingClientRect().top;panel.scrollTop+=el.getBoundingClientRect().top-head-(onPhone?2:8)};
  pin();
  if(typeof ResizeObserver!=='function')return;
  const ro=new ResizeObserver(pin),stop=()=>{ro.disconnect();clearTimeout(timer);for(const t of ['wheel','touchstart','pointerdown','keydown'])panel.removeEventListener(t,stop);if(unpin===stop)unpin=null};
- for(const s of panel.querySelectorAll(':scope > details'))if(s!==el&&s.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING)ro.observe(s);
+ // Anything above the section can still change height while data arrives (counts, status lines), so watch it all.
+ for(const s of panel.children)if(s!==el&&s.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING)ro.observe(s);
  for(const t of ['wheel','touchstart','pointerdown','keydown'])panel.addEventListener(t,stop,{passive:true});
- const timer=setTimeout(stop,4000);unpin=stop;
+ const timer=setTimeout(stop,12000);unpin=stop;
 }
 async function loadSearch(){
  if(db)return null;
@@ -187,7 +188,10 @@ async function profile(kind,key,fit=true){
  // A footprint replaces any site picked before it, so the link and the map don't keep a stale selection.
  ctx.clearSelection?.();
  open();const t=++token;let d;try{d=await load()}catch(e){if(t===token)note('The network catalog isn\'t available yet. Try again later.');return}if(t!==token)return;
- const n=d.asns.get(key),p=d.footprint(kind,key);if(kind==='asn'&&!n)return note('ASN not listed in this snapshot.');
+ const n=d.asns.get(key);
+ // A link to a network or organization that isn't in this snapshot says so, instead of showing a profile of zeros.
+ if((kind==='asn'&&!n)||(kind==='org'&&!d.doc.organizations[key])){window.PiriLink?.set({asn:null,org:null});const what=kind==='asn'?'AS'+key:'organization '+key;window.PiriNotice?.('This link points to '+what+', which isn\'t in the current PeeringDB snapshot.',kind==='asn'?'AS'+key:'');return note(kind==='asn'?'ASN not listed in this snapshot.':'Organization not listed in this snapshot.')}
+ const p=d.footprint(kind,key);
  resetLookup(kind==='asn'?'AS'+n.asn:d.orgName(key));
  const e=$('ni-profile');e.replaceChildren(node('h3',kind==='asn'?'AS'+n.asn+' · '+n.name:d.orgName(key)));
  const title=kind==='asn'?'AS'+n.asn+' · '+n.name:d.orgName(key);
@@ -223,7 +227,7 @@ async function country(code,fit=true){
  open();const t=++token,name=countryName(code),p=countrySummary(ctx.data,code,name),e=$('ni-profile');
  const mapped=highlight(p.fac.map(f=>id(f.properties.id)),p.ix.map(f=>id(f.properties.id)),[],[],name);
  window.PiriLink?.set({country:code,asn:null,org:null});$('ni-country').value=code;setCables(p.cable.map(f=>f.properties.id));if(fit)zoom();
- e.replaceChildren(node('h3',name),stats([['Mapped data centers',p.fac.length],['Mapped internet exchanges',p.ix.length],['Cables landing or listed here',p.cable.length],['Mapped terrestrial routes',p.fibre.length||'None mapped (fibre data covers Africa only)'],['Highlighted on the map',mapped]]),node('p','A cable counts if it lists this country or has a landing station here. Counts cover mapped records only, so a zero does not prove there are none.','world-note'));
+ e.replaceChildren(node('h3',name),stats([['Mapped data centers',p.fac.length],['Mapped internet exchanges',p.ix.length],['Cables landing or listed here',p.cable.length],['Mapped terrestrial routes',p.fibre.length||'None mapped'],['Highlighted on the map',mapped]]),node('p','A cable counts if it lists this country or has a landing station here. Counts cover mapped records only, so a zero does not prove there are none.'+(p.fibre.length?'':' Terrestrial fibre is mapped in Africa only.'),'world-note'));
  const rows=(kind,fs)=>fs.map(f=>({label:f.properties.name,run:()=>ctx.select(kind,id(f.properties.id))}));
 e.append(tabs('Show list',[['Data centers',()=>list(rows('fac',p.fac),'Mapped data centers',true)],['Exchanges',()=>list(rows('ix',p.ix),'Mapped internet exchanges',true)],['Cables',()=>list(rows('cable',p.cable),'Cables landing here',true)]]));list(rows('fac',p.fac),'Mapped data centers');
  try{const d=await load();if(t!==token)return;const ns=d.byCountry.get(code)||[];e.append(stats([['ASNs with reported presence',ns.length]]),action('Browse country ASNs',()=>list(networkRows(ns),'ASNs with reported presence',true)))}catch{if(t===token)note('Showing mapped counts. The network catalog isn\'t available yet.')}

@@ -76,3 +76,6 @@ tr:last-child td { border-bottom: 0; }
 .brand img{border-radius:6px}
 .find-link{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:8px;background:var(--accent);color:var(--bg);font-weight:600;text-decoration:none}
 .find-link:hover{filter:brightness(1.08)}
+
+/* Tables keep a little room inside their scroll frame. */
+.table-wrap{padding:.25rem}
