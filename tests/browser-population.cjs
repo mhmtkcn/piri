@@ -37,6 +37,7 @@ const server=http.createServer((req,res)=>{
    await page.addInitScript(()=>{Object.defineProperty(window,'PiriWorld',{configurable:true,set(w){Object.defineProperty(window,'PiriWorld',{value:w,writable:true,configurable:true});const a=w.attach;w.attach=function(m,...r){window.__map=m;return a.call(this,m,...r)}}})});
    await page.goto(url);
    await page.waitForFunction(()=>window.__map&&window.__map.isStyleLoaded(),{},{timeout:45000});
+   assert.equal(await page.locator('html').getAttribute('data-theme'),'day');
    return {page,errors};
   };
 
