@@ -2,4 +2,4 @@
 rasterio>=1.4,<2
 pmtiles>=3.4,<4
 pillow>=13.1.0,<14
-numpy>=2,<3
+numpy>=2.6.0,<3
