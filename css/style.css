@@ -93,7 +93,7 @@ footer p { margin: 4px 0; }
   border-radius: 8px; padding: 8px 12px; font-size: 0.8125rem; }
 .maplibregl-popup-tip { border-top-color: var(--input) !important; border-bottom-color: var(--input) !important; }
 /* MapLibre's scale bar defaults to 10px. */
-.maplibregl-ctrl-scale { font-size: 0.75rem; white-space: nowrap; }
+.maplibregl-ctrl-scale { font-size: min(0.75rem,15px); white-space: nowrap; }
 /* Attribution follows the theme (MapLibre's compact mode would otherwise set black text). */
 .maplibregl-ctrl-attrib,.maplibregl-ctrl-attrib.maplibregl-compact { background: var(--panel) !important; color: var(--muted); }
 .maplibregl-ctrl-attrib a { color: var(--text); }
@@ -407,21 +407,22 @@ footer .link-button{min-height:24px}
 .inc-marker:focus-visible{outline:none}.inc-marker:focus-visible .inc-badge{outline:3px solid var(--text);outline-offset:3px;box-shadow:0 0 0 3px var(--bg)}.inc-marker:focus-visible .inc-ring{animation:none;opacity:0}
 .inc-quiet .inc-badge{opacity:.4}.inc-quiet .inc-ring{animation:none;opacity:0}
 @media(prefers-reduced-motion:reduce){.inc-ring{animation:none;opacity:.3;transform:scale(1.45)}}
-#outage-bar{flex-wrap:wrap;position:absolute;top:12px;left:calc(var(--panel-width) + var(--panel-gap)*3);z-index:1;display:flex;align-items:stretch;max-width:calc(100% - var(--panel-width) - 110px);border:1px solid var(--control-border);border-radius:10px;background:var(--bg);box-shadow:0 2px 10px rgba(0,0,0,.2);overflow:hidden}
-#outage-bar[hidden]{display:none}:root.outages-only #outage-bar{border-color:var(--down)}
-#outage-bar button{min-height:44px;padding:6px 14px;border:0;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
-#outage-bar button:hover{background:var(--hover)}#outage-bar button:focus-visible{outline-offset:-3px}
-#outage-bar #outage-copy{flex:none;border-left:1px solid var(--line);font-size:0.8125rem;font-weight:600;color:var(--accent)}
+#map-bars{position:absolute;top:12px;left:calc(var(--panel-width) + var(--panel-gap)*3);z-index:1;display:grid;justify-items:start;gap:8px;max-width:calc(100% - var(--panel-width) - 110px)}
+#outage-bar,#filter-bar{display:flex;flex-wrap:wrap;align-items:stretch;max-width:100%;border:1px solid var(--control-border);border-radius:10px;background:var(--bg);box-shadow:0 2px 10px rgba(0,0,0,.2);overflow:hidden}
+#outage-bar[hidden],#filter-bar[hidden]{display:none}#filter-bar{align-items:center;gap:0 12px;padding-left:14px;font-size:0.8125rem;color:var(--text)}:root.outages-only #outage-bar{border-color:var(--down)}
+#map-bars button{min-height:44px;padding:6px 14px;border:0;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+#map-bars button:hover{background:var(--hover)}#map-bars button:focus-visible{outline-offset:-3px}
+#filter-bar #filter-bar-clear,#outage-bar #outage-copy{flex:none;border-left:1px solid var(--line);font-size:0.8125rem;font-weight:600;color:var(--accent)}
 #outage-bar #outage-chip{flex:1 1 11rem}#outage-chip-date:empty{display:none!important}
 #outage-chip b{display:block;font-size:0.8438rem;line-height:1.3}#outage-chip small{display:block;color:var(--muted);font-size:0.75rem;line-height:1.4}
 #outage-chip-keys{display:flex!important;flex-wrap:wrap;gap:0 12px;margin:1px 0}#outage-chip-keys span{display:inline-flex;align-items:center;gap:6px;color:var(--text)}
 #outage-chip-hint{text-decoration:underline;text-underline-offset:2px;text-decoration-color:var(--control-border)}
-:root.menu-collapsed #outage-bar{left:186px;max-width:calc(100% - 250px)}
-#ni-focus-bar:not([hidden])~#outage-bar{display:none}
+:root.menu-collapsed #map-bars{left:186px;max-width:calc(100% - 250px)}
+#ni-focus-bar:not([hidden])~#map-bars{top:82px}#ni-focus-bar:not([hidden])~#map-bars #outage-bar{display:none}
 .inc-list{list-style:none;margin:8px 0;padding:0;display:grid;gap:2px}
 #panel .inc-row{display:block;width:100%;padding:6px 8px;border:0;border-radius:7px;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
 #panel .inc-row:hover{background:var(--hover)}.inc-row b{display:block;font-size:0.8438rem;line-height:1.3}.inc-row small{display:flex;align-items:baseline;gap:7px;margin-top:2px;color:var(--muted);font-size:0.75rem}
-.inc-head{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}.inc-head small{margin-left:auto}.inc-head b{font-size:0.8438rem;line-height:1.3}
+.inc-head{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}.inc-head small{margin-left:auto}.inc-head::after{order:1}.inc-head .inc-place{order:2;flex:1 0 100%;margin:0}.inc-head b{font-size:0.8438rem;line-height:1.3}
 .inc-head small{color:var(--muted);font-size:0.75rem}
 .inc-pill{display:inline-flex;align-items:center;gap:6px;font-size:0.75rem;font-weight:600}.inc-pill::before{flex:none}
 .inc-key{flex:none;align-self:center}:root[data-theme=day] .inc-key,:root[data-theme=day] .inc-pill::before{outline:1px solid var(--incident-case)}.inc-pill::before,.inc-key{content:"";width:16px;height:4px;border-radius:2px;background:var(--tone)}
@@ -443,7 +444,14 @@ footer .link-button{min-height:24px}
 #detail h2:focus{outline:none}#detail h2:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:3px}
 #detail h2{text-wrap:balance}#toggle-panel{max-width:calc(100% - 72px)}#toggle-panel:not([hidden]){font-size:min(0.875rem,5.6vw);white-space:nowrap}
 .maplibregl-popup-anchor-left .maplibregl-popup-tip{border-right-color:var(--input)!important}.maplibregl-popup-anchor-right .maplibregl-popup-tip{border-left-color:var(--input)!important}.inc-row .inc-key{align-self:flex-start;margin-top:.5em}
-@media(max-width:700px){#outage-bar,:root.menu-collapsed #outage-bar{top:66px;left:12px;max-width:calc(100% - 78px)}.inc-more>summary,summary.inc-head{min-height:44px}.inc-pop .maplibregl-popup-close-button{width:44px;height:44px}.inc-choose{padding-right:34px}}
+@media(max-width:700px){#map-bars,:root.menu-collapsed #map-bars{top:66px;left:12px;width:calc(100% - 78px);max-width:none;container-type:inline-size;justify-items:stretch}#ni-focus-bar:not([hidden])~#map-bars{display:none}.inc-more>summary,summary.inc-head{min-height:44px}.inc-pop .maplibregl-popup-close-button{width:44px;height:44px}.inc-choose{padding-right:34px}}
 /* Get updates: links that look like the menu's other buttons. */
 .quick a{display:inline-flex;align-items:center;min-height:34px;padding:7px 10px;border:1px solid var(--control-border);border-radius:7px;background:var(--input);color:var(--text);font-size:0.75rem;text-decoration:none}.quick a:hover{background:var(--hover)}
 @media(pointer:coarse){.quick a{min-height:44px;padding:7px 14px}}
+/* Very large text on a small screen: the button keeps its count and its action, and leaves the map visible. */
+@container (max-width:12rem){#outage-chip-keys,#outage-chip-date{display:none!important}}
+#q::placeholder{text-overflow:ellipsis}#q{text-overflow:ellipsis}
+/* Touch screens of any width, tablets included. */
+@media(pointer:coarse){#panel .checkline,#section-infrastructure #layers label,.panel-section>summary,.inc-more>summary,summary.inc-head,#section-views #world-views .quick button,#detail .detail-actions a,#detail .detail-actions button{min-height:44px}
+#panel .checkline{display:flex;align-items:center;gap:8px}#panel input[type=checkbox]{width:18px;height:18px;flex:none}
+#detail a[data-go],.inc-src a,.inc-src button,.inc-item .link-button{display:inline-flex;align-items:center;min-width:44px;min-height:44px}}

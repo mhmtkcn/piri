@@ -82,7 +82,7 @@ const server=http.createServer((req,res)=>{
   // A marker works from the keyboard, and Day recolours the faults.
   await page.locator('.inc-marker.inc-down').focus();await page.keyboard.press('Enter');await page.locator('#detail h2',{hasText:'INDIGO-Central'}).waitFor();
   // The keyboard continues in the card, and closing it returns to the marker.
-  await page.waitForFunction(()=>document.activeElement?.closest('#detail'));await page.keyboard.press('Escape');assert.match(await page.evaluate(()=>document.activeElement.className),/inc-marker/);
+  await page.waitForFunction(()=>document.activeElement?.closest('#detail'));await page.waitForFunction(()=>!window.__piriMap.isMoving());await page.keyboard.press('Escape');assert.match(await page.evaluate(()=>document.activeElement.className),/inc-marker/);
   await page.evaluate(()=>{const m=window.__piriMap;m.jumpTo({zoom:m.getZoom()+.3})});assert.match(await page.evaluate(()=>document.activeElement.className),/inc-marker/,'moving the map keeps the focus');
   await page.locator('#day').click();
   await page.waitForFunction(()=>{try{return String(window.__piriMap.getPaintProperty('incident-line-hl','line-color')).toLowerCase()==='#d92d20'}catch{return false}},{},{timeout:15000});
@@ -101,6 +101,19 @@ const server=http.createServer((req,res)=>{
   serve=true;await page.locator('#incidents-retry').click();await page.locator('#outage-chip').waitFor();assert.equal(await page.locator('#incidents-retry').isVisible(),false);
   // A faults-only link without the file says why it shows the whole map.
   serve=false;await page.goto(url+'?outages=1');await ready();await page.locator('#link-note',{hasText:'couldn’t be loaded'}).waitFor();
+
+  // Tablets: the faults-only view frames every open fault beside the menu.
+  serve=true;await page.setViewportSize({width:768,height:1024});await page.goto(url+'?outages=1');await ready();await page.waitForFunction(()=>document.querySelectorAll('.inc-marker.inc-down[tabindex="0"],.inc-marker.inc-repair[tabindex="0"]').length===2);
+  // A broken link explains itself where it can be read.
+  await page.setViewportSize({width:1280,height:800});await page.goto(url+'?sel=cable:nope');await ready();await page.locator('#link-note').waitFor();
+  assert.ok(await page.evaluate(()=>{const r=document.getElementById('link-note').getBoundingClientRect();return !!document.elementFromPoint(r.x+r.width/3,r.y+r.height/2).closest('#link-note')}),'nothing covers the note');
+  // Filters travel with the link, survive a reload and can be cleared on the map.
+  await page.goto(url+'?landing=TR');await ready();assert.equal(await page.locator('#cable-country').inputValue(),'TR');assert.match(await page.locator('#filter-bar-text').textContent(),/^Filtered: \d+ of 715 cables$/);
+  await page.locator('#filter-bar-clear').click();assert.doesNotMatch(page.url(),/landing/);assert.equal(await page.locator('#filter-bar').isVisible(),false);
+  // A result picked from the keyboard moves into the card and back; shortcuts work after a checkbox.
+  await page.locator('#q').fill('marea');await page.waitForFunction(()=>/results? for marea/.test(document.getElementById('announce').textContent));await page.locator('#q').press('Enter');
+  await page.waitForFunction(()=>document.activeElement?.closest('#detail'));await page.keyboard.press('Escape');assert.equal(await page.evaluate(()=>document.activeElement.id),'q');
+  await page.locator('#incidents').focus();await page.keyboard.press('/');assert.equal(await page.evaluate(()=>document.activeElement.id),'q');
 
   // Phones: the button clears the menu button and the zoom buttons, and markers stay under the menu.
   serve=true;await page.setViewportSize({width:390,height:844});await page.goto(url+'?phone=1');await ready();await page.locator('#outage-chip').waitFor();

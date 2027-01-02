@@ -76,7 +76,7 @@ function where(x){
  if(x.located)return (x.place||'Position published').replace(/([^.!?])$/,'$1.')+(x.radius_m>=1000&&!/marker is placed/.test(x.place||'')?(exact(x)?' The marker is good to about ':' The marker is approximate (within about ')+Math.round(x.radius_m/1000).toLocaleString('en-US')+' km'+(exact(x)?'.':').'):'');
  return 'Exact position not published. The marker sits '+(x.near?'at the '+x.near.split(',')[0]+' landing station, which the report names.':'on the middle of the cable’s route.');
 }
-const api={STATES,valid,isActive,brief,age,due,stale,exact,byCable,cluster,circle,bounds,where,day};
+const api={STATES,valid,isActive,brief,age,due,stale,exact,place,byCable,cluster,circle,bounds,where,day};
 if(typeof module!=='undefined'&&module.exports){module.exports=api;return}
 
 const $=id=>document.getElementById(id),EMPTY={type:'FeatureCollection',features:[]},NONE=['==',['get','id'],''];
@@ -171,8 +171,9 @@ function tip(at,rows){
  tipBox.setLngLat(at).setDOMContent(box).addTo(ctx.map);
 }
 const move=()=>({duration:calm()?0:900});
-function padding(){const n=70,panel=$('panel'),closed=panel.classList.contains('collapsed'),sheet=matchMedia('(max-width: 700px)').matches,r=panel.getBoundingClientRect(),bar=$('outage-bar').getBoundingClientRect();
- return {top:Math.max(n,Math.ceil(bar.bottom)+30),right:n,left:!sheet&&!closed?Math.ceil(r.right)+40:sheet?40:n,bottom:sheet&&!closed?Math.ceil(r.height)+30:n}}
+// The map already starts beside the menu; on phones the menu covers its lower part. Keep clear of the button on top.
+function padding(){const phone=matchMedia('(max-width: 700px)').matches,panel=$('panel'),box=ctx.map.getContainer().getBoundingClientRect(),side=Math.min(phone?40:70,box.width/6);
+ return {top:Math.min(Math.max(70,Math.ceil($('map-bars').getBoundingClientRect().bottom)+30),box.height*.4),right:side,left:side,bottom:phone&&!panel.classList.contains('collapsed')?Math.ceil(panel.getBoundingClientRect().height)+30:70}}
 function fit(list,maxZoom){ctx.map.fitBounds(bounds(list.map(x=>x.at)),{padding:padding(),maxZoom,...move()})}
 // A crowded badge zooms in until its faults separate; if they never will, it asks which one.
 function spread(list,top,key){const b=bounds(list.map(x=>x.at));if(b[1][0]-b[0][0]+b[1][1]-b[0][1]<.02||ctx.map.getZoom()>9){choose(list,top,key);return}fit(list,9)}
@@ -192,7 +193,7 @@ function show(cable,item,near=true,key=false){
  requestAnimationFrame(f);
 }
 // Closing a card opened from the keyboard goes back to the marker or list row it came from.
-function returnFocus(){const x=back;back=null;if(!x)return;([...markers.values()].find(m=>m.list.includes(x)&&m.el.tabIndex===0)?.el||$('incidents-list').querySelector('[data-cable="'+x.cables[0]+'"]'))?.focus({preventScroll:true})}
+function returnFocus(){const x=back;back=null;if(!x)return;([...markers.values()].find(m=>m.list.includes(x)&&clear(ctx.map.project(x.at)))?.el||$('incidents-list').querySelector('[data-cable="'+x.cables[0]+'"]'))?.focus({preventScroll:true})}
 // "Outages only": everything else steps back, so the affected cables are the map.
 function setOnly(on,write=true,frame=true){
  if(!ctx||!doc){pendingOnly=on?{frame}:null;return}
@@ -209,6 +210,7 @@ function setOnly(on,write=true,frame=true){
  }
  only=on;paint();if(write)window.PiriLink?.set({outages:on?1:null});
  document.documentElement.classList.toggle('outages-only',on);controls();
+ if(write)ctx.announce(on?'Showing cable faults only: '+plural(active().filter(onMap).length,'open fault')+'.':'Showing everything on the map.');
  if(on&&frame)fit(active().filter(onMap),5);
 }
 
@@ -228,10 +230,10 @@ function chipText(){
 }
 function controls(){
  if(!ctx)return;
- const every=active(),n=every.length,cables=byCable(every).length,here=every.filter(onMap).length;
+ const every=active(),n=every.length,cables=byCable(every).length,here=every.filter(onMap).length,likely=byCable(open()).length-cables;
  say($('incidents-only'),only?'Show everything':'Show only cable faults');$('incidents-only').disabled=!here;
  say($('incidents-count'),n?String(n):'');$('incidents-retry').hidden=!!doc;
- say($('incidents-summary'),!doc?'Cable faults couldn’t be loaded. The rest of the map works.':n?plural(n,'open fault')+' on '+plural(cables,'cable')+'.'+(here<n?' The cable filters hide '+(n-here)+' of them on the map.':''):'No open cable faults in the current records.');
+ say($('incidents-summary'),!doc?'Cable faults couldn’t be loaded. The rest of the map works.':n?plural(n,'open fault')+' on '+plural(cables,'cable')+(likely?', and '+likely+' likely fixed':'')+'.'+(here<n?' The cable filters hide '+(n-here)+' of them on the map.':''):'No open cable faults in the current records.');
  chipText();ctx.title();
 }
 function rowButton(name,state,text){
@@ -241,7 +243,7 @@ function rowButton(name,state,text){
 // The oldest fault sets the age; a cable is out of date only when none of its records is recent.
 function rowText(r,main){
  const since=r.list.reduce((a,x)=>x.since<a?x.since:a,main.since),last=r.list.reduce((a,x)=>(x.updated||'')>a?x.updated:a,'');
- return (r.list.length>1?plural(r.list.length,'fault')+', ':'')+brief(main,Date.now(),since)+(r.list.every(x=>stale(x))?' · no update since '+day(last):'');
+ return (r.list.length>1?plural(r.list.length,'fault')+', ':'')+brief(main,Date.now(),since)+(r.list.every(x=>stale(x))?' · no update since '+day(last):r.list.some(x=>stale(x))?' · '+r.list.filter(x=>stale(x)).length+' of them not updated lately':'');
 }
 function row(r){
  const li=el('li'),main=r.list.find(x=>x.state===r.state)||r.list[0],b=rowButton(nameOf(r.cable),r.state,rowText(r,main));
@@ -272,10 +274,12 @@ function others(x){
  const text=' '+(x.summary||'')+' ';
  return byCable(active()).filter(r=>!x.cables.includes(r.cable)&&shortName(r.cable)&&new RegExp('[^A-Za-z0-9]'+shortName(r.cable).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'[^A-Za-z0-9]').test(text));
 }
+// Where it is, in a few words, to tell the faults on one cable apart.
+function place(x){const p=(x.located?x.place||'':x.near?'Near '+x.near:'').replace(/^About /,'').replace(/ \([A-Z]{3,}\)$/,'').replace(/(\d+)\.\d+ km/,'$1 km');return p.length<=48?p:''}
 function item(x,cable,several,opened){
  const a=el(several?'details':'article','inc-item inc-'+STATES[x.state].tone),top=el(several?'summary':'div','inc-head');
- top.append(pill(x.state),el('small',null,age(x)));if(several)a.open=opened;else a.setAttribute('aria-label',x.title);
- a.append(top,el('h3','inc-title',x.title));
+ top.append(pill(x.state),el('small',null,age(x)));if(several){a.open=opened;const note=[place(x),stale(x)?'no update for '+plural(days(x.updated),'day'):''].filter(Boolean).join(' · ');if(note)top.append(el('small','inc-place',note))}else a.setAttribute('aria-label',x.title);
+ a.append(top,el('h3','inc-title',(x.state==='likely_fixed'?'Reported as: ':'')+x.title));
  if(isOpen(x))a.append(el('p','inc-due',due(x).replace(/^./,c=>c.toUpperCase())+'.'));
  if(stale(x))a.append(el('p','inc-stale','No update for '+plural(days(x.updated),'day')+', so this may be out of date.'));
  if(x.summary)a.append(el('p',null,x.summary));

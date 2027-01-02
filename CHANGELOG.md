@@ -2,6 +2,19 @@
 
 What changed in each piri release, newest first. Dates are UTC. Data credits for every source are in the [README](README.md#data-credits) and on the site at [/web/credits.html](https://piri.akcin.net/web/credits.html).
 
+## v1.4.4 (2027-01-02)
+
+Fixes from another design and accessibility review.
+
+- **Tablets show the faults.** With the menu open on a tablet, "Show only these" left the map over Africa. It now moves to the open faults.
+- **Broken links explain themselves.** When a link points to something that isn't on the map, the explanation is no longer hidden behind search results.
+- **Filters stay.** Cable and data center filters are kept when you reload and are part of the link you share. A bar on the map says how much is being shown and clears them.
+- **Clearer fault lists.** The count says when a cable is likely fixed, the key explains the grey marker, and a cable with several faults shows where each one is and which records haven't been updated lately.
+- **A selected cable stands out in Day.** The other cables fade further back.
+- **Keyboard and screen readers.** Picking a search result moves you to its card, and closing the card brings you back. Shortcuts keep working after you use a checkbox. Search results and the faults-only view are announced.
+- **Phones and tablets.** Rows, buttons and links are easier to tap on tablets, and selected cables are framed below the faults button, which takes less room at very large text sizes.
+- **Smaller fixes.** "3D city" asks which city to show. The Owner filter says how many cables have a known owner. Data center filters use plainer words. Get updates links straight to what's new.
+
 ## v1.4.3 (2027-01-02)
 
 - **Get updates.** A new section at the end of the menu links to a feed of piri releases and to the page that explains what each one changed. An email list is planned.

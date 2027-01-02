@@ -21,7 +21,7 @@ Success: a visitor finds the infrastructure, network or country they came for wi
 ## Positioning
 
 - **Every layer on one map.** Cables and their current faults, landing stations, data centers, exchanges, African fibre, hazards, satellites and population sit together on one globe. ASN, organization and country views sit on top of them. Neighboring tools each cover one slice: TeleGeography covers cables, PeeringDB covers facilities and networks.
-- **Free and open.** No account is needed for the map, the data is open and refreshed weekly, the code is MIT, and every selection, footprint and country view has its own address.
+- **Free and open.** No account is needed for the map, the data is open and refreshed weekly, the code is MIT, and every selection, footprint, country view and filter has its own address.
 
 ## Operating Context
 

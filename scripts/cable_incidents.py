@@ -16,7 +16,7 @@ OPEN={'CONFIRMED_FAULT':'damaged','DAMAGED':'damaged','REPAIR_PLANNED':'planned'
 SLUG=re.compile(r'[a-z0-9][a-z0-9-]{0,150}')
 def now():return dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
 def fetch(url):
-    req=urllib.request.Request(url,headers={'User-Agent':'PIRI/1.4.3 (+https://piri.akcin.net)','Accept':'application/json'})
+    req=urllib.request.Request(url,headers={'User-Agent':'PIRI/1.4.4 (+https://piri.akcin.net)','Accept':'application/json'})
     with urllib.request.urlopen(req,timeout=60) as r:
         body=r.read(8_000_001)
         if len(body)>8_000_000:raise ValueError('Incident feed too large')

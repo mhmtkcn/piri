@@ -60,7 +60,7 @@ panel.addEventListener('click',()=>queueMicrotask(counts));
 mobile.addEventListener('change',restore);
 document.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented)return;
- const editing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable;
+ const editing=e.target.matches?.('input:not([type=checkbox]),textarea,select')||e.target.isContentEditable;
  if(e.key==='/'&&!editing){e.preventDefault();setOpen(true);$('q').focus()}
  if(editing||document.querySelector('dialog[open]'))return;
  if(e.key==='?'){e.preventDefault();showHelp()}
